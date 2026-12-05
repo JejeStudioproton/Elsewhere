@@ -60,7 +60,7 @@ jobs:
             cat "$f"
           done
           echo '--- Function integration/config references (no values) ---'
-          grep -R -n -I -E 'Deno\.env\.get|process\.env|InvokeLLM|fetch\(|https?://' base44/functions 2>/dev/null | sed -E 's/(API_KEY|SECRET|TOKEN|PASSWORD)([=: ]+)[^ ,"'"']+/\1\2[REDACTED]/Ig' | head -n 180 || true
+          grep -R -n -I -E 'Deno\.env\.get|process\.env|InvokeLLM|fetch\(|https?://' base44/functions 2>/dev/null | head -n 180 || true
           echo '--- Other Base44 resources ---'
           find base44 -maxdepth 2 -type f -not -path 'base44/entities/*' -not -path 'base44/functions/*' -print 2>/dev/null | sort || true
 
