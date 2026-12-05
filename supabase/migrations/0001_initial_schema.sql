@@ -292,14 +292,14 @@ create policy "Users can update own profile" on public.profiles
 -- Prevent privilege escalation: authenticated users cannot change their own role.
 create or replace function public.prevent_profile_role_escalation()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $role_guard$
 begin
   if coalesce(auth.role(), '') = 'authenticated' and new.role is distinct from old.role then
     raise exception 'Changing profile role is not permitted';
   end if;
   return new;
 end;
-$;
+$role_guard$;
 
 drop trigger if exists prevent_profile_role_escalation on public.profiles;
 create trigger prevent_profile_role_escalation
