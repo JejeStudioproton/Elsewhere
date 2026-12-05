@@ -38,10 +38,10 @@ export const AuthProvider = ({ children }) => {
     supabase.auth.getSession()
       .then(({ data, error }) => {
         if (!mounted) return;
+        applySession(data?.session);
         if (error) {
           setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not load session') });
         }
-        applySession(data?.session);
       })
       .catch((error) => {
         if (!mounted) return;
