@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "discover-elsewhere-now.zip"
+      - "source/**"
+      - "docs/**"
       - ".github/workflows/publish-pages.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -24,65 +25,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Base44 source
+      - name: Verify canonical source
         run: |
-          test -f discover-elsewhere-now.zip
-          rm -rf source
-          mkdir source
-          unzip -q discover-elsewhere-now.zip -d source
           test -f source/package.json
+          test -f source/package-lock.json
           test -f source/index.html
-          # Never publish common local environment/private-key files into the repository.
-          find source -type f -name '.env' -delete
-          find source -type f -name '.env.local' -delete
-          find source -type f -name '.env.production' -delete
-          find source -type f -name '.env.development' -delete
-          find source -type f -name '*.pem' -delete
-          find source -type f -name '*.key' -delete
+          echo "Building from source/. The ZIP is retained as a backup and is not extracted automatically."
 
-      - name: Publish extracted source files for inspection
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A source
-          if ! git diff --cached --quiet; then
-            git commit -m "Expose extracted Elsewhere source for inspection"
-            git push
-          else
-            echo "Extracted source is already up to date."
-          fi
-
-      - name: Diagnose Base44 authentication routes
+      - name: Diagnose Base44 dependencies
         working-directory: source
         run: |
-          echo '--- Base44 client configuration ---'
-          for f in src/api/base44Client.js src/lib/app-params.js src/lib/AuthContext.jsx src/lib/authMfaFlow.js; do
-            if [ -f "$f" ]; then echo "--- $f ---"; sed -n '1,180p' "$f"; fi
-          done
-          echo '--- SDK initialization references ---'
-          grep -R -n -I -E 'createClient|appBaseUrl|baseURL|api/apps' src 2>/dev/null | head -n 120 || true
-
-      - name: Inventory backend dependencies for migration
-        working-directory: source
-        run: |
-          echo '--- package scripts and dependencies ---'
-          node -e "const p=require('./package.json'); console.log(JSON.stringify({scripts:p.scripts,dependencies:p.dependencies,devDependencies:p.devDependencies},null,2))"
-          echo '--- Base44 SDK usage by feature ---'
-          grep -R -n -I -E 'base44\\.(entities|auth|functions|integrations|agents|connectors|asServiceRole)|InvokeLLM|UploadFile|SendEmail|GenerateImage|Core\\.' src base44 2>/dev/null | head -n 260 || true
-          echo '--- Entity schemas ---'
-          find base44/entities -maxdepth 2 -type f -print 2>/dev/null | sort || true
+          echo '--- Base44 SDK usage ---'
+          grep -R -n -I -E 'base44\.(entities|auth|functions|integrations|agents|connectors|asServiceRole)|InvokeLLM|UploadFile|SendEmail|GenerateImage|Core\.' src base44 2>/dev/null | head -n 260 || true
           echo '--- Backend functions ---'
           find base44/functions -maxdepth 3 -type f -print 2>/dev/null | sort || true
-          echo '--- Entity schema definitions ---'
-          for f in base44/entities/*.jsonc; do
-            [ -f "$f" ] || continue
-            echo "--- $f ---"
-            cat "$f"
-          done
-          echo '--- Function integration/config references (no values) ---'
-          grep -R -n -I -E 'Deno\\.env\\.get|process\\.env|InvokeLLM|fetch\\(|https?://' base44/functions 2>/dev/null | head -n 180 || true
-          echo '--- Other Base44 resources ---'
-          find base44 -maxdepth 2 -type f -not -path 'base44/entities/*' -not -path 'base44/functions/*' -print 2>/dev/null | sort || true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
