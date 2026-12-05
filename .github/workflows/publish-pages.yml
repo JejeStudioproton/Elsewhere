@@ -32,6 +32,12 @@ jobs:
           test -f source/package.json
           test -f source/index.html
 
+      - name: Diagnose Base44 authentication routes
+        working-directory: source
+        run: |
+          echo '--- Files mentioning auth or login ---'
+          grep -R -n -I -E 'base44_access_token|/api/apps|axios|signIn|sign-in|login|auth' src index.html package.json 2>/dev/null | head -n 100 || true
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
