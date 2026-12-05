@@ -51,6 +51,13 @@ jobs:
         working-directory: source
         run: npm install --no-audit --no-fund
 
+      - name: Validate Supabase URL configuration
+        working-directory: source
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          node -e 'try { const raw = process.env.VITE_SUPABASE_URL || ""; const u = new URL(raw); console.log("Supabase URL host:", u.host); console.log("Supabase URL path:", u.pathname); console.log("HTTPS:", u.protocol === "https:"); if (u.protocol !== "https:" || !u.hostname.endsWith("supabase.co") || u.pathname !== "/") process.exit(1); } catch (e) { console.error("VITE_SUPABASE_URL is missing or malformed"); process.exit(1); }'
+
       - name: Build for GitHub Pages
         working-directory: source
         env:
