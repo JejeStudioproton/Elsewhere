@@ -35,8 +35,12 @@ jobs:
       - name: Diagnose Base44 authentication routes
         working-directory: source
         run: |
-          echo '--- Files mentioning auth or login ---'
-          grep -R -n -I -E 'base44_access_token|/api/apps|axios|signIn|sign-in|login|auth' src index.html package.json 2>/dev/null | head -n 100 || true
+          echo '--- Candidate API/client/config files ---'
+          find src -type f | grep -Ei 'base44|api|client|app.params|auth' | head -n 100 || true
+          echo '--- Base44 SDK initialization and app params ---'
+          grep -R -n -I -E 'createClient|base44Client|appId|app_id|apiUrl|baseURL|baseURL|api/apps|fetch\(' src 2>/dev/null | head -n 160 || true
+          echo '--- Package dependencies ---'
+          cat package.json
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
