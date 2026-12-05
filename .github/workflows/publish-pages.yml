@@ -7,6 +7,11 @@ on:
       - "source/**"
       - "docs/**"
       - ".github/workflows/publish-pages.yml"
+  pull_request:
+    paths:
+      - "source/**"
+      - "docs/**"
+      - ".github/workflows/publish-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -69,14 +74,17 @@ jobs:
           cp dist/index.html dist/404.html
 
       - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload built site
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: source/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -84,5 +92,4 @@ jobs:
     needs: build
     steps:
       - name: Deploy to GitHub Pages
-        id: deployment
         uses: actions/deploy-pages@v4
