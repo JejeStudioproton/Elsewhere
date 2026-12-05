@@ -42,6 +42,20 @@ jobs:
           echo '--- SDK initialization references ---'
           grep -R -n -I -E 'createClient|appBaseUrl|baseURL|api/apps' src 2>/dev/null | head -n 120 || true
 
+      - name: Inventory backend dependencies for migration
+        working-directory: source
+        run: |
+          echo '--- package scripts and dependencies ---'
+          node -e "const p=require('./package.json'); console.log(JSON.stringify({scripts:p.scripts,dependencies:p.dependencies,devDependencies:p.devDependencies},null,2))"
+          echo '--- Base44 SDK usage by feature ---'
+          grep -R -n -I -E 'base44\.(entities|auth|functions|integrations|agents|connectors|asServiceRole)|InvokeLLM|UploadFile|SendEmail|GenerateImage|Core\.' src base44 2>/dev/null | head -n 260 || true
+          echo '--- Entity schemas ---'
+          find base44/entities -maxdepth 2 -type f -print 2>/dev/null | sort || true
+          echo '--- Backend functions ---'
+          find base44/functions -maxdepth 3 -type f -print 2>/dev/null | sort || true
+          echo '--- Other Base44 resources ---'
+          find base44 -maxdepth 2 -type f -not -path 'base44/entities/*' -not -path 'base44/functions/*' -print 2>/dev/null | sort || true
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
