@@ -65,6 +65,8 @@ export default function Trips() {
 
       {isLoading ? (
         <Loader label={t("trips.loadingTrips")} />
+      ) : list.length === 0 && search.trim() ? (
+        <p role="status" className="py-12 text-center text-sm text-muted-foreground">{noMatches[language] || noMatches.English}</p>
       ) : list.length === 0 ? (
         <EmptyState
           icon={Luggage}
