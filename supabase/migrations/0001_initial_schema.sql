@@ -289,6 +289,23 @@ create policy "Users can read own profile" on public.profiles
   for select to authenticated using (id = auth.uid());
 create policy "Users can update own profile" on public.profiles
   for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+-- Prevent privilege escalation: authenticated users cannot change their own role.
+create or replace function public.prevent_profile_role_escalation()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if coalesce(auth.role(), '') = 'authenticated' and new.role is distinct from old.role then
+    raise exception 'Changing profile role is not permitted';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists prevent_profile_role_escalation on public.profiles;
+create trigger prevent_profile_role_escalation
+before update on public.profiles
+for each row execute procedure public.prevent_profile_role_escalation();
+
 -- Do not permit users to edit their role from the client.
 create policy "Public can read places" on public.places
   for select to anon, authenticated using (true);
