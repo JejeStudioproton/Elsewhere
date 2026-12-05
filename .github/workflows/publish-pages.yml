@@ -49,7 +49,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: source
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build for GitHub Pages
         working-directory: source
