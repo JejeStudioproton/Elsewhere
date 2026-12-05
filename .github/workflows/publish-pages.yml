@@ -35,12 +35,12 @@ jobs:
       - name: Diagnose Base44 authentication routes
         working-directory: source
         run: |
-          echo '--- Candidate API/client/config files ---'
-          find src -type f | grep -Ei 'base44|api|client|app.params|auth' | head -n 100 || true
-          echo '--- Base44 SDK initialization and app params ---'
-          grep -R -n -I -E 'createClient|base44Client|appId|app_id|apiUrl|baseURL|baseURL|api/apps|fetch\(' src 2>/dev/null | head -n 160 || true
-          echo '--- Package dependencies ---'
-          cat package.json
+          echo '--- Base44 client configuration ---'
+          for f in src/api/base44Client.js src/lib/app-params.js src/lib/AuthContext.jsx src/lib/authMfaFlow.js; do
+            if [ -f "$f" ]; then echo "--- $f ---"; sed -n '1,180p' "$f"; fi
+          done
+          echo '--- SDK initialization references ---'
+          grep -R -n -I -E 'createClient|appBaseUrl|baseURL|api/apps' src 2>/dev/null | head -n 120 || true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
