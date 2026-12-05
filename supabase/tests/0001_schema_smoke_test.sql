@@ -26,6 +26,13 @@ begin
   end loop;
 
   if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'full_name'
+  ) then
+    raise exception 'Missing profiles.full_name required for user profile compatibility';
+  end if;
+
+  if not exists (
     select 1 from pg_policies
     where schemaname = 'public'
       and tablename = 'places'
