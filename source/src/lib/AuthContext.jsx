@@ -3,6 +3,11 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
 
 const AuthContext = createContext(null);
 
+const getErrorMessage = (error, fallback) =>
+  typeof error?.message === 'string' && error.message.trim()
+    ? error.message
+    : fallback;
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -20,22 +25,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
-      if (error) setAuthError({ type: 'unknown', message: error.message });
-      const currentUser = data?.session?.user ?? null;
-      setUser(currentUser);
-      setIsAuthenticated(Boolean(currentUser));
-      setIsLoadingAuth(false);
-      setAuthChecked(true);
-    }).catch((error) => {
-      if (!mounted) return;
-      setAuthError({ type: 'unknown', message: error?.message || 'Could not load session' });
-      setIsLoadingAuth(false);
-      setAuthChecked(true);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const applySession = (session) => {
       if (!mounted) return;
       const currentUser = session?.user ?? null;
       setUser(currentUser);
@@ -43,6 +33,27 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(false);
       setAuthChecked(true);
       setAuthError(null);
+    };
+
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        applySession(data?.session);
+        if (error) {
+          setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not load session') });
+        }
+      })
+      .catch((error) => {
+        if (!mounted) return;
+        setUser(null);
+        setIsAuthenticated(false);
+        setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not load session') });
+        setIsLoadingAuth(false);
+        setAuthChecked(true);
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
     });
 
     return () => {
@@ -59,27 +70,53 @@ export const AuthProvider = ({ children }) => {
       setAuthChecked(true);
       return null;
     }
+
     setIsLoadingAuth(true);
-    const { data, error } = await supabase.auth.getUser();
-    const currentUser = error ? null : data?.user ?? null;
-    setUser(currentUser);
-    setIsAuthenticated(Boolean(currentUser));
-    setIsLoadingAuth(false);
-    setAuthChecked(true);
-    if (error && error.name !== 'AuthSessionMissingError') {
-      setAuthError({ type: 'unknown', message: error.message });
-    } else {
-      setAuthError(null);
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error && error.name !== 'AuthSessionMissingError') {
+        setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not verify session') });
+      } else {
+        setAuthError(null);
+      }
+
+      const currentUser = error ? null : data?.user ?? null;
+      setUser(currentUser);
+      setIsAuthenticated(Boolean(currentUser));
+      return currentUser;
+    } catch (error) {
+      setUser(null);
+      setIsAuthenticated(false);
+      setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not verify session') });
+      return null;
+    } finally {
+      setIsLoadingAuth(false);
+      setAuthChecked(true);
     }
-    return currentUser;
   }, []);
 
   const logout = useCallback(async (shouldRedirect = true) => {
-    if (supabase) await supabase.auth.signOut();
-    setUser(null);
-    setIsAuthenticated(false);
-    setAuthChecked(true);
-    if (shouldRedirect) window.location.assign(import.meta.env.BASE_URL + 'login');
+    try {
+      if (supabase) {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not sign out cleanly') });
+        } else {
+          setAuthError(null);
+        }
+      }
+    } catch (error) {
+      setAuthError({ type: 'unknown', message: getErrorMessage(error, 'Could not sign out cleanly') });
+    } finally {
+      setUser(null);
+      setIsAuthenticated(false);
+      setAuthChecked(true);
+      setIsLoadingAuth(false);
+      if (shouldRedirect) {
+        const base = import.meta.env.BASE_URL || '/';
+        window.location.assign(base + 'login');
+      }
+    }
   }, []);
 
   const navigateToLogin = useCallback(() => {
