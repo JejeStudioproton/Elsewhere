@@ -7,6 +7,11 @@ on:
       - "source/**"
       - "docs/**"
       - ".github/workflows/publish-pages.yml"
+  pull_request:
+    paths:
+      - "source/**"
+      - "docs/**"
+      - ".github/workflows/publish-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -57,7 +62,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
         run: |
-          node -e 'try { const raw = process.env.VITE_SUPABASE_URL || ""; const u = new URL(raw); console.log("Supabase URL host:", u.host); console.log("Supabase URL path supplied:", u.pathname); if (u.protocol !== "https:" || !u.hostname.endsWith("supabase.co") || (u.pathname !== "/" && u.pathname !== "/rest/v1" && u.pathname !== "/rest/v1/")) { console.error("Unexpected Supabase project URL format"); process.exit(1); } require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, "url=" + u.origin + "\n"); console.log("Using normalized Supabase project URL (path removed)."); } catch (e) { console.error("VITE_SUPABASE_URL is missing or malformed"); process.exit(1); }'
+          node -e 'try { const raw = process.env.VITE_SUPABASE_URL || ""; const u = new URL(raw); console.log("Supabase URL host:", u.host); console.log("Supabase URL path supplied:", u.pathname); if (u.protocol !== "https:" || !u.hostname.endsWith("supabase.co") || (u.pathname !== "/" && u.pathname !== "/rest/v1" && u.pathname !== "/rest/v1/")) { console.error("Unexpected Supabase project URL format"); process.exit(1); } require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, "url=" + u.origin + "\\n"); console.log("Using normalized Supabase project URL (path removed)."); } catch (e) { console.error("VITE_SUPABASE_URL is missing or malformed"); process.exit(1); }'
 
       - name: Build for GitHub Pages
         working-directory: source
@@ -69,14 +74,17 @@ jobs:
           cp dist/index.html dist/404.html
 
       - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload built site
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: source/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -84,5 +92,4 @@ jobs:
     needs: build
     steps:
       - name: Deploy to GitHub Pages
-        id: deployment
         uses: actions/deploy-pages@v4
