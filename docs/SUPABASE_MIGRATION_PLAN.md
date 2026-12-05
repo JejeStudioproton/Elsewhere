@@ -6,6 +6,7 @@
 - La compilación de Vite funciona, pero eso **no** significa que la aplicación funcione fuera de Base44.
 - El frontend sigue usando `@base44/sdk` para datos, autenticación, funciones y archivos. La compilación registrada avisa de que faltan `VITE_BASE44_APP_ID` y `VITE_BASE44_APP_BASE_URL`.
 - `supabase/migrations/0001_initial_schema.sql` define 13 tablas y políticas RLS, pero todavía no se ha aplicado a un proyecto Supabase.
+- `supabase/tests/0001_schema_smoke_test.sql` está preparado para comprobar tablas, RLS y políticas básicas después de aplicar la migración.
 - No se ha migrado ningún usuario ni dato de Base44.
 
 ## Arquitectura objetivo
@@ -42,11 +43,12 @@
 4. Sustituir los métodos de autenticación de Base44 (registro, inicio de sesión, cierre de sesión, OTP, recuperación de contraseña, Google OAuth y perfil) por Supabase Auth y revisar las páginas de callback.
 5. Migrar las funciones `discoverPlaces`, `searchPlaces`, `generateItinerary`, `saveActivity`, `saveTripDay` y `resolvePlaceImage` a Edge Functions.
 6. Reemplazar `Core.UploadFile` por Supabase Storage y `Core.InvokeLLM` por una función de servidor con un proveedor de IA configurable.
-7. Aplicar la migración en Supabase, probar RLS con dos cuentas diferentes y probar todos los flujos antes de considerar retirada la dependencia de Base44.
+7. Aplicar la migración en Supabase, ejecutar `supabase/tests/0001_schema_smoke_test.sql`, probar RLS con dos cuentas diferentes y probar todos los flujos antes de considerar retirada la dependencia de Base44.
 
 ## Riesgos y decisiones pendientes
 
 - La migración SQL es inicial; hay que probarla en un proyecto Supabase real antes de confiar en ella.
+- El test smoke comprueba la presencia de tablas y políticas básicas, pero no sustituye pruebas de aislamiento entre dos usuarios reales.
 - Las políticas RLS deben validarse con pruebas negativas: una cuenta no debe leer, modificar ni borrar registros de otra.
 - El catálogo mundial de lugares no debe depender de una tabla que contenga solo unas decenas de lugares. Se necesita una fuente de datos global y una estrategia de consulta/caché que respete sus condiciones de uso.
 - Los usuarios y datos existentes de Base44 no se transfieren automáticamente. Hará falta una exportación/importación compatible si se quieren conservar.
