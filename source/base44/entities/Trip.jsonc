@@ -1,0 +1,193 @@
+{
+  "name": "Trip",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Trip name"
+    },
+    "destination": {
+      "type": "string",
+      "title": "Destination"
+    },
+    "destination_type": {
+      "type": "string",
+      "title": "Geographic type",
+      "description": "city, country, region, town, village, place \u2014 distinguishes Paris (city) from France (country)"
+    },
+    "destination_country": {
+      "type": "string",
+      "title": "Destination country"
+    },
+    "destination_lat": {
+      "type": "number",
+      "title": "Destination latitude"
+    },
+    "destination_lng": {
+      "type": "number",
+      "title": "Destination longitude"
+    },
+    "destination_bbox": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "title": "Destination bounding box",
+      "description": "[south, north, west, east] \u2014 used for real place discovery"
+    },
+    "destination_place_id": {
+      "type": "string",
+      "title": "Destination OSM place ID"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End date"
+    },
+    "adults": {
+      "type": "number",
+      "default": 2,
+      "title": "Adults"
+    },
+    "children": {
+      "type": "number",
+      "default": 0,
+      "title": "Children"
+    },
+    "children_ages": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "title": "Children ages"
+    },
+    "budget": {
+      "type": "string",
+      "enum": [
+        "budget",
+        "moderate",
+        "premium",
+        "luxury"
+      ],
+      "default": "moderate"
+    },
+    "currency": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pace": {
+      "type": "string",
+      "enum": [
+        "relaxed",
+        "balanced",
+        "packed"
+      ],
+      "default": "balanced"
+    },
+    "transportation": {
+      "type": "string",
+      "enum": [
+        "walking",
+        "public_transit",
+        "car",
+        "flight"
+      ],
+      "default": "public_transit"
+    },
+    "walking": {
+      "type": "string",
+      "enum": [
+        "low",
+        "moderate",
+        "high"
+      ],
+      "default": "moderate"
+    },
+    "daily_start": {
+      "type": "string",
+      "default": "09:00"
+    },
+    "daily_end": {
+      "type": "string",
+      "default": "22:00"
+    },
+    "food_preferences": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "accommodation_preference": {
+      "type": "string",
+      "enum": [
+        "hotel",
+        "apartment",
+        "hostel",
+        "boutique",
+        "resort",
+        "any"
+      ],
+      "default": "any"
+    },
+    "must_see_places": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "special_requirements": {
+      "type": "string"
+    },
+    "cover_image": {
+      "type": "string"
+    },
+    "overview": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planning",
+        "upcoming",
+        "ongoing",
+        "completed"
+      ],
+      "default": "planning"
+    },
+    "total_budget": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "name",
+    "destination",
+    "start_date",
+    "end_date"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

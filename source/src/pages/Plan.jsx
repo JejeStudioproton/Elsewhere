@@ -1,0 +1,322 @@
+import { useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import ChipSelect from "@/components/ui/ChipSelect";
+import Segmented from "@/components/ui/Segmented";
+import SearchAutocomplete from "@/components/search/SearchAutocomplete";
+import { INTERESTS, PACES, BUDGETS, CURRENCIES, FOOD_PREFS, ACCOMMODATION_TYPES, img } from "@/lib/constants";
+import { bulkCreateTripDays } from "@/lib/tripWrites";
+import { resolvePlaceImage } from "@/lib/placeImages";
+import { Check, ArrowRight, ArrowLeft, Plus, Minus, Sparkles, MapPin } from "lucide-react";
+import { useI18n } from "@/lib/I18nContext";
+
+// Plan a trip — trip-specific questions only.
+// Account/profile info (name, general interests, language, currency) is
+// collected during onboarding and shown in Profile. Here we pre-fill trip
+// style from the user's saved preferences and let them override per-trip.
+const STEPS = ["whereWhen", "whosGoing", "budget", "style", "review"];
+
+export default function Plan() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { preference: pref } = useOutletContext();
+  const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [destImage, setDestImage] = useState("");
+
+  // Pre-fill trip style from saved preferences — not asking again, just
+  // letting the user override for this specific trip.
+  const [form, setForm] = useState({
+    name: "", destination: "",
+    destination_type: "", destination_country: "",
+    destination_lat: null, destination_lng: null,
+    destination_bbox: null, destination_place_id: "",
+    start_date: "", end_date: "",
+    adults: 2, children: 0, children_ages: [],
+    total_budget: 0,
+    currency: pref?.currency || "EUR",
+    budget: pref?.budget || "",
+    interests: pref?.interests || [],
+    pace: pref?.pace || "",
+    accommodation_preference: pref?.accommodation_preference || "any",
+    food_preferences: pref?.food_preferences || [],
+    must_see_places: [],
+    special_requirements: "",
+    cover_image: "",
+  });
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // When a destination is selected from search, store the FULL geographic
+  // metadata — not just a string. This is what ensures the itinerary
+  // generator knows the exact scope (Paris the city ≠ France the country).
+  const selectDestination = (r) => {
+    const destName = r.destination || r.name;
+    set("destination", destName);
+    set("destination_type", r.type || "");
+    set("destination_country", r.country || "");
+    set("destination_lat", r.latitude || r.lat || null);
+    set("destination_lng", r.longitude || r.lng || null);
+    set("destination_bbox", r.bbox || null);
+    set("destination_place_id", r.place_id || r.id || "");
+    // Resolve a real destination image via Wikipedia
+    if (!r.image) {
+      resolvePlaceImage(destName, r.country || "").then((res) => {
+        if (res?.image) setDestImage(res.image);
+      });
+    } else {
+      setDestImage(r.image);
+    }
+  };
+
+  const validateStep = () => {
+    setError("");
+    if (step === 0) {
+      if (!form.name.trim()) return setError(t("plan.errorName"));
+      if (form.name.trim().length > 80) return setError(t("plan.errorNameLength"));
+      if (!form.destination.trim()) return setError(t("plan.errorDestination"));
+      if (!form.start_date || !form.end_date) return setError(t("plan.errorDates"));
+      if (new Date(form.end_date) < new Date(form.start_date)) return setError(t("plan.errorEndDate"));
+    }
+    if (step === 1) {
+      const total = (form.adults || 0) + (form.children || 0);
+      if (form.adults < 1 || total > 20) return setError(t("plan.errorTravelers"));
+    }
+    if (step === 2) {
+      if (form.total_budget && (!Number.isFinite(form.total_budget) || form.total_budget < 0))
+        return setError(t("plan.errorBudget"));
+    }
+    return true;
+  };
+
+  const next = () => { if (validateStep() === true) setStep((s) => Math.min(s + 1, STEPS.length - 1)); };
+  const back = () => setStep((s) => Math.max(s - 1, 0));
+
+  const adjustTraveler = (key, delta) => {
+    set(key, Math.max(key === "adults" ? 1 : 0, (form[key] || 0) + delta));
+  };
+
+  const setChildAge = (idx, age) => {
+    const ages = [...form.children_ages];
+    ages[idx] = age;
+    set("children_ages", ages);
+  };
+
+  const createTrip = async () => {
+    if (saving) return;
+    if (validateStep() !== true && step === 0) return;
+    setSaving(true); setError("");
+    try {
+      const cover = form.cover_image || destImage || img(form.destination, 1400, 800);
+      const trip = await base44.entities.Trip.create({ ...form, cover_image: cover, status: "planning" });
+      const days = [];
+      const start = new Date(form.start_date);
+      const end = new Date(form.end_date);
+      let d = new Date(start);
+      let n = 1;
+      while (d <= end) {
+        days.push({ trip_id: trip.id, date: d.toISOString().slice(0, 10), day_number: n, title: `Day ${n}` });
+        d.setDate(d.getDate() + 1);
+        n++;
+      }
+      if (days.length) await bulkCreateTripDays(days);
+      qc.invalidateQueries({ queryKey: ["my-trips"] });
+      navigate(`/trip/${trip.id}`);
+    } catch (err) {
+      setError(err.message || t("plan.errorCreate"));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto pt-2 pb-4">
+      <div className="text-center mb-8">
+        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">{t("nav.plan")}</p>
+        <h1 className="font-display text-3xl md:text-4xl font-medium mt-2">{t("plan.title")}</h1>
+        <p className="text-muted-foreground mt-2">{t("plan.subtitle")}</p>
+      </div>
+
+      {/* Stepper */}
+      <div className="flex items-center justify-center gap-1.5 mb-8 overflow-x-auto scrollbar-hide">
+        {STEPS.map((s, i) => (
+          <div key={s} className="flex items-center gap-1.5 shrink-0">
+            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium ${i <= step ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground"}`}>
+              {i < step ? <Check className="w-3.5 h-3.5" /> : i + 1}
+            </span>
+            <span className={`text-sm hidden sm:block ${i === step ? "text-foreground font-medium" : "text-muted-foreground"}`}>{t(`plan.steps.${s}`)}</span>
+            {i < STEPS.length - 1 && <span className="w-4 sm:w-6 h-px bg-border" />}
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-3xl bg-card border border-border p-6 md:p-8 shadow-sm">
+        {step === 0 && (
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <Label>{t("plan.tripName")}</Label>
+              <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Summer in Lisbon" className="h-12" />
+            </div>
+            <div className="space-y-2">
+              <Label>{t("plan.destination")}</Label>
+              <SearchAutocomplete
+                placeholder={t("plan.destinationPlaceholder")}
+                onSelect={selectDestination}
+              />
+              {form.destination && (
+                <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-secondary/20 border border-border">
+                  <MapPin className="w-4 h-4 text-primary shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{form.destination}</p>
+                    {form.destination_type && (
+                      <p className="text-xs text-muted-foreground capitalize">
+                        {form.destination_type}{form.destination_country ? ` · ${form.destination_country}` : ""}
+                      </p>
+                    )}
+                  </div>
+                  <button onClick={() => {
+                    set("destination", ""); set("destination_type", ""); set("destination_country", "");
+                    set("destination_lat", null); set("destination_lng", null); set("destination_bbox", null);
+                  }} className="text-xs text-muted-foreground hover:text-foreground">{t("plan.change")}</button>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2"><Label>{t("plan.startDate")}</Label><Input type="date" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} className="h-12" /></div>
+              <div className="space-y-2"><Label>{t("plan.endDate")}</Label><Input type="date" value={form.end_date} onChange={(e) => set("end_date", e.target.value)} className="h-12" /></div>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between p-4 rounded-2xl bg-secondary/20">
+              <div>
+                <p className="font-medium">{t("plan.adults")}</p>
+                <p className="text-sm text-muted-foreground">{t("plan.adultsDesc")}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <button onClick={() => adjustTraveler("adults", -1)} className="w-9 h-9 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50"><Minus className="w-4 h-4" /></button>
+                <span className="w-8 text-center font-medium">{form.adults}</span>
+                <button onClick={() => adjustTraveler("adults", 1)} className="w-9 h-9 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50"><Plus className="w-4 h-4" /></button>
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-secondary/20">
+                <div>
+                  <p className="font-medium">{t("plan.children")}</p>
+                  <p className="text-sm text-muted-foreground">{t("plan.childrenDesc")}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button onClick={() => { adjustTraveler("children", -1); set("children_ages", form.children_ages.slice(0, Math.max(0, form.children - 1))); }} className="w-9 h-9 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50"><Minus className="w-4 h-4" /></button>
+                  <span className="w-8 text-center font-medium">{form.children}</span>
+                  <button onClick={() => adjustTraveler("children", 1)} className="w-9 h-9 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50"><Plus className="w-4 h-4" /></button>
+                </div>
+              </div>
+              {form.children > 0 && (
+                <div className="space-y-2 pl-2">
+                  <p className="text-sm text-muted-foreground">{t("plan.childrenAges")}</p>
+                  {Array.from({ length: form.children }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <span className="text-sm w-20">{t("plan.childAge")} {i + 1}</span>
+                      <Input type="number" min="0" max="17" value={form.children_ages[i] || ""} onChange={(e) => setChildAge(i, Number(e.target.value))} placeholder={t("plan.age")} className="h-10 w-24" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>{t("plan.budgetLevel")}</Label>
+              <Segmented options={BUDGETS} value={form.budget} onChange={(v) => set("budget", v)} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t("plan.totalBudget")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={form.total_budget || ""}
+                  onChange={(e) => set("total_budget", Number(e.target.value) || 0)}
+                  placeholder="0"
+                  className="h-12"
+                />
+              </div>
+              <div className="space-y-2"><Label>{t("plan.currency")}</Label>
+                <select value={form.currency} onChange={(e) => set("currency", e.target.value)} className="h-12 w-full rounded-xl border border-input bg-card px-3 text-sm">
+                  {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-6">
+            {pref && (
+              <p className="text-sm text-muted-foreground bg-secondary/20 rounded-xl p-3">
+                {t("plan.prefilledNote")}
+              </p>
+            )}
+            <div className="space-y-2"><Label>{t("plan.pace")}</Label><Segmented options={PACES} value={form.pace} onChange={(v) => set("pace", v)} /></div>
+            <div className="space-y-2"><Label>{t("plan.accommodation")}</Label><Segmented options={ACCOMMODATION_TYPES} value={form.accommodation_preference} onChange={(v) => set("accommodation_preference", v)} columns={3} /></div>
+            <div className="space-y-2"><Label>{t("plan.interestsForTrip")}</Label><ChipSelect options={INTERESTS} value={form.interests} onChange={(v) => set("interests", v)} multi /></div>
+            <div className="space-y-2"><Label>{t("plan.foodPrefs")}</Label><ChipSelect options={FOOD_PREFS} value={form.food_preferences} onChange={(v) => set("food_preferences", v)} multi /></div>
+            <div className="space-y-2"><Label>{t("plan.mustSee")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
+              <Input value={form.must_see_places.join(", ")} onChange={(e) => set("must_see_places", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Eiffel Tower, Louvre…" className="h-12" />
+            </div>
+            <div className="space-y-2"><Label>{t("plan.specialReq")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
+              <Textarea value={form.special_requirements} onChange={(e) => set("special_requirements", e.target.value)} rows={2} placeholder="Accessibility, dietary needs, anything else…" />
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-5">
+            <div className="rounded-2xl overflow-hidden h-40 cover-img" style={{ backgroundImage: `url(${destImage || form.cover_image || img(form.destination || "trip", 1000, 600)})` }} />
+            <h3 className="font-display text-2xl font-medium">{form.name || "Your trip"}</h3>
+            <p className="text-muted-foreground">
+              {form.destination}
+              {form.destination_type && <span className="text-xs ml-2 capitalize">({form.destination_type})</span>}
+              {" · "}{form.start_date} to {form.end_date}{" · "}{form.adults} adults{form.children > 0 ? `, ${form.children} children` : ""}
+            </p>
+            <div className="flex flex-wrap gap-2 text-sm">
+              {form.budget && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary capitalize">{form.budget}</span>}
+              {form.total_budget > 0 && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{form.total_budget} {form.currency}</span>}
+              {form.pace && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary capitalize">{form.pace} pace</span>}
+              {form.accommodation_preference !== "any" && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary capitalize">{form.accommodation_preference}</span>}
+              {form.interests.slice(0, 3).map((i) => <span key={i} className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{i}</span>)}
+            </div>
+            <div className="rounded-2xl bg-primary/5 border border-primary/15 p-4 flex items-start gap-3">
+              <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium">{t("plan.ready")}</p>
+                <p className="text-sm text-muted-foreground mt-1">{t("plan.readyDesc")}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && <p className="text-sm text-destructive mt-4">{error}</p>}
+      </div>
+
+      <div className="flex items-center justify-between mt-6">
+        <Button variant="ghost" onClick={back} disabled={step === 0 || saving}><ArrowLeft className="w-4 h-4 mr-1" /> {t("common.back")}</Button>
+        {step < STEPS.length - 1 ? (
+          <Button onClick={next}>{t("common.continue")} <ArrowRight className="w-4 h-4 ml-1" /></Button>
+        ) : (
+          <Button onClick={createTrip} disabled={saving}>{saving ? t("plan.creating") : t("plan.createTrip")}</Button>
+        )}
+      </div>
+    </div>
+  );
+}

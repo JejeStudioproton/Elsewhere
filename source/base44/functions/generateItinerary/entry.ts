@@ -1,0 +1,360 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { geocodeDestination, queryLandmarks, queryAmenities } from '../../shared/geo.ts';
+
+// Generates a realistic day-by-day itinerary (or a single-day alternative plan)
+// using InvokeLLM. Returns structured activities that the frontend creates
+// in the database.
+//
+// KEY: This function uses the trip's stored destination geographic metadata
+// (destination_lat, destination_lng, destination_bbox, destination_type) to
+// discover REAL places within the exact geographic area. This ensures:
+//   - A trip to Paris only suggests places in Paris (not across France)
+//   - A trip to Barcelona only suggests places in Barcelona (not across Spain)
+//   - The geographic scope is always correct (city ≠ country)
+//
+// If the trip doesn't have stored geographic metadata, it geocodes the
+// destination name on the fly to get it.
+//
+// Does NOT fabricate opening hours, prices, or addresses — it suggests
+// realistic time slots and activity titles based on real places found in
+// the destination area, plus the trip's dates, travelers, budget, and pace.
+
+export default async function(req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json();
+    const { trip_id, reason, day_date } = body;
+
+    if (!trip_id) return Response.json({ error: 'trip_id is required' }, { status: 400 });
+
+    // Fetch trip and related data
+    const trip = await base44.entities.Trip.get(trip_id);
+    if (!trip) return Response.json({ error: 'Trip not found' }, { status: 404 });
+
+    const days = await base44.entities.TripDay.filter({ trip_id }, 'day_number', 100);
+    const existingActivities = await base44.entities.Activity.filter({ trip_id }, 'order', 500);
+
+    const sortedDays = [...days].sort((a, b) => a.day_number - b.day_number);
+
+    // --- REAL PLACE DISCOVERY ---
+    // Use the trip's stored geographic metadata, or geocode on the fly.
+    let geo: any = null;
+    let realPlaces: any[] = [];
+
+    // Try stored metadata first
+    if (trip.destination_lat && trip.destination_lng) {
+      geo = {
+        name: trip.destination,
+        type: trip.destination_type || 'place',
+        country: trip.destination_country || '',
+        lat: trip.destination_lat,
+        lng: trip.destination_lng,
+        bbox: trip.destination_bbox || null,
+      };
+    }
+
+    // If no stored metadata, geocode the destination name
+    if (!geo) {
+      try {
+        geo = await geocodeDestination(trip.destination);
+      } catch {
+        geo = null;
+      }
+    }
+
+    // Discover real places within the destination area via Overpass.
+    // Both phases run in parallel — landmarks (fast) + amenities (slower).
+    // The ["name"] filter on each query reduces the scan set significantly.
+    if (geo && geo.bbox) {
+      try {
+        const [landmarks, amenities] = await Promise.all([
+          queryLandmarks(geo.bbox, 60),
+          queryAmenities(geo.bbox, 60),
+        ]);
+        realPlaces = [...landmarks, ...amenities];
+      } catch {
+        realPlaces = [];
+      }
+    }
+
+    // Also fetch curated database places for this destination
+    let dbPlaces: any[] = [];
+    try {
+      dbPlaces = await base44.asServiceRole.entities.Place.filter(
+        { destination: trip.destination },
+        '-created_date',
+        50
+      );
+    } catch {
+      dbPlaces = [];
+    }
+
+    // Build a combined list of real place names with categories and coordinates
+    const dbPlaceData = dbPlaces.map((p) => ({
+      name: p.name,
+      category: p.category,
+      lat: p.latitude,
+      lng: p.longitude,
+      source: 'database',
+    }));
+    const osmPlaceData = realPlaces.slice(0, 40).map((p) => ({
+      name: p.name,
+      category: p.category,
+      lat: p.lat,
+      lng: p.lng,
+      source: 'osm',
+    }));
+    // Dedup by name, DB first
+    const seenNames = new Set(dbPlaceData.map((p) => p.name.toLowerCase()));
+    const allRealPlaces = [...dbPlaceData, ...osmPlaceData.filter((p) => !seenNames.has(p.name.toLowerCase()))];
+
+    // Build context for the LLM
+    const tripContext = {
+      destination: trip.destination,
+      destination_type: geo?.type || 'place',
+      destination_country: geo?.country || '',
+      destination_coords: geo ? `${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}` : 'unknown',
+      trip_name: trip.name,
+      start_date: trip.start_date,
+      end_date: trip.end_date,
+      num_days: sortedDays.length,
+      adults: trip.adults || 2,
+      children: trip.children || 0,
+      children_ages: trip.children_ages || [],
+      budget: trip.budget,
+      total_budget: trip.total_budget,
+      currency: trip.currency || 'EUR',
+      interests: trip.interests || [],
+      pace: trip.pace || 'balanced',
+      transportation: trip.transportation || 'public_transit',
+      walking: trip.walking || 'moderate',
+      daily_start: trip.daily_start || '09:00',
+      daily_end: trip.daily_end || '22:00',
+      food_preferences: trip.food_preferences || [],
+      accommodation_preference: trip.accommodation_preference || 'any',
+      must_see_places: trip.must_see_places || [],
+      special_requirements: trip.special_requirements || '',
+    };
+
+    // Format real places for the prompt — include coordinates so the LLM
+    // can reason about geographic proximity and ordering
+    const placeList = allRealPlaces
+      .slice(0, 40)
+      .map((p) => {
+        const coords = p.lat && p.lng ? ` [${p.lat.toFixed(3)}, ${p.lng.toFixed(3)}]` : '';
+        return `- ${p.name} (${p.category})${coords}`;
+      })
+      .join('\n');
+
+    // Determine if this is a full itinerary or a single-day change
+    const isDayChange = !!(reason && day_date);
+    const targetDay = isDayChange
+      ? sortedDays.find((d) => d.date === day_date)
+      : null;
+
+    if (isDayChange && !targetDay) {
+      return Response.json({ error: 'No trip day found for the given date' }, { status: 400 });
+    }
+
+    // Existing activities for context
+    const existingSummary = existingActivities.map((a) => {
+      const day = sortedDays.find((d) => d.id === a.trip_day_id);
+      return `Day ${day?.day_number || '?'}: ${a.title} at ${a.start_time || '—'}${a.end_time ? '-' + a.end_time : ''}`;
+    });
+
+    // Geographic scope guidance — ensures city trips stay in the city
+    const scopeGuidance = (() => {
+      const dt = tripContext.destination_type;
+      if (dt === 'country') {
+        return `IMPORTANT: The destination "${tripContext.destination}" is a COUNTRY. The traveler is visiting the country, so you may suggest places across multiple cities/regions within ${tripContext.destination_country || tripContext.destination}. However, group places sensibly by area to minimize travel time.`;
+      }
+      if (dt === 'region' || dt === 'state') {
+        return `IMPORTANT: The destination "${tripContext.destination}" is a REGION/STATE. Suggest places within this region only — do NOT recommend places in other regions or countries.`;
+      }
+      return `IMPORTANT: The destination "${tripContext.destination}" is a ${dt || 'city'}. ALL activities must be within ${tripContext.destination} and its immediate surrounding area. Do NOT recommend places in other cities or regions. The traveler is staying in ${tripContext.destination}, not travelling across ${tripContext.destination_country || 'the country'}.`;
+    })();
+
+    let prompt;
+    let jsonSchema;
+
+    if (isDayChange && targetDay) {
+      // Single-day change mode
+      prompt = `You are an expert travel planner. A traveler is on a trip to ${tripContext.destination} and needs to change their plan for today.
+
+TRIP CONTEXT:
+- Destination: ${tripContext.destination} (${tripContext.destination_type}, ${tripContext.destination_country})
+- Travelers: ${tripContext.adults} adults, ${tripContext.children} children${tripContext.children_ages.length ? ` (ages ${tripContext.children_ages.join(', ')})` : ''}
+- Budget: ${tripContext.budget || 'moderate'}
+- Interests: ${tripContext.interests.join(', ') || 'general'}
+- Pace: ${tripContext.pace}
+- Transportation: ${tripContext.transportation}
+- Walking tolerance: ${tripContext.walking}
+- Daily schedule: ${tripContext.daily_start} to ${tripContext.daily_end}
+- Food preferences: ${tripContext.food_preferences.join(', ') || 'none specific'}
+
+REASON FOR CHANGE: ${reason}
+
+REAL PLACES IN ${tripContext.destination.toUpperCase()} (from OpenStreetMap — these are actual places with real coordinates):
+${placeList || 'No specific places found — suggest well-known real places in ' + tripContext.destination}
+
+EXISTING PLAN TODAY:
+${existingSummary.filter((s) => s.startsWith(`Day ${targetDay.day_number}:`)).join('\n') || 'No activities yet'}
+
+Suggest 3-5 realistic alternative activities for today that address the reason "${reason}". Use the REAL places listed above — reference them by their actual names. Assign realistic start and end times within the ${tripContext.daily_start}-${tripContext.daily_end} window. Include brief, practical notes for each activity.
+
+${scopeGuidance}
+
+Do NOT invent fake restaurant names or fabricated places. Use the real places listed above, or if you suggest something not on the list, use a generic but realistic description (e.g., "A local café near [landmark]"). Do NOT fabricate opening hours, prices, or addresses in the notes.`;
+
+      jsonSchema = {
+        type: 'object',
+        properties: {
+          summary: { type: 'string', description: 'Brief explanation of the suggested changes' },
+          activities: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                start_time: { type: 'string', description: 'HH:MM format' },
+                end_time: { type: 'string', description: 'HH:MM format' },
+                duration: { type: 'string', description: 'e.g. "1.5 hours"' },
+                notes: { type: 'string', description: 'Brief practical note' },
+                place_name: { type: 'string', description: 'Real place name from the list, or empty' },
+              },
+              required: ['title', 'start_time'],
+            },
+          },
+        },
+        required: ['summary', 'activities'],
+      };
+    } else {
+      // Full itinerary generation
+      prompt = `You are an expert travel planner. Create a realistic day-by-day itinerary for a trip.
+
+TRIP CONTEXT:
+- Destination: ${tripContext.destination} (${tripContext.destination_type}, ${tripContext.destination_country})
+- Trip name: ${tripContext.trip_name}
+- Dates: ${tripContext.start_date} to ${tripContext.end_date} (${tripContext.num_days} days)
+- Travelers: ${tripContext.adults} adults, ${tripContext.children} children${tripContext.children_ages.length ? ` (ages ${tripContext.children_ages.join(', ')})` : ''}
+- Budget level: ${tripContext.budget || 'moderate'}${tripContext.total_budget ? ` (${tripContext.total_budget} ${tripContext.currency})` : ''}
+- Interests: ${tripContext.interests.join(', ') || 'general sightseeing'}
+- Pace: ${tripContext.pace} (relaxed = fewer activities, balanced = moderate, packed = many)
+- Transportation: ${tripContext.transportation}
+- Walking tolerance: ${tripContext.walking}
+- Daily schedule: ${tripContext.daily_start} to ${tripContext.daily_end}
+- Food preferences: ${tripContext.food_preferences.join(', ') || 'none specific'}
+- Accommodation: ${tripContext.accommodation_preference}
+- Must-see places: ${tripContext.must_see_places.join(', ') || 'none specified'}
+- Special requirements: ${tripContext.special_requirements || 'none'}
+
+REAL PLACES IN ${tripContext.destination.toUpperCase()} (from OpenStreetMap — actual places with real coordinates [lat, lng]):
+${placeList || 'No specific places found — suggest well-known real places in ' + tripContext.destination}
+
+EXISTING ACTIVITIES (if any):
+${existingSummary.join('\n') || 'None yet'}
+
+Create a ${tripContext.pace} itinerary for ${tripContext.num_days} days. For each day, suggest 3-6 activities using the REAL places listed above. Consider:
+- Geographic proximity: use the coordinates to group nearby places on the same day. Places that are close together should be on the same day to minimize travel time.
+- Opening hours (museums typically 10:00-18:00, restaurants for lunch and dinner)
+- Meal breaks (lunch ~13:00, dinner ~20:00)
+- Travel time between locations
+- The traveler's pace preference (${tripContext.pace})
+- Daily start time (${tripContext.daily_start}) and end time (${tripContext.daily_end})
+- Must-see places should be prioritized
+
+${scopeGuidance}
+
+IMPORTANT: Do NOT invent fake restaurant names or fabricated places. Use the real places listed above whenever possible. If you suggest a place not on the list, use a generic but realistic description. Do NOT fabricate opening hours, prices, or addresses in the notes — keep notes as practical suggestions. For each activity, set place_name to the real place name from the list if applicable.`;
+
+      jsonSchema = {
+        type: 'object',
+        properties: {
+          overview: { type: 'string', description: 'Brief 1-2 sentence summary of the itinerary' },
+          days: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                day_number: { type: 'number' },
+                title: { type: 'string', description: 'Day theme, e.g. "Classic Paris"' },
+                activities: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      title: { type: 'string' },
+                      start_time: { type: 'string', description: 'HH:MM format' },
+                      end_time: { type: 'string', description: 'HH:MM format' },
+                      duration: { type: 'string', description: 'e.g. "2 hours"' },
+                      notes: { type: 'string', description: 'Brief practical suggestion' },
+                      place_name: { type: 'string', description: 'Real place name from the list, or empty' },
+                    },
+                    required: ['title', 'start_time'],
+                  },
+                },
+              },
+              required: ['day_number', 'title', 'activities'],
+            },
+          },
+        },
+        required: ['overview', 'days'],
+      };
+    }
+
+    // Call InvokeLLM with structured response
+    const llmResult = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt,
+      response_json_schema: jsonSchema,
+    });
+
+    // Return the real places alongside the LLM result so the frontend
+    // can match place names to coordinates (for map markers) without
+    // needing a separate geocoding call.
+    const realPlaceCoords = allRealPlaces
+      .filter((p) => p.lat && p.lng)
+      .map((p) => ({ name: p.name, lat: p.lat, lng: p.lng, category: p.category, source: p.source }));
+
+    // Map the result to include day_id for the frontend
+    let result;
+    if (isDayChange && targetDay) {
+      result = {
+        mode: 'day_change',
+        day_id: targetDay.id,
+        day_number: targetDay.day_number,
+        reason,
+        summary: llmResult.summary,
+        activities: (llmResult.activities || []).map((a, i) => ({
+          ...a,
+          order: i + 1,
+          trip_day_id: targetDay.id,
+        })),
+      };
+    } else {
+      result = {
+        mode: 'full_itinerary',
+        overview: llmResult.overview,
+        days: (llmResult.days || []).map((d) => {
+          const dayEntity = sortedDays.find((sd) => sd.day_number === d.day_number);
+          return {
+            ...d,
+            day_id: dayEntity?.id || null,
+            date: dayEntity?.date || null,
+            activities: (d.activities || []).map((a, i) => ({
+              ...a,
+              order: i + 1,
+              trip_day_id: dayEntity?.id || null,
+            })),
+          };
+        }),
+      };
+    }
+
+    return Response.json({ success: true, data: result, real_places: realPlaceCoords });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

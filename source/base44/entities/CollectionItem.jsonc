@@ -1,0 +1,56 @@
+{
+  "name": "CollectionItem",
+  "type": "object",
+  "properties": {
+    "collection_id": {
+      "type": "string",
+      "title": "Collection"
+    },
+    "place_id": {
+      "type": "string"
+    },
+    "place_name": {
+      "type": "string"
+    },
+    "place_image": {
+      "type": "string"
+    },
+    "place_destination": {
+      "type": "string"
+    },
+    "place_category": {
+      "type": "string"
+    },
+    "place_address": {
+      "type": "string"
+    },
+    "place_lat": {
+      "type": "number"
+    },
+    "place_lng": {
+      "type": "number"
+    },
+    "external_place": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "collection_id",
+    "place_name"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

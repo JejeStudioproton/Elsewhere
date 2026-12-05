@@ -1,0 +1,58 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { Luggage } from "lucide-react";
+import TripCard, { tripStatus } from "@/components/trip/TripCard";
+import EmptyState from "@/components/EmptyState";
+import Loader from "@/components/Loader";
+import { useI18n } from "@/lib/I18nContext";
+
+export default function Trips() {
+  const { t } = useI18n();
+  const [tab, setTab] = useState("upcoming");
+  const { data: trips = [], isLoading } = useQuery({
+    queryKey: ["my-trips"],
+    queryFn: () => base44.entities.Trip.list("-start_date", 100),
+  });
+
+  const upcoming = trips.filter((t) => ["upcoming", "ongoing", "planning"].includes(tripStatus(t))).sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+  const past = trips.filter((t) => tripStatus(t) === "completed").sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
+  const list = tab === "upcoming" ? upcoming : past;
+
+  return (
+    <div className="space-y-8 pt-2">
+      <div>
+        <h1 className="font-display text-3xl md:text-4xl font-medium">{t("trips.myTrips")}</h1>
+        <p className="text-muted-foreground mt-2">{t("trips.allJourneys")}</p>
+      </div>
+
+      <div className="inline-flex p-1 rounded-full bg-secondary/40 border border-border">
+        {["upcoming", "past"].map((tabKey) => (
+          <button
+            key={tabKey}
+            onClick={() => setTab(tabKey)}
+            className={`px-5 py-2 rounded-full text-sm font-medium capitalize transition ${tab === tabKey ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            {tabKey === "upcoming" ? `${t("trips.upcoming")} (${upcoming.length})` : `${t("trips.past")} (${past.length})`}
+          </button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <Loader label={t("trips.loadingTrips")} />
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={Luggage}
+          title={tab === "upcoming" ? t("trips.noUpcoming") : t("trips.noPast")}
+          description={tab === "upcoming" ? t("trips.noUpcomingDesc") : t("trips.noPastDesc")}
+          actionLabel={tab === "upcoming" ? t("nav.planTrip") : undefined}
+          actionTo={tab === "upcoming" ? "/plan" : undefined}
+        />
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {list.map((t) => <TripCard key={t.id} trip={t} />)}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,303 @@
+import { useState } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Plane, BedDouble, CalendarClock, ListChecks, Wand2 } from "lucide-react";
+import { img } from "@/lib/constants";
+import { DESTINATION_IMAGES } from "@/lib/travelImages";
+import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
+import { generateFullItinerary, applyGeneratedItinerary } from "@/lib/itinerary";
+import { saveActivityItem, reorderActivities } from "@/lib/tripWrites";
+import ItineraryDay from "@/components/itinerary/ItineraryDay";
+import ActivityEditor from "@/components/itinerary/ActivityEditor";
+import TripSettingsDialog from "@/components/itinerary/TripSettingsDialog";
+import TripFlights from "@/components/trip/TripFlights";
+import TripAccommodation from "@/components/trip/TripAccommodation";
+import TripReservations from "@/components/trip/TripReservations";
+import TripBudget from "@/components/trip/TripBudget";
+import TripMap from "@/components/trip/TripMap";
+import Loader from "@/components/Loader";
+import { useI18n } from "@/lib/I18nContext";
+
+const TABS = [
+  { key: "overview", labelKey: "trip.overview", icon: Sparkles },
+  { key: "itinerary", labelKey: "trip.itinerary", icon: ListChecks },
+  { key: "map", labelKey: "trip.map", icon: Map },
+  { key: "flights", labelKey: "trip.flights", icon: Plane },
+  { key: "accommodation", labelKey: "trip.stay", icon: BedDouble },
+  { key: "reservations", labelKey: "trip.reservations", icon: CalendarClock },
+  { key: "budget", labelKey: "trip.budget", icon: Wallet },
+  { key: "saved", labelKey: "trip.savedTab", icon: Bookmark },
+];
+
+export default function TripOverview() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { t } = useI18n();
+  const [tab, setTab] = useState("overview");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [activeDay, setActiveDay] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [, setGenResult] = useState(null);
+  const [error, setError] = useState("");
+
+  const { data: trip, isLoading } = useQuery({
+    queryKey: ["trip", id],
+    queryFn: () => base44.entities.Trip.get(id),
+  });
+  const { data: days = [] } = useQuery({
+    queryKey: ["trip-days", id],
+    queryFn: () => base44.entities.TripDay.filter({ trip_id: id }, "day_number", 100),
+  });
+  const { data: activities = [] } = useQuery({
+    queryKey: ["trip-activities", id],
+    queryFn: () => base44.entities.Activity.filter({ trip_id: id }, "order", 500),
+  });
+  const { data: items = [] } = useQuery({
+    queryKey: ["all-collection-items"],
+    queryFn: () => base44.entities.CollectionItem.list("-created_date", 500),
+  });
+
+  const openAdd = (dayId) => { setEditing(null); setActiveDay(dayId); setEditorOpen(true); };
+  const openEdit = (a) => { setEditing(a); setActiveDay(a.trip_day_id); setEditorOpen(true); };
+
+  const saveActivity = async (form) => {
+    const order = (activities.filter((a) => a.trip_day_id === form.trip_day_id).length) + 1;
+    if (editing) await saveActivityItem({ id: editing.id, ...form, trip_id: id });
+    else await saveActivityItem({ ...form, trip_id: id, order });
+    qc.invalidateQueries({ queryKey: ["trip-activities", id] });
+  };
+
+  const deleteActivity = async (a) => {
+    if (!confirm(t("trip.removeActivity"))) return;
+    await base44.entities.Activity.delete(a.id);
+    qc.invalidateQueries({ queryKey: ["trip-activities", id] });
+  };
+
+  const moveActivity = async (a, dir) => {
+    const dayActs = [...activities.filter((x) => x.trip_day_id === a.trip_day_id)].sort((x, y) => (x.order || 0) - (y.order || 0));
+    const idx = dayActs.findIndex((x) => x.id === a.id);
+    const swap = dayActs[idx + dir];
+    if (!swap) return;
+    await reorderActivities([{ id: a.id, order: swap.order }, { id: swap.id, order: a.order }]);
+    qc.invalidateQueries({ queryKey: ["trip-activities", id] });
+  };
+
+  const saveSettings = async (form) => {
+    await base44.entities.Trip.update(id, form);
+    qc.invalidateQueries({ queryKey: ["trip", id] });
+    qc.invalidateQueries({ queryKey: ["my-trips"] });
+  };
+
+  const buildItinerary = async () => {
+    if (generating) return;
+    if (activities.length > 0) {
+      if (!confirm(t("trip.confirmRegenerate"))) return;
+    }
+    setGenerating(true);
+    setGenResult(null);
+    setError("");
+    try {
+      const { data: result, realPlaces } = await generateFullItinerary(id);
+      if (result?.days) {
+        await applyGeneratedItinerary(id, result.days, trip.destination, realPlaces);
+        if (result.overview) {
+          await base44.entities.Trip.update(id, { overview: result.overview });
+        }
+        qc.invalidateQueries({ queryKey: ["trip-activities", id] });
+        qc.invalidateQueries({ queryKey: ["trip", id] });
+        setGenResult(result);
+        setTab("itinerary");
+      }
+    } catch (err) {
+      setError(err.message || t("trip.generateError"));
+      setGenerating(false);
+    }
+  };
+
+  const deleteTrip = async () => {
+    await base44.entities.Activity.deleteMany({ trip_id: id });
+    await base44.entities.TripDay.deleteMany({ trip_id: id });
+    await base44.entities.Trip.delete(id);
+    qc.invalidateQueries({ queryKey: ["my-trips"] });
+    navigate("/trips");
+  };
+
+  if (isLoading) return <Loader label={t("trip.loadingTrip")} />;
+  if (!trip) return <div className="py-20 text-center text-muted-foreground">{t("trip.notFound")} <Link to="/trips" className="underline">{t("trip.backToTrips")}</Link></div>;
+
+  const cover = trip.cover_image || DESTINATION_IMAGES[trip.destination] || img(trip.destination, 1400, 800);
+  const sortedDays = [...days].sort((a, b) => a.day_number - b.day_number);
+  const status = tripStatus(trip);
+  const totalTravelers = (trip.adults || 1) + (trip.children || 0);
+  const savedItems = items.filter((i) => i.place_destination === trip.destination);
+
+  return (
+    <div className="space-y-6 pt-2 pb-4">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="w-4 h-4" /> {t("common.back")}
+      </button>
+
+      {/* Cover */}
+      <div className="relative rounded-[2rem] overflow-hidden h-56 md:h-72 cover-img" style={{ backgroundImage: `url(${cover})` }}>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+        <div className="absolute bottom-5 left-5 right-5 text-white flex items-end justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/90 text-primary capitalize">{status}</span>
+              {status === "ongoing" && (
+                <Link to={`/trip/${id}/on-trip`} onClick={(e) => e.stopPropagation()} className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary text-primary-foreground">
+                  {t("trip.onTrip")} →
+                </Link>
+              )}
+            </div>
+            <p className="text-xs uppercase tracking-[0.2em] opacity-80 mt-3">{trip.destination}</p>
+            <h1 className="font-display text-3xl md:text-4xl font-medium mt-1 text-balance">{trip.name}</h1>
+          </div>
+          <button onClick={() => setSettingsOpen(true)} className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur text-white text-sm hover:bg-white/25 transition">
+          <Settings className="w-4 h-4" /> {t("trip.settings")}
+          </button>
+        </div>
+      </div>
+
+      {/* Meta */}
+      <div className="flex flex-wrap gap-5 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-2"><CalendarDays className="w-4 h-4" />{formatDateRange(trip.start_date, trip.end_date)}</span>
+        <span className="inline-flex items-center gap-2"><Users className="w-4 h-4" />{trip.adults || 1} adults{trip.children > 0 ? `, ${trip.children} children` : ""}</span>
+        {trip.total_budget > 0 && <span className="inline-flex items-center gap-2">{trip.total_budget} {trip.currency || 'EUR'} budget</span>}
+        {trip.budget && <span className="inline-flex items-center gap-2 capitalize">{trip.budget} style</span>}
+        {trip.pace && <span className="inline-flex items-center gap-2 capitalize">{trip.pace} pace</span>}
+      </div>
+
+      {/* Tab navigation */}
+      <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+        {TABS.map((tb) => (
+          <button
+            key={tb.key}
+            onClick={() => setTab(tb.key)}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
+          >
+            <tb.icon className="w-4 h-4" /> {t(tb.labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab content */}
+      {tab === "overview" && (
+        <div className="space-y-6">
+          {trip.overview && <p className="text-foreground/80 leading-relaxed max-w-2xl">{trip.overview}</p>}
+          {trip.interests?.length > 0 && (
+            <div>
+              <h3 className="font-display text-lg font-medium mb-3">{t("trip.interests")}</h3>
+              <div className="flex flex-wrap gap-2">
+                {trip.interests.map((i) => <span key={i} className="px-3 py-1 rounded-full bg-secondary/40 text-primary text-sm">{i}</span>)}
+              </div>
+            </div>
+          )}
+          {trip.must_see_places?.length > 0 && (
+            <div>
+              <h3 className="font-display text-lg font-medium mb-3">{t("trip.mustSee")}</h3>
+              <div className="flex flex-wrap gap-2">
+                {trip.must_see_places.map((p) => <span key={p} className="px-3 py-1 rounded-full bg-secondary/40 text-primary text-sm">{p}</span>)}
+              </div>
+            </div>
+          )}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { label: t("trip.statsDays"), value: sortedDays.length },
+              { label: t("trip.statsActivities"), value: activities.length },
+              { label: t("trip.statsSaved"), value: savedItems.length },
+              { label: t("trip.statsTravelers"), value: totalTravelers },
+            ].map((s) => (
+              <div key={s.label} className="rounded-2xl bg-card border border-border p-4 text-center">
+                <p className="font-display text-2xl font-medium">{s.value}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{s.label}</p>
+              </div>
+            ))}
+          </div>
+          {status !== "completed" ? (
+            <div className="rounded-2xl bg-primary/5 border border-primary/15 p-5">
+              <div className="flex items-start gap-3">
+                <Wand2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">{t("trip.buildItinerary")}</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {activities.length > 0
+                      ? t("trip.regenerateDesc")
+                      : t("trip.generateDesc")}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={buildItinerary}
+                disabled={generating}
+                className="mt-4 w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
+              >
+                <Wand2 className="w-4 h-4" />
+                {generating ? t("trip.generating") : activities.length > 0 ? t("trip.regenerate") : t("trip.generate")}
+              </button>
+              {error && <p className="text-sm text-destructive mt-3">{error}</p>}
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-secondary/30 border border-border p-5">
+              <p className="text-sm text-muted-foreground">{t("trip.completedInfo")}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "itinerary" && (
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-display text-2xl font-medium">{t("trip.itinerary")}</h2>
+            {sortedDays.length > 0 && <button onClick={() => openAdd(sortedDays[0].id)} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition"><Plus className="w-4 h-4" /> {t("trip.addActivity")}</button>}
+          </div>
+          {sortedDays.length === 0 ? (
+            <div className="rounded-3xl bg-card border border-border p-8 text-center text-muted-foreground">{t("trip.noDays")}</div>
+          ) : (
+            <div className="space-y-4">
+              {sortedDays.map((day) => (
+                <ItineraryDay key={day.id} day={day} activities={activities.filter((a) => a.trip_day_id === day.id)} onAdd={() => openAdd(day.id)} onEdit={openEdit} onDelete={deleteActivity} onMove={moveActivity} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === "map" && <TripMap trip={trip} days={sortedDays} activities={activities} />}
+      {tab === "flights" && <TripFlights tripId={id} currency={trip.currency} />}
+      {tab === "accommodation" && <TripAccommodation tripId={id} currency={trip.currency} />}
+      {tab === "reservations" && <TripReservations tripId={id} currency={trip.currency} />}
+      {tab === "budget" && <TripBudget tripId={id} trip={trip} />}
+
+      {tab === "saved" && (
+        <section>
+          <h3 className="font-display text-xl font-medium mb-4 inline-flex items-center gap-2"><Bookmark className="w-5 h-5 text-primary" strokeWidth={1.5} /> {t("trip.savedIn")} {trip.destination}</h3>
+          {savedItems.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              {t("trip.noSavedPlaces")} <Link to="/explore" className="underline text-primary">{t("saved.explorePlaces")}</Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {savedItems.map((s) => (
+                <Link key={s.id} to={s.place_id ? `/place/${s.place_id}` : "/saved"} className="group rounded-2xl overflow-hidden bg-card border border-border hover:shadow-md transition">
+                  <div className="h-28 cover-img" style={{ backgroundImage: `url(${s.place_image || img(s.place_name, 400, 300)})` }} />
+                  <div className="p-3">
+                    <p className="text-sm font-medium truncate">{s.place_name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{s.place_category}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <ActivityEditor open={editorOpen} onOpenChange={setEditorOpen} days={sortedDays} activity={editing} defaultDayId={activeDay} onSave={saveActivity} />
+      <TripSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} trip={trip} onSave={saveSettings} onDelete={deleteTrip} />
+    </div>
+  );
+}

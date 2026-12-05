@@ -1,0 +1,72 @@
+{
+  "name": "Place",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "destination": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Landmark",
+        "Museum",
+        "Restaurant",
+        "Caf\u00e9",
+        "Park",
+        "Nature",
+        "Shopping",
+        "Nightlife",
+        "Accommodation",
+        "Experience"
+      ],
+      "default": "Landmark"
+    },
+    "image": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "latitude": {
+      "type": "number"
+    },
+    "longitude": {
+      "type": "number"
+    },
+    "estimated_duration": {
+      "type": "string"
+    },
+    "price_level": {
+      "type": "number",
+      "default": 2
+    }
+  },
+  "required": [
+    "name",
+    "destination"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

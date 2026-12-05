@@ -1,0 +1,132 @@
+// Client-side place image resolution.
+// When a place has no stored image, calls the resolvePlaceImage backend
+// function to get a verified photograph. Results are cached in memory.
+
+import { base44 } from "@/api/base44Client";
+import { PLACEHOLDER_IMG } from "@/lib/travelImages";
+
+const cache = new Map();
+const inflight = new Map();
+
+const PLACEHOLDER = () => PLACEHOLDER_IMG;
+
+// A grid renders up to ~60 cards at once; firing one lookup per card in
+// parallel would exhaust the function rate limit and make most cards fall back
+// to the placeholder. Cap concurrency and let the rest queue.
+const MAX_CONCURRENT = 4;
+let active = 0;
+const queue = [];
+
+// A lookup that never settles would hold its concurrency slot forever; after a
+// few of those the queue stops draining and NO place ever resolves an image
+// again. Give every lookup a hard deadline so the slot is always released.
+const MAX_WAIT_MS = 12000;
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("image lookup timed out")), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); }
+    );
+  });
+}
+
+function schedule(task) {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      active++;
+      task()
+        .then(resolve, reject)
+        .finally(() => {
+          active--;
+          const next = queue.shift();
+          if (next) next();
+        });
+    };
+    if (active < MAX_CONCURRENT) run();
+    else queue.push(run);
+  });
+}
+
+// Categories whose names are rarely unique on Wikipedia (e.g. "Casa Pepe").
+// Without a verified Wikidata/Wikipedia link we show a placeholder instead
+// of risking a photo of a different entity.
+const NO_SEARCH_CATEGORIES = new Set(["Restaurant", "Café", "Nightlife", "Accommodation", "Shopping", "Experience", "Place"]);
+
+// De dónde puede venir la foto de un lugar, en orden de confianza. Ninguna
+// otra fuente está permitida: nada de fotos de stock genéricas ni búsquedas
+// por nombre para un negocio, porque acaban mostrando otro sitio con el mismo
+// nombre (el volcán en vez del sendero, la película de 1958 en vez del bar).
+export const PLACE_IMAGE_SOURCES = [
+  { id: "stored", label: "Foto guardada en el catálogo", test: (p) => Boolean(p?.image) },
+  { id: "wikidata", label: "Wikidata (P18) del elemento enlazado al lugar", test: (p) => Boolean(p?.wikidata || p?.tags?.wikidata) },
+  { id: "wikipedia_link", label: "Artículo de Wikipedia enlazado en el propio lugar", test: (p) => Boolean(p?.wikipedia || p?.tags?.wikipedia) },
+  { id: "wikipedia_title", label: "Artículo de Wikipedia con título exacto (solo lugares con artículo propio)", test: (p) => !NO_SEARCH_CATEGORIES.has(p?.category) },
+  { id: "none", label: "Sin foto verificable → marco de marca", test: () => true },
+];
+
+/** Devuelve de dónde debe salir la foto de este lugar (o "none" → marco de marca). */
+export function expectedImageSource(place) {
+  if (!place?.name) return "none";
+  return PLACE_IMAGE_SOURCES.find((s) => s.test(place)).id;
+}
+
+async function invokeResolve(payload) {
+  const key = JSON.stringify(payload).toLowerCase();
+  if (cache.has(key)) return cache.get(key);
+  // Same lookup requested twice (e.g. card re-render) → share one request.
+  if (inflight.has(key)) return inflight.get(key);
+  const request = schedule(() => withTimeout(base44.functions.invoke("resolvePlaceImage", payload), MAX_WAIT_MS))
+    .then((res) => {
+      const data = res.data?.image ? res.data : null;
+      cache.set(key, data);
+      return data;
+    })
+    .catch(() => null) // not cached — allows a later retry
+    .finally(() => inflight.delete(key));
+  inflight.set(key, request);
+  return request;
+}
+
+/**
+ * Resolve a real image for a destination or well-known place by name.
+ * Returns { image, description, wikipedia_url } or null.
+ */
+export async function resolvePlaceImage(name, destination = "") {
+  if (!name) return null;
+  return invokeResolve({ name, destination });
+}
+
+/**
+ * Resolve an image for a discovered point of interest using only verified
+ * sources: its own Wikidata/Wikipedia link, or an exact-title Wikipedia match
+ * for landmark-type categories. Returns null when no reliable photo exists.
+ */
+export async function resolveImageForPlace(place) {
+  const source = expectedImageSource(place);
+  // "stored" ya tiene foto y "none" no tiene fuente legítima: no se busca nada.
+  if (source === "stored" || source === "none") return null;
+  const wikidata = place.wikidata || place.tags?.wikidata || "";
+  const wikipedia = place.wikipedia || place.tags?.wikipedia || "";
+  const payload = { name: place.name, destination: place.destination || "", strict: true };
+  if (wikidata) payload.wikidata = wikidata;
+  if (wikipedia) payload.wikipedia = wikipedia;
+  // Coordenadas: permiten al servidor comprobar que el artículo es de ESTE
+  // lugar y no de otro con el mismo nombre en otra ciudad.
+  const lat = typeof place.lat === "number" ? place.lat : place.latitude;
+  const lng = typeof place.lng === "number" ? place.lng : place.longitude;
+  if (typeof lat === "number" && typeof lng === "number") {
+    payload.lat = lat;
+    payload.lng = lng;
+  }
+  // Una foto verificada se guarda en el catálogo (solo lugares con entidad).
+  if (place.id && !String(place.id).startsWith("osm_")) payload.place_id = place.id;
+  return invokeResolve(payload);
+}
+
+export async function batchResolvePlaceImages(items) {
+  return Promise.all(items.map((item) => resolvePlaceImage(item.name, item.destination || item.context || "")));
+}
+
+export { PLACEHOLDER };

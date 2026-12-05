@@ -1,0 +1,105 @@
+import { Toaster } from "@/components/ui/toaster"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import PageNotFound from './lib/PageNotFound';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import ScrollToTop from './components/ScrollToTop';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import AppLayout from '@/components/AppLayout';
+import Welcome from '@/pages/Welcome';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import Onboarding from '@/pages/Onboarding';
+import Home from '@/pages/Home';
+import Explore from '@/pages/Explore';
+import Plan from '@/pages/Plan';
+import Trips from '@/pages/Trips';
+import TripOverview from '@/pages/TripOverview';
+import PlaceDetail from '@/pages/PlaceDetail';
+import Profile from '@/pages/Profile';
+import Saved from '@/pages/Saved';
+import MapPage from '@/pages/Map';
+import OnTrip from '@/pages/OnTrip';
+import OAuthConsent from '@/pages/OAuthConsent';
+import Connect from '@/pages/Connect';
+import { Navigate } from 'react-router-dom';
+import { I18nProvider } from '@/lib/I18nContext';
+
+const AuthenticatedApp = () => {
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+
+  // Show loading spinner while checking app public settings or auth
+  if (isLoadingPublicSettings || isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  // Handle authentication errors
+  if (authError) {
+    if (authError.type === 'user_not_registered') {
+      return <UserNotRegisteredError />;
+    } else if (authError.type === 'auth_required') {
+      // Redirect to login automatically
+      navigateToLogin();
+      return null;
+    }
+  }
+
+  // Render the main app
+  return (
+    <Routes>
+      <Route path="/" element={<Welcome />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      {/* MCP OAuth consent — must stay outside ProtectedRoute (the page handles
+          the signed-out case itself and preserves the ctx handle). */}
+      <Route path="/oauth/consent" element={<OAuthConsent />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route element={<AppLayout />}>
+          <Route path="/home" element={<Home />} />
+          <Route path="/explore" element={<Explore />} />
+          <Route path="/plan" element={<Plan />} />
+          <Route path="/trips" element={<Trips />} />
+          <Route path="/trip/:id" element={<TripOverview />} />
+          <Route path="/place/:id" element={<PlaceDetail />} />
+          <Route path="/saved" element={<Saved />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route path="/trip/:id/on-trip" element={<OnTrip />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/connect" element={<Connect />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<PageNotFound />} />
+    </Routes>
+  );
+};
+
+
+function App() {
+
+  return (
+    <AuthProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <I18nProvider>
+          <Router>
+            <ScrollToTop />
+            <AuthenticatedApp />
+          </Router>
+          <Toaster />
+        </I18nProvider>
+      </QueryClientProvider>
+    </AuthProvider>
+  )
+}
+
+export default App

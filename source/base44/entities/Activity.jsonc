@@ -1,0 +1,67 @@
+{
+  "name": "Activity",
+  "type": "object",
+  "properties": {
+    "trip_day_id": {
+      "type": "string",
+      "title": "Day"
+    },
+    "trip_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "place_id": {
+      "type": "string"
+    },
+    "place_name": {
+      "type": "string"
+    },
+    "place_image": {
+      "type": "string"
+    },
+    "place_lat": {
+      "type": "number",
+      "title": "Place latitude"
+    },
+    "place_lng": {
+      "type": "number",
+      "title": "Place longitude"
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "end_time": {
+      "type": "string"
+    },
+    "duration": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "trip_day_id",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -1,0 +1,207 @@
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { useI18n } from "@/lib/I18nContext";
+import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder } from "lucide-react";
+import PreferenceForm from "@/components/PreferenceForm";
+import { LanguageDialog, NotificationsDialog } from "@/components/SettingsDialog";
+import { useToast } from "@/components/ui/use-toast";
+import { tripStatus } from "@/components/trip/TripCard";
+import Loader from "@/components/Loader";
+
+export default function Profile() {
+  const { preference, refreshPref } = useOutletContext();
+  const { user, logout } = useAuth();
+  const { t, setLanguage } = useI18n();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const fileRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const { data: trips = [] } = useQuery({
+    queryKey: ["my-trips"],
+    queryFn: () => base44.entities.Trip.list("-start_date", 100),
+  });
+  const { data: collections = [] } = useQuery({
+    queryKey: ["my-collections"],
+    queryFn: () => base44.entities.Collection.list("-created_date", 100),
+  });
+  const { data: items = [] } = useQuery({
+    queryKey: ["all-collection-items"],
+    queryFn: () => base44.entities.CollectionItem.list("-created_date", 500),
+  });
+
+  const handlePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      await base44.entities.Preference.update(preference.id, { photo: file_url });
+      await refreshPref();
+      toast({ title: t("profile.photoUpdated") });
+    } catch {
+      toast({ title: t("profile.photoError"), variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSave = async (form) => {
+    await base44.entities.Preference.update(preference.id, form);
+    try { await base44.auth.updateMe({ full_name: form.name }); } catch {}
+    await refreshPref();
+    qc.invalidateQueries({ queryKey: ["my-trips"] });
+    toast({ title: t("profile.prefsSaved") });
+  };
+
+  const handleLogout = () => { logout(false); window.location.href = "/login"; };
+
+  const saveLanguage = async (lang) => {
+    await base44.entities.Preference.update(preference.id, { language: lang });
+    setLanguage(lang); // Update the I18n provider so the UI changes immediately
+    await refreshPref();
+    toast({ title: t("profile.languageUpdated") });
+  };
+
+  const saveNotifications = async (prefs) => {
+    await base44.entities.Preference.update(preference.id, prefs);
+    await refreshPref();
+    toast({ title: t("profile.notifSaved") });
+  };
+
+  const initials = (preference?.name || user?.email || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  const photo = preference?.photo;
+
+  const upcoming = trips.filter((t) => ["upcoming", "ongoing", "planning"].includes(tripStatus(t))).length;
+  const past = trips.filter((t) => tripStatus(t) === "completed").length;
+
+  if (!preference) return <Loader label={t("profile.loadingProfile")} />;
+
+  return (
+    <div className="max-w-2xl mx-auto pt-2 pb-4 space-y-6">
+      <div>
+        <h1 className="font-display text-3xl md:text-4xl font-medium">{t("profile.title")}</h1>
+        <p className="text-muted-foreground mt-2">{t("profile.subtitle")}</p>
+      </div>
+
+      {/* Identity card */}
+      <div className="rounded-3xl bg-card border border-border p-6 flex items-center gap-5">
+        <div className="relative">
+          <div className="w-20 h-20 rounded-full overflow-hidden bg-secondary/50 flex items-center justify-center cover-img" style={photo ? { backgroundImage: `url(${photo})` } : {}}>
+            {!photo && <span className="font-display text-2xl text-primary">{initials}</span>}
+          </div>
+          <button onClick={() => fileRef.current?.click()} disabled={uploading} className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow" aria-label="Change photo">
+            <Camera className="w-4 h-4" />
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-xl font-medium truncate">{preference?.name || t("profile.yourName")}</h2>
+          <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
+          {uploading && <p className="text-xs text-muted-foreground mt-1">{t("profile.uploading")}</p>}
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-3">
+        <Link to="/trips" className="rounded-2xl bg-card border border-border p-4 text-center hover:border-primary/30 transition">
+          <Luggage className="w-5 h-5 text-primary mx-auto mb-2" strokeWidth={1.5} />
+          <p className="font-display text-2xl font-medium">{trips.length}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("profile.trips")}</p>
+        </Link>
+        <Link to="/saved" className="rounded-2xl bg-card border border-border p-4 text-center hover:border-primary/30 transition">
+          <Bookmark className="w-5 h-5 text-primary mx-auto mb-2" strokeWidth={1.5} />
+          <p className="font-display text-2xl font-medium">{items.length}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("profile.saved")}</p>
+        </Link>
+        <Link to="/saved" className="rounded-2xl bg-card border border-border p-4 text-center hover:border-primary/30 transition">
+          <Folder className="w-5 h-5 text-primary mx-auto mb-2" strokeWidth={1.5} />
+          <p className="font-display text-2xl font-medium">{collections.length}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("profile.collections")}</p>
+        </Link>
+      </div>
+
+      {/* Travel preferences */}
+      <div className="rounded-3xl bg-card border border-border p-6 md:p-8 shadow-sm">
+        <h3 className="font-display text-xl font-medium mb-6">{t("profile.travelPrefs")}</h3>
+        <PreferenceForm initial={preference} onSubmit={handleSave} submitLabel={t("profile.savePrefs")} includeAccount />
+      </div>
+
+      {/* Quick links */}
+      <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
+        {[
+          { to: "/trips", icon: Luggage, label: t("nav.trips"), sub: `${upcoming} ${t("profile.upcoming").toLowerCase()} · ${past} ${t("profile.past").toLowerCase()}` },
+          { to: "/saved", icon: Heart, label: t("saved.title"), sub: `${collections.length} ${t("profile.collections").toLowerCase()}` },
+          { to: "/map", icon: Globe, label: t("explore.map"), sub: t("explore.subtitle") },
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
+            <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center shrink-0">
+              <item.icon className="w-5 h-5 text-primary" strokeWidth={1.5} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{item.label}</p>
+              <p className="text-xs text-muted-foreground">{item.sub}</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
+        ))}
+      </div>
+
+      {/* Settings */}
+      <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
+        <button onClick={() => setLangOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
+            <Globe className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.language")}</p></div>
+          <span className="text-sm text-muted-foreground">{preference?.language || "English"}</span>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </button>
+        <div className="flex items-center gap-4 p-4">
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
+            <Coins className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.currency")}</p></div>
+          <span className="text-sm text-muted-foreground">{preference?.currency || "USD"}</span>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </div>
+        <button onClick={() => setNotifOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
+            <Bell className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.notifications")}</p></div>
+          <span className="text-sm text-muted-foreground">{t("settings.manage")}</span>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </button>
+        <div className="flex items-center gap-4 p-4 opacity-60">
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
+            <Shield className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.privacy")}</p></div>
+          <span className="text-xs text-muted-foreground">{t("common.comingSoon")}</span>
+        </div>
+        <div className="flex items-center gap-4 p-4 opacity-60">
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
+            <Settings className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.account")}</p></div>
+          <span className="text-xs text-muted-foreground">{t("common.comingSoon")}</span>
+        </div>
+      </div>
+
+      <LanguageDialog open={langOpen} onOpenChange={setLangOpen} current={preference?.language} onSave={saveLanguage} />
+      <NotificationsDialog open={notifOpen} onOpenChange={setNotifOpen} prefs={preference} onSave={saveNotifications} />
+
+      {/* Log out */}
+      <button onClick={handleLogout} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full border border-border text-sm hover:border-destructive/40 hover:text-destructive transition">
+        <LogOut className="w-4 h-4" /> {t("profile.logout")}
+      </button>
+    </div>
+  );
+}

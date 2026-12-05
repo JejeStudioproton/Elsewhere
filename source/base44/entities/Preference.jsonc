@@ -1,0 +1,103 @@
+{
+  "name": "Preference",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "photo": {
+      "type": "string"
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pace": {
+      "type": "string",
+      "enum": [
+        "relaxed",
+        "balanced",
+        "packed"
+      ],
+      "default": "balanced"
+    },
+    "budget": {
+      "type": "string",
+      "enum": [
+        "budget",
+        "moderate",
+        "premium",
+        "luxury"
+      ],
+      "default": "moderate"
+    },
+    "transportation": {
+      "type": "string",
+      "enum": [
+        "walking",
+        "public_transit",
+        "car",
+        "flight"
+      ],
+      "default": "public_transit"
+    },
+    "walking": {
+      "type": "string",
+      "enum": [
+        "low",
+        "moderate",
+        "high"
+      ],
+      "default": "moderate"
+    },
+    "daily_start": {
+      "type": "string",
+      "default": "09:00"
+    },
+    "daily_end": {
+      "type": "string",
+      "default": "22:00"
+    },
+    "language": {
+      "type": "string",
+      "default": "English"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "notify_trip_reminders": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_recommendations": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_reservations": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_offers": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  },
+  "required": []
+}

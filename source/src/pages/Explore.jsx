@@ -1,0 +1,489 @@
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle } from "lucide-react";
+import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG } from "@/lib/travelImages";
+import { discoverPlaces } from "@/lib/discoverPlaces";
+import SearchAutocomplete from "@/components/search/SearchAutocomplete";
+import PlaceCard from "@/components/explore/PlaceCard";
+import DestinationCard from "@/components/explore/DestinationCard";
+import ExploreMap from "@/components/explore/ExploreMap";
+import SubDestinationCard from "@/components/explore/SubDestinationCard";
+import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
+import EmptyState from "@/components/EmptyState";
+import { useI18n } from "@/lib/I18nContext";
+
+const PAGE_SIZE = 12;
+const PHASE2_TAB_KEYS = new Set(["restaurants", "hotels", "nightlife", "shopping"]);
+
+export default function Explore() {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState("overview");
+  const [savePlace, setSavePlace] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [viewMode, setViewMode] = useState("list");
+
+  const destination = params.get("destination") || "";
+
+  // Fetch collection items to know which places are saved
+  const { data: items = [] } = useQuery({
+    queryKey: ["all-collection-items"],
+    queryFn: () => base44.entities.CollectionItem.list("-created_date", 500),
+  });
+  const savedPlaceIds = useMemo(() => new Set(items.map((i) => i.place_id).filter(Boolean)), [items]);
+
+  // Fetch curated database places for the landing view (featured destinations)
+  const { data: dbPlaces = [] } = useQuery({
+    queryKey: ["places", "all"],
+    queryFn: () => base44.entities.Place.list("-created_date", 200),
+    // Only the landing view needs the curated catalogue; a destination view
+    // already gets it merged into the discovery response.
+    enabled: !destination,
+  });
+  const destinations = useMemo(() => [...new Set(dbPlaces.map((p) => p.destination))], [dbPlaces]);
+
+  // REAL PLACE DISCOVERY — two-phase loading.
+  // Phase 1 (landmarks): fast, returns "things to do" so the user sees
+  // useful places in ~3-5s instead of ~30s.
+  // Phase 2 (amenities): restaurants/hotels/shops, loaded non-blockingly in
+  // the background after Phase 1 is visible.
+  const { data: discoveryLandmarks, isLoading: loadingLandmarks, isError: landmarksError, refetch: refetchLandmarks } = useQuery({
+    queryKey: ["discover-places", destination, "landmarks"],
+    queryFn: () => discoverPlaces(destination, 60, "landmarks"),
+    enabled: !!destination,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    // No automatic retry: the request already has a hard timeout and its own
+    // fallback, so retrying here only doubles how long the spinner lasts.
+    retry: 0,
+    refetchOnWindowFocus: false,
+  });
+
+  const destInfo = discoveryLandmarks?.destination;
+  const scope = destInfo?.type || "city";
+  const isBroadArea = scope === "country" || scope === "region";
+
+  // Phase 2: amenities — only for cities/towns, starts after landmarks load
+  const { data: discoveryAmenities, isLoading: loadingAmenities, isError: amenitiesError, refetch: refetchAmenities } = useQuery({
+    queryKey: ["discover-places", destination, "amenities"],
+    // Reuses the geo resolved in phase 1 — no second geocoding call.
+    queryFn: () => discoverPlaces(destination, 60, "amenities", destInfo),
+    enabled: !!destination && !!destInfo && !isBroadArea,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    retry: 0,
+    refetchOnWindowFocus: false,
+  });
+
+  // Partial failure: some provider calls failed but other results are kept
+  const serviceError = !!(discoveryLandmarks?.serviceError || discoveryAmenities?.serviceError || amenitiesError);
+  // Total failure: the primary discovery request itself failed
+  const fatalError = landmarksError && !discoveryLandmarks;
+
+  const landmarks = discoveryLandmarks?.places || [];
+  const amenities = discoveryAmenities?.places || [];
+  const subDestinations = discoveryLandmarks?.subDestinations || [];
+  const activeTabs = isBroadArea ? COUNTRY_TABS : CITY_TABS;
+
+  // Distinct outcomes — these must never be presented as the same thing:
+  //   notFound     → the destination doesn't exist
+  //   providerDown → the provider failed and there is nothing real to show
+  //   degraded     → real but limited results (catalogue fallback)
+  //   (otherwise)  → the search worked; an empty list is a genuine empty result
+  const notFound = !!discoveryLandmarks?.notFound;
+  const providerDown = !landmarksError && !!discoveryLandmarks?.serviceError
+    && landmarks.length === 0 && subDestinations.length === 0;
+  const degraded = !!(discoveryLandmarks?.degraded || discoveryAmenities?.degraded);
+
+  // Merge landmarks + amenities without duplicates (by name, case-insensitive)
+  const allPlaces = useMemo(() => {
+    const seen = new Set();
+    const merged = [];
+    for (const p of [...landmarks, ...amenities]) {
+      const key = (p.name || "").toLowerCase();
+      if (!key || !seen.has(key)) {
+        if (key) seen.add(key);
+        merged.push(p);
+      }
+    }
+    return merged;
+  }, [landmarks, amenities]);
+
+  const discovering = loadingLandmarks;
+
+  // Tell the user when discovery is unusually slow, instead of showing a
+  // silent spinner while a provider drags on.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!discovering) { setSlow(false); return; }
+    const id = setTimeout(() => setSlow(true), 9000);
+    return () => clearTimeout(id);
+  }, [discovering, destination]);
+
+  // Reset tab and pagination when destination changes
+  useEffect(() => {
+    setTab("overview");
+    setVisibleCount(PAGE_SIZE);
+  }, [destination]);
+
+  const availableTabs = useMemo(() => {
+    if (!destination) return [];
+    const cats = new Set(allPlaces.map((p) => p.category));
+    return activeTabs.filter((tb) => {
+      if (tb.key === "overview" || tb.key === "all" || tb.key === "saved") return true;
+      if (tb.isSubDestinations) return subDestinations.length > 0;
+      if (PHASE2_TAB_KEYS.has(tb.key)) return true;
+      return tb.categories?.some((c) => cats.has(c));
+    });
+  }, [destination, allPlaces, activeTabs, subDestinations]);
+
+  const filtered = useMemo(() => {
+    let pool = allPlaces;
+    if (tab === "saved") pool = pool.filter((p) => savedPlaceIds.has(p.id));
+    else if (tab !== "overview" && tab !== "all" && tab !== "cities") {
+      const tb = activeTabs.find((x) => x.key === tab);
+      if (tb?.categories) pool = pool.filter((p) => tb.categories.includes(p.category));
+    }
+    return pool;
+  }, [allPlaces, tab, savedPlaceIds, activeTabs]);
+
+  const visible = filtered.slice(0, visibleCount);
+
+  const clearDestination = () => {
+    const p = new URLSearchParams(params);
+    p.delete("destination");
+    setParams(p);
+    setTab("overview");
+    setVisibleCount(PAGE_SIZE);
+  };
+
+  return (
+    <div className="space-y-8 pt-2 pb-6">
+      {/* Destination experience vs landing */}
+      {destination ? (
+        <DestinationExperience
+          destination={destination}
+          destInfo={destInfo}
+          scope={scope}
+          count={allPlaces.length}
+          subDestCount={subDestinations.length}
+          onBack={clearDestination}
+          tabs={availableTabs}
+          tab={tab}
+          setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }}
+        />
+      ) : (
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-medium">{t("explore.title")}</h1>
+          <p className="text-muted-foreground mt-2">{t("explore.subtitle")}</p>
+        </div>
+      )}
+
+      {/* Real search with autocomplete */}
+      <SearchAutocomplete autoFocus={!destination} />
+
+      {/* Featured destinations (landing view only) */}
+      {!destination && destinations.length > 0 && (
+        <section>
+          <h2 className="font-display text-xl font-medium mb-4">{t("explore.featured")}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {destinations.map((d) => (
+              <DestinationCard key={d} name={d} places={dbPlaces.filter((p) => p.destination === d).length} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Category filter (landing view) */}
+      {!destination && (
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+          <button
+           onClick={() => setTab("overview")}
+           className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === "overview" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
+          >
+          {t("explore.all")}
+          </button>
+          {DESTINATION_TABS.filter((tb) => tb.key !== "overview" && tb.key !== "all" && tb.key !== "saved").map((tb) => (
+            <button
+              key={tb.key}
+              onClick={() => setTab(tb.key)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
+            >
+              {t(tb.labelKey)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Category results (landing view) */}
+      {!destination && tab !== "overview" && (() => {
+        const tabDef = DESTINATION_TABS.find((x) => x.key === tab);
+        const catPlaces = tabDef?.categories ? dbPlaces.filter((p) => tabDef.categories.includes(p.category)) : [];
+        return catPlaces.length > 0 ? (
+          <section>
+            <h2 className="font-display text-xl font-medium mb-4">{t(tabDef.labelKey)}</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {catPlaces.slice(0, visibleCount).map((p) => (
+                <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+              ))}
+            </div>
+            {visibleCount < catPlaces.length && (
+              <div className="text-center pt-4">
+                <button
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  className="px-6 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition"
+                >
+                  {t("common.loadMore")} ({catPlaces.length - visibleCount})
+                </button>
+              </div>
+            )}
+          </section>
+        ) : null;
+      })()}
+
+      {/* Degraded notice — real but limited results (catalogue fallback) */}
+      {destination && !discovering && !fatalError && !notFound && !providerDown && degraded && (
+        <div className="rounded-2xl bg-secondary/30 border border-secondary/50 p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+          <p className="text-sm text-muted-foreground">{t("explore.degradedNotice")}</p>
+        </div>
+      )}
+
+      {/* Service error banner — shown when external providers failed but partial results exist */}
+      {destination && !discovering && !fatalError && !notFound && !providerDown && !degraded && serviceError && (
+        <div className="rounded-2xl bg-secondary/30 border border-secondary/50 p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">{t("explore.serviceError")}</p>
+            <p className="text-sm text-muted-foreground mt-0.5">{t("explore.serviceErrorDesc")}</p>
+          </div>
+          <button
+            onClick={() => { if (discoveryLandmarks?.serviceError) refetchLandmarks(); if (!isBroadArea) refetchAmenities(); }}
+            className="shrink-0 text-sm font-medium text-primary hover:underline"
+          >
+            {t("explore.retry")}
+          </button>
+        </div>
+      )}
+
+      {/* View toggle (list / map) — only when viewing a destination with places */}
+      {destination && !discovering && filtered.length > 0 && tab !== "cities" && !(tab === "overview" && isBroadArea) && (
+        <div className="inline-flex p-1 rounded-full bg-secondary/40 border border-border">
+          <button
+            onClick={() => setViewMode("list")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition ${viewMode === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <LayoutGrid className="w-4 h-4" /> {t("explore.list")}
+          </button>
+          <button
+            onClick={() => setViewMode("map")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition ${viewMode === "map" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <MapIcon className="w-4 h-4" /> {t("explore.map")}
+          </button>
+        </div>
+      )}
+
+      {/* Results */}
+      {destination && (
+        discovering ? (
+          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+            <Loader2 className="w-8 h-8 animate-spin mb-3" />
+            <p className="text-sm">{t("explore.discoveringLabel")} {destination}…</p>
+            {slow && <p className="text-xs mt-2 max-w-xs text-center">{t("explore.slowHint")}</p>}
+          </div>
+        ) : notFound ? (
+          <div className="rounded-3xl border border-border bg-card p-8 text-center">
+            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.destNotFound")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.destNotFoundDesc")}</p>
+            <button onClick={clearDestination} className="mt-5 px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">
+              {t("explore.backToExplore")}
+            </button>
+          </div>
+        ) : providerDown ? (
+          <div className="rounded-3xl border border-border bg-card p-8 text-center">
+            <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.fatalError")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.fatalErrorDesc")}</p>
+            <button onClick={() => refetchLandmarks()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
+              {t("explore.retry")}
+            </button>
+          </div>
+        ) : fatalError ? (
+          <div className="rounded-3xl border border-border bg-card p-8 text-center">
+            <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.fatalError")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.fatalErrorDesc")}</p>
+            <button onClick={() => refetchLandmarks()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
+              {t("explore.retry")}
+            </button>
+          </div>
+        ) : tab === "cities" && subDestinations.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {subDestinations.map((d) => (
+              <SubDestinationCard key={d.place_id || d.name} dest={d} />
+            ))}
+          </div>
+        ) : tab === "overview" && isBroadArea ? (
+          <div className="space-y-8">
+            {subDestinations.length > 0 && (
+              <section>
+                <h3 className="font-display text-xl font-medium mb-4">{t("explore.citiesAndTowns")}</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {subDestinations.slice(0, 9).map((d) => (
+                    <SubDestinationCard key={d.place_id || d.name} dest={d} />
+                  ))}
+                </div>
+              </section>
+            )}
+            {filtered.length > 0 && (
+              <section>
+                <h3 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h3>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filtered.slice(0, 9).map((p) => (
+                    <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+                  ))}
+                </div>
+              </section>
+            )}
+            {subDestinations.length === 0 && filtered.length === 0 && (
+              <EmptyState icon={Compass} title={t("explore.noPlaces")} description={t("explore.noPlacesDesc")} />
+            )}
+          </div>
+        ) : filtered.length === 0 ? (
+          PHASE2_TAB_KEYS.has(tab) && amenitiesError ? (
+            <div className="rounded-3xl border border-border bg-card p-8 text-center">
+              <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+              <p className="font-medium">{t("explore.categoryUnavailable")}</p>
+              <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.serviceErrorDesc")}</p>
+              <button onClick={() => refetchAmenities()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
+                {t("explore.retry")}
+              </button>
+            </div>
+          ) : PHASE2_TAB_KEYS.has(tab) && loadingAmenities ? (
+            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" />
+              <p className="text-sm">{t("explore.loadingCategory")}</p>
+            </div>
+          ) : (
+            <EmptyState icon={Compass} title={t("explore.noPlaces")} description={t("explore.noPlacesDesc")} />
+          )
+        ) : viewMode === "map" ? (
+          <ExploreMap places={filtered} savedIds={savedPlaceIds} />
+        ) : tab === "overview" ? (
+          <OverviewGrid places={filtered} savedIds={savedPlaceIds} onSave={setSavePlace} />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {visible.map((p) => (
+                <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+              ))}
+            </div>
+            {visibleCount < filtered.length && (
+              <div className="text-center pt-2">
+                <button
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  className="px-6 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition"
+                >
+                  {t("explore.loadMorePlaces")} ({filtered.length - visibleCount})
+                </button>
+              </div>
+            )}
+          </>
+        )
+      )}
+
+      <SaveToCollectionDialog place={savePlace} open={!!savePlace} onOpenChange={(o) => !o && setSavePlace(null)} />
+    </div>
+  );
+}
+
+function DestinationExperience({ destination, destInfo, scope, count, subDestCount, onBack, tabs, tab, setTab }) {
+  const { t } = useI18n();
+  // Resolve a real destination image via Wikipedia
+  const [heroImg, setHeroImg] = useState(null);
+  useEffect(() => {
+    if (destInfo?.image) { setHeroImg(destInfo.image); return; }
+    // Lazy resolve via the resolvePlaceImage function
+    let active = true;
+    import("@/lib/placeImages").then(({ resolvePlaceImage }) => {
+      resolvePlaceImage(destination, destInfo?.country || "").then((r) => {
+        if (active && r?.image) setHeroImg(r.image);
+      });
+    });
+    return () => { active = false; };
+  }, [destination, destInfo]);
+
+  const typeLabel = scope ? t(`explore.type.${scope}`) : "";
+
+  return (
+    <div className="space-y-5">
+      <div className="relative rounded-[2rem] overflow-hidden h-56 md:h-64 cover-img" style={{ backgroundImage: `url(${heroImg || PLACEHOLDER_IMG})` }}>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" />
+        <button onClick={onBack} className="absolute top-4 left-4 inline-flex items-center gap-1.5 text-sm text-white/90 hover:text-white">
+          <ArrowLeft className="w-4 h-4" /> {t("explore.allDestinations")}
+        </button>
+        <div className="absolute bottom-5 left-5 right-5 text-white">
+          <h1 className="font-display text-3xl md:text-4xl font-medium">{destination}</h1>
+          {destInfo && (
+            <p className="text-sm opacity-90 mt-1.5">
+              {typeLabel && <span>{typeLabel}</span>}
+              {destInfo.country && destInfo.country !== destination ? ` · ${destInfo.country}` : ""}
+              {destInfo.region && destInfo.region !== destInfo.name && destInfo.region !== destInfo.country ? ` · ${destInfo.region}` : ""}
+            </p>
+          )}
+          {destInfo && (
+            <p className="text-xs opacity-75 mt-2 inline-flex items-center gap-1">
+              <MapPin className="w-3 h-3" />
+              {subDestCount > 0 ? `${subDestCount} ${t("explore.destinations")} · ${count} ${t("explore.countPlaces")}` : `${count} ${t("explore.countPlaces")}`}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Category menu — horizontally scrollable on mobile */}
+      <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+        {tabs.map((tb) => (
+          <button
+            key={tb.key}
+            onClick={() => setTab(tb.key)}
+            className={`shrink-0 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
+          >
+            {t(tb.labelKey)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OverviewGrid({ places, savedIds, onSave }) {
+  const { t } = useI18n();
+  const highlights = places.slice(0, 3);
+  const rest = places.slice(3, 9);
+  return (
+    <div className="space-y-8">
+      <div>
+        <h3 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h3>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          {highlights.map((p) => (
+            <PlaceCard key={p.id} place={p} saved={savedIds.has(p.id)} onSave={onSave} />
+          ))}
+        </div>
+      </div>
+      {rest.length > 0 && (
+        <div>
+          <h3 className="font-display text-xl font-medium mb-4">{t("explore.moreToExplore")}</h3>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            {rest.map((p) => (
+              <PlaceCard key={p.id} place={p} saved={savedIds.has(p.id)} onSave={onSave} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

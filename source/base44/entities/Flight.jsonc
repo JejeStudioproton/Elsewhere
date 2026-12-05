@@ -1,0 +1,74 @@
+{
+  "name": "Flight",
+  "type": "object",
+  "properties": {
+    "trip_id": {
+      "type": "string",
+      "title": "Trip"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "departure",
+        "return",
+        "connection"
+      ],
+      "default": "departure"
+    },
+    "airline": {
+      "type": "string"
+    },
+    "flight_number": {
+      "type": "string"
+    },
+    "departure_airport": {
+      "type": "string"
+    },
+    "arrival_airport": {
+      "type": "string"
+    },
+    "departure_time": {
+      "type": "string"
+    },
+    "arrival_time": {
+      "type": "string"
+    },
+    "terminal": {
+      "type": "string"
+    },
+    "gate": {
+      "type": "string"
+    },
+    "confirmation": {
+      "type": "string"
+    },
+    "cost": {
+      "type": "number",
+      "default": 0
+    },
+    "currency": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "trip_id"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

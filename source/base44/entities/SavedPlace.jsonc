@@ -1,0 +1,38 @@
+{
+  "name": "SavedPlace",
+  "type": "object",
+  "properties": {
+    "place_id": {
+      "type": "string"
+    },
+    "place_name": {
+      "type": "string"
+    },
+    "place_image": {
+      "type": "string"
+    },
+    "place_destination": {
+      "type": "string"
+    },
+    "place_category": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "place_id"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
