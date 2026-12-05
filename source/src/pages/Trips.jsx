@@ -1,17 +1,47 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { Luggage, Search, X } from "lucide-react";
+import { Luggage, Search, X, RefreshCw } from "lucide-react";
 import TripCard, { tripStatus } from "@/components/trip/TripCard";
 import EmptyState from "@/components/EmptyState";
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 
+const localizedMessages = {
+  noMatches: {
+    English: "No trips match your search.", Spanish: "Ningún viaje coincide con la búsqueda.",
+    French: "Aucun voyage ne correspond à votre recherche.", German: "Keine Reise entspricht deiner Suche.",
+    Italian: "Nessun viaggio corrisponde alla ricerca.", Portuguese: "Nenhuma viagem corresponde à pesquisa.",
+    Japanese: "検索に一致する旅行はありません。", Mandarin: "没有符合搜索条件的旅行。",
+  },
+  loadError: {
+    English: "Your trips couldn't be loaded. Check your connection and try again.",
+    Spanish: "No se han podido cargar tus viajes. Comprueba la conexión e inténtalo de nuevo.",
+    French: "Impossible de charger vos voyages. Vérifiez votre connexion et réessayez.",
+    German: "Deine Reisen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    Italian: "Impossibile caricare i viaggi. Controlla la connessione e riprova.",
+    Portuguese: "Não foi possível carregar as viagens. Verifique a ligação e tente novamente.",
+    Japanese: "旅行を読み込めませんでした。接続を確認して、もう一度お試しください。",
+    Mandarin: "无法加载旅行。请检查网络连接后重试。",
+  },
+  retry: {
+    English: "Try again", Spanish: "Volver a intentar", French: "Réessayer",
+    German: "Erneut versuchen", Italian: "Riprova", Portuguese: "Tentar novamente",
+    Japanese: "再試行", Mandarin: "重试",
+  },
+};
+
 export default function Trips() {
   const { t, language } = useI18n();
   const [tab, setTab] = useState("upcoming");
   const [search, setSearch] = useState("");
-  const { data: trips = [], isLoading } = useQuery({
+  const {
+    data: trips = [],
+    isLoading,
+    isError,
+    refetch,
+    isFetching,
+  } = useQuery({
     queryKey: ["my-trips"],
     queryFn: () => base44.entities.Trip.list("-start_date", 100),
   });
@@ -24,12 +54,7 @@ export default function Trips() {
     return [trip.name, trip.destination, trip.status]
       .some((value) => String(value || "").toLocaleLowerCase().includes(query));
   });
-  const noMatches = {
-    English: "No trips match your search.", Spanish: "Ningún viaje coincide con la búsqueda.",
-    French: "Aucun voyage ne correspond à votre recherche.", German: "Keine Reise entspricht deiner Suche.",
-    Italian: "Nessun viaggio corrisponde alla ricerca.", Portuguese: "Nenhuma viagem corresponde à pesquisa.",
-    Japanese: "検索に一致する旅行はありません。", Mandarin: "没有符合搜索条件的旅行。",
-  };
+  const message = (key) => localizedMessages[key][language] || localizedMessages[key].English;
 
   return (
     <div className="space-y-8 pt-2">
@@ -65,8 +90,21 @@ export default function Trips() {
 
       {isLoading ? (
         <Loader label={t("trips.loadingTrips")} />
+      ) : isError ? (
+        <div role="alert" className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-12 text-center">
+          <p className="max-w-md text-sm text-muted-foreground">{message("loadError")}</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+            {message("retry")}
+          </button>
+        </div>
       ) : list.length === 0 && search.trim() ? (
-        <p role="status" className="py-12 text-center text-sm text-muted-foreground">{noMatches[language] || noMatches.English}</p>
+        <p role="status" className="py-12 text-center text-sm text-muted-foreground">{message("noMatches")}</p>
       ) : list.length === 0 ? (
         <EmptyState
           icon={Luggage}
