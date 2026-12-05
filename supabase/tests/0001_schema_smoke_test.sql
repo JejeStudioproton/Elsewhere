@@ -1,0 +1,54 @@
+-- Run in the Supabase SQL Editor AFTER applying migrations/0001_initial_schema.sql.
+-- This is a read-only smoke test: it raises an error if required tables or RLS are missing.
+do $$
+declare
+  t text;
+  required_tables text[] := array[
+    'profiles','places','trips','trip_days','activities','accommodations',
+    'flights','reservations','expenses','collections','collection_items',
+    'saved_places','preferences'
+  ];
+begin
+  foreach t in array required_tables loop
+    if to_regclass(format('public.%I', t)) is null then
+      raise exception 'Missing required table: public.%', t;
+    end if;
+    if not exists (
+      select 1
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public'
+        and c.relname = t
+        and c.relrowsecurity
+    ) then
+      raise exception 'RLS is not enabled on public.%', t;
+    end if;
+  end loop;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'places'
+      and policyname = 'Public can read places'
+      and cmd = 'SELECT'
+  ) then
+    raise exception 'Missing public read policy for places';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'trips'
+      and cmd = 'SELECT'
+  ) then
+    raise exception 'Missing user read policy for trips';
+  end if;
+
+  raise notice 'Elsewhere schema smoke test passed: 13 tables exist, RLS is enabled, and basic policies are present.';
+end $$;
+
+-- Review the policy inventory manually after the smoke test:
+select tablename, policyname, cmd, roles
+from pg_policies
+where schemaname = 'public'
+order by tablename, policyname;
