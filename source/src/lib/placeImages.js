@@ -72,6 +72,44 @@ export function expectedImageSource(place) {
   return PLACE_IMAGE_SOURCES.find((s) => s.test(place)).id;
 }
 
+async function resolveWikipediaPhoto(name, destination = "") {
+  const cleanName = String(name || "").trim();
+  if (!cleanName) return null;
+  const query = [cleanName, destination].filter(Boolean).join(" ");
+  try {
+    const url = new URL("https://en.wikipedia.org/w/api.php");
+    url.searchParams.set("action", "query");
+    url.searchParams.set("generator", "search");
+    url.searchParams.set("gsrsearch", `"${cleanName}" ${destination || ""}`.trim());
+    url.searchParams.set("gsrnamespace", "0");
+    url.searchParams.set("gsrlimit", "6");
+    url.searchParams.set("prop", "pageimages|info|description");
+    url.searchParams.set("piprop", "thumbnail");
+    url.searchParams.set("pithumbsize", "900");
+    url.searchParams.set("inprop", "url");
+    url.searchParams.set("format", "json");
+    url.searchParams.set("origin", "*");
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const data = await response.json();
+    const pages = Object.values(data?.query?.pages || {});
+    const normalized = cleanName.toLocaleLowerCase();
+    const match = pages.find((page) => {
+      const title = String(page.title || "").toLocaleLowerCase();
+      return title === normalized || title.includes(normalized) || normalized.includes(title);
+    }) || pages.find((page) => String(page.title || "").toLocaleLowerCase() === query.toLocaleLowerCase());
+    if (!match?.thumbnail?.source || !match?.fullurl) return null;
+    return {
+      image: match.thumbnail.source,
+      description: match.description || "",
+      wikipedia_url: match.fullurl,
+      image_source: "Wikipedia",
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function invokeResolve(payload) {
   const key = JSON.stringify(payload).toLowerCase();
   if (cache.has(key)) return cache.get(key);
@@ -95,7 +133,8 @@ async function invokeResolve(payload) {
  */
 export async function resolvePlaceImage(name, destination = "") {
   if (!name) return null;
-  return invokeResolve({ name, destination });
+  const resolved = await invokeResolve({ name, destination });
+  return resolved || resolveWikipediaPhoto(name, destination);
 }
 
 /**
@@ -122,7 +161,8 @@ export async function resolveImageForPlace(place) {
   }
   // Una foto verificada se guarda en el catálogo (solo lugares con entidad).
   if (place.id && !String(place.id).startsWith("osm_")) payload.place_id = place.id;
-  return invokeResolve(payload);
+  const resolved = await invokeResolve(payload);
+  return resolved || resolveWikipediaPhoto(place.name, place.destination || "");
 }
 
 export async function batchResolvePlaceImages(items) {
