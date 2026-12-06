@@ -2,12 +2,12 @@
 
 ## Estado verificado
 
-- El frontend original está guardado en `discover-elsewhere-now.zip` y se extrae durante GitHub Actions.
-- La compilación de Vite funciona, pero eso **no** significa que la aplicación funcione fuera de Base44.
-- El frontend sigue usando `@base44/sdk` para datos, autenticación, funciones y archivos. La compilación registrada avisa de que faltan `VITE_BASE44_APP_ID` y `VITE_BASE44_APP_BASE_URL`.
-- `supabase/migrations/0001_initial_schema.sql` define 13 tablas y políticas RLS, pero todavía no se ha aplicado a un proyecto Supabase.
-- `supabase/tests/0001_schema_smoke_test.sql` está preparado para comprobar tablas, RLS y políticas básicas después de aplicar la migración.
-- No se ha migrado ningún usuario ni dato de Base44.
+- La app se publica como frontend estático en GitHub Pages; eso no ejecuta por sí mismo funciones de servidor.
+- La capa de acceso a datos se está cambiando a un adaptador Supabase en `source/src/api/supabaseCompat.js`. Las llamadas CRUD de entidades dejan de inicializar el SDK de Base44.
+- `supabase/migrations/0004_complete_supabase_data_layer.sql` provisiona de forma idempotente las tablas necesarias, las políticas RLS y los permisos SQL. Debe ejecutarse en Supabase antes de probar las pantallas de datos.
+- Las llamadas `base44.functions.invoke` ahora pasan por `supabase.functions.invoke`; esto no significa que las Edge Functions estén ya desplegadas. Las funciones de búsqueda, imágenes e itinerarios siguen pendientes de migración y despliegue.
+- Se ha añadido una workflow de validación de build para pull requests. No se pudo ejecutar localmente la compilación en este entorno porque no hay acceso de red a GitHub/npm.
+- No se han importado usuarios ni datos existentes de Base44. Las tablas de Supabase no recuperan automáticamente los datos antiguos.
 
 ## Arquitectura objetivo
 
