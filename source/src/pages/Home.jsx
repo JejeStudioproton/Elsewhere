@@ -26,7 +26,7 @@ export default function Home() {
     queryFn: () => base44.entities.Place.list("-created_date", 30),
   });
 
-  const name = preference?.name?.split(" ")[0] || "traveler";
+  const name = preference?.name?.split(" ")[0] || t("home.defaultTraveler");
 
   const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
   const upcomingTrip = sorted.find((t) => {
@@ -111,7 +111,7 @@ export default function Home() {
             <div className="absolute bottom-6 left-6 right-6 text-white">
               <p className="text-xs uppercase tracking-[0.25em] opacity-80">{upcomingTrip.destination}</p>
               <h2 className="font-display text-3xl md:text-4xl font-medium mt-2 text-balance">{upcomingTrip.name}</h2>
-              <p className="mt-2 text-sm opacity-90">{formatDateRange(upcomingTrip.start_date, upcomingTrip.end_date)} · {(upcomingTrip.adults || 1) + (upcomingTrip.children || 0)} travelers</p>
+              <p className="mt-2 text-sm opacity-90">{formatDateRange(upcomingTrip.start_date, upcomingTrip.end_date)} · {(upcomingTrip.adults || 1) + (upcomingTrip.children || 0)} {t("home.travelers")}</p>
               <span className="inline-flex items-center gap-1.5 mt-5 text-sm font-medium">{t("home.openItinerary")} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" /></span>
             </div>
           </Link>
