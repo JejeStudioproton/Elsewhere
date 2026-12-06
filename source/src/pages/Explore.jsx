@@ -102,9 +102,9 @@ export default function Explore() {
     refetchOnWindowFocus: false,
   });
 
-  // Partial failure: some provider calls failed but other results are kept
+  // Partial failure: some provider calls failed but other results are kept.
   const serviceError = !!(discoveryLandmarks?.serviceError || discoveryAmenities?.serviceError || amenitiesError);
-  // Total failure: the primary discovery request itself failed
+  // Total failure: the primary discovery request itself failed.
   const fatalError = landmarksError && !discoveryLandmarks;
 
   const landmarks = discoveryLandmarks?.places || [];
@@ -115,14 +115,13 @@ export default function Explore() {
   // Distinct outcomes — these must never be presented as the same thing:
   //   notFound     → the destination doesn't exist
   //   providerDown → the provider failed and there is nothing real to show
-  //   degraded     → real but limited results (catalogue fallback)
-  //   (otherwise)  → the search worked; an empty list is a genuine empty result
+  //   degraded     → only catalogue results are available (no live places)
+  //   (otherwise)  → live discovery worked, even if a secondary category failed
   const notFound = !!discoveryLandmarks?.notFound;
   const providerDown = !landmarksError && !!discoveryLandmarks?.serviceError
     && landmarks.length === 0 && subDestinations.length === 0;
-  const degraded = !!(discoveryLandmarks?.degraded || discoveryAmenities?.degraded);
 
-  // Merge landmarks + amenities without duplicates (by name, case-insensitive)
+  // Merge landmarks + amenities without duplicates (by name, case-insensitive).
   const allPlaces = useMemo(() => {
     const seen = new Set();
     const merged = [];
@@ -135,6 +134,11 @@ export default function Explore() {
     }
     return merged;
   }, [landmarks, amenities]);
+
+  // A failure in the amenities phase must not label a destination as
+  // catalogue-only when the landmarks phase already returned live places.
+  const hasLivePlaces = allPlaces.some((p) => p.source && p.source !== "database");
+  const degraded = !hasLivePlaces && !!(discoveryLandmarks?.degraded || discoveryAmenities?.degraded);
 
   const discovering = loadingLandmarks;
 
