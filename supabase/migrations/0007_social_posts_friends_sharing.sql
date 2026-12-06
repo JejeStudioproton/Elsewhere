@@ -40,7 +40,8 @@ create policy "Recipients respond to friend requests" on public.friend_requests
 drop policy if exists "Senders cancel pending requests" on public.friend_requests;
 create policy "Senders cancel pending requests" on public.friend_requests
   for delete to authenticated using (sender_id = (select auth.uid()) and status = 'pending');
-grant select, insert, update, delete on public.friend_requests to authenticated;
+revoke update on public.friend_requests from authenticated;
+grant update (status, updated_at) on public.friend_requests to authenticated;
 grant execute on function public.elsewhere_are_friends(uuid, uuid) to authenticated;
 
 -- Search returns only public profile fields; email and other account data are never exposed.
