@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CURRENCIES } from "@/lib/constants";
+import { useI18n } from "@/lib/I18nContext";
 
 const EXPENSE_CATEGORIES = [
   { value: "accommodation", label: "Accommodation", color: "bg-blue-100 text-blue-700" },
@@ -20,6 +21,7 @@ const EXPENSE_CATEGORIES = [
 
 export default function TripBudget({ tripId, trip }) {
   const qc = useQueryClient();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ category: "food", amount: 0, currency: trip?.currency || "EUR", description: "", date: "", paid_by: "" });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -97,7 +99,7 @@ export default function TripBudget({ tripId, trip }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {EXPENSE_CATEGORIES.map((c) => (
           <div key={c.value} className="rounded-2xl bg-card border border-border p-4">
-            <div className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium mb-2 ${c.color}`}>{c.label}</div>
+            <div className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium mb-2 ${c.color}`}>{t(`budget.category.${c.value}`)}</div>
             <p className="font-display text-lg font-medium">{byCategory[c.value] || 0} <span className="text-xs text-muted-foreground">{trip?.currency || "EUR"}</span></p>
           </div>
         ))}

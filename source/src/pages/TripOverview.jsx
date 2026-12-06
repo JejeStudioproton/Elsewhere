@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Plane, BedDouble, CalendarClock, ListChecks, Wand2 } from "lucide-react";
@@ -18,6 +18,8 @@ import TripBudget from "@/components/trip/TripBudget";
 import TripMap from "@/components/trip/TripMap";
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
+import WeatherCard from "@/components/trip/WeatherCard";
+import TripPrepPanel from "@/components/trip/TripPrepPanel";
 
 const TABS = [
   { key: "overview", labelKey: "trip.overview", icon: Sparkles },
@@ -35,7 +37,8 @@ export default function TripOverview() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { t } = useI18n();
-  const [tab, setTab] = useState("overview");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(() => searchParams.get("tab") || "overview");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [activeDay, setActiveDay] = useState(null);
@@ -188,6 +191,8 @@ export default function TripOverview() {
       {/* Tab content */}
       {tab === "overview" && (
         <div className="space-y-6">
+          <WeatherCard place={trip.destination} />
+          <TripPrepPanel tripId={id} />
           {trip.overview && <p className="text-foreground/80 leading-relaxed max-w-2xl">{trip.overview}</p>}
           {trip.interests?.length > 0 && (
             <div>

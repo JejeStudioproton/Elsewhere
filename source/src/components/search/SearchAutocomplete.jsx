@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { searchPlaces } from "@/lib/placesSearch";
 import { useI18n } from "@/lib/I18nContext";
+import { resolveImageForPlace } from "@/lib/placeImages";
 
 export default function SearchAutocomplete({ placeholder, autoFocus, onSelect }) {
   const { t } = useI18n();
@@ -145,37 +146,9 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
               </div>
             ) : (
               <ul className="space-y-0.5">
-                {results.map((r, i) => {
-                  const type = String(r.type || r.category || "place").toLowerCase();
-                  const Icon = ["country", "continent"].includes(type) ? Globe2
-                    : ["city", "town", "village", "municipality", "region", "state", "county"].includes(type) ? Building2
-                    : ["museum", "attraction", "monument", "landmark"].some((word) => type.includes(word)) ? Landmark
-                    : MapPin;
-                  const subtitle = [r.type || r.category, r.country || (r.destination && r.destination !== r.name ? r.destination : "")].filter(Boolean);
-                  const description = [...new Set(subtitle)].join(" · ");
-                  return (
-                    <li key={r.id || `${r.name}-${i}`}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={highlight === i}
-                        onClick={() => selectResult(r)}
-                        onMouseEnter={() => setHighlight(i)}
-                        className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors ${highlight === i ? "bg-secondary/70" : "hover:bg-secondary/45"}`}
-                      >
-                        <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${highlight === i ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/45 border-border/60 text-muted-foreground"}`}>
-                          <Icon className="w-[18px] h-[18px]" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[14px] font-medium text-foreground truncate">{r.name}</span>
-                          <span className="block text-xs text-muted-foreground mt-1 truncate">{description || r.full_name || t("search.place")}</span>
-                        </span>
-                        {r.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">{t("search.selection")}</span>}
-                        <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlight === i ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
-                      </button>
-                    </li>
-                  );
-                })}
+                {results.map((r, i) => (
+                  <SearchResultOption key={r.id || `${r.name}-${i}`} place={r} highlighted={highlight === i} onSelect={() => selectResult(r)} onHover={() => setHighlight(i)} t={t} />
+                ))}
               </ul>
             )}
           </div>
@@ -183,5 +156,35 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
         </div>
       )}
     </div>
+  );
+}
+
+
+function SearchResultOption({ place, highlighted, onSelect, onHover, t }) {
+  const [photo, setPhoto] = useState(place.image || null);
+  const type = String(place.type || place.category || "place").toLowerCase();
+  const Icon = ["country", "continent"].includes(type) ? Globe2
+    : ["city", "town", "village", "municipality", "region", "state", "county"].includes(type) ? Building2
+    : ["museum", "attraction", "monument", "landmark"].some((word) => type.includes(word)) ? Landmark
+    : MapPin;
+  const subtitle = [place.type || place.category, place.country || (place.destination && place.destination !== place.name ? place.destination : "")].filter(Boolean);
+  const description = [...new Set(subtitle)].join(" · ");
+
+  useEffect(() => {
+    if (photo) return;
+    let active = true;
+    resolveImageForPlace(place).then((result) => { if (active && result?.image) setPhoto(result.image); });
+    return () => { active = false; };
+  }, [place.id, place.name, place.destination, place.image]);
+
+  return (
+    <li>
+      <button type="button" role="option" aria-selected={highlighted} onClick={onSelect} onMouseEnter={onHover} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors ${highlighted ? "bg-secondary/70" : "hover:bg-secondary/45"}`}>
+        {photo ? <span className="w-12 h-12 rounded-xl shrink-0 border border-border/60 overflow-hidden bg-secondary/30"><img src={photo} alt="" loading="lazy" className="w-full h-full object-cover" /></span> : <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${highlighted ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/45 border-border/60 text-muted-foreground"}`}><Icon className="w-[18px] h-[18px]" /></span>}
+        <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium text-foreground truncate">{place.name}</span><span className="block text-xs text-muted-foreground mt-1 truncate">{description || place.full_name || t("search.place")}</span></span>
+        {place.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">{t("search.selection")}</span>}
+        <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlighted ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
+      </button>
+    </li>
   );
 }

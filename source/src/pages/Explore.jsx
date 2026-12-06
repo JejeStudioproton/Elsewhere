@@ -20,7 +20,9 @@ const PHASE2_TAB_KEYS = new Set(["restaurants", "hotels", "nightlife", "shopping
 export default function Explore() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(() => localStorage.getItem("elsewhere_explore_tab") || "overview");
+  const [maxDistanceKm, setMaxDistanceKm] = useState(() => Number(localStorage.getItem("elsewhere_explore_distance") || 0));
+  const [maxPriceLevel, setMaxPriceLevel] = useState(() => Number(localStorage.getItem("elsewhere_explore_budget") || 0));
   const [savePlace, setSavePlace] = useState(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [viewMode, setViewMode] = useState("list");
@@ -51,7 +53,7 @@ export default function Explore() {
   // the background after Phase 1 is visible.
   const { data: discoveryLandmarks, isLoading: loadingLandmarks, isError: landmarksError, refetch: refetchLandmarks } = useQuery({
     queryKey: ["discover-places", destination, "landmarks"],
-    queryFn: () => discoverPlaces(destination, 60, "landmarks"),
+    queryFn: () => discoverPlaces(destination, 100, "landmarks"),
     enabled: !!destination,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
@@ -69,7 +71,7 @@ export default function Explore() {
   const { data: discoveryAmenities, isLoading: loadingAmenities, isError: amenitiesError, refetch: refetchAmenities } = useQuery({
     queryKey: ["discover-places", destination, "amenities"],
     // Reuses the geo resolved in phase 1 — no second geocoding call.
-    queryFn: () => discoverPlaces(destination, 60, "amenities", destInfo),
+    queryFn: () => discoverPlaces(destination, 100, "amenities", destInfo),
     enabled: !!destination && !!destInfo && !isBroadArea,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
@@ -122,11 +124,11 @@ export default function Explore() {
     return () => clearTimeout(id);
   }, [discovering, destination]);
 
-  // Reset tab and pagination when destination changes
-  useEffect(() => {
-    setTab("overview");
-    setVisibleCount(PAGE_SIZE);
-  }, [destination]);
+  // Persist exploration preferences between visits in this browser.
+  useEffect(() => { localStorage.setItem("elsewhere_explore_tab", tab); }, [tab]);
+  useEffect(() => { localStorage.setItem("elsewhere_explore_distance", String(maxDistanceKm)); }, [maxDistanceKm]);
+  useEffect(() => { localStorage.setItem("elsewhere_explore_budget", String(maxPriceLevel)); }, [maxPriceLevel]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [destination]);
 
   const availableTabs = useMemo(() => {
     if (!destination) return [];
@@ -146,8 +148,25 @@ export default function Explore() {
       const tb = activeTabs.find((x) => x.key === tab);
       if (tb?.categories) pool = pool.filter((p) => tb.categories.includes(p.category));
     }
+    if (maxDistanceKm > 0) {
+      const centerLat = Number(destInfo?.lat ?? destInfo?.latitude);
+      const centerLng = Number(destInfo?.lng ?? destInfo?.longitude);
+      if (Number.isFinite(centerLat) && Number.isFinite(centerLng)) {
+        const toRad = (value) => value * Math.PI / 180;
+        pool = pool.filter((place) => {
+          const lat = Number(place.latitude ?? place.lat);
+          const lng = Number(place.longitude ?? place.lng);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+          const dLat = toRad(lat - centerLat), dLng = toRad(lng - centerLng);
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(centerLat)) * Math.cos(toRad(lat)) * Math.sin(dLng / 2) ** 2;
+          const distance = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          return distance <= maxDistanceKm;
+        });
+      }
+    }
+    if (maxPriceLevel > 0) pool = pool.filter((place) => !place.price_level || Number(place.price_level) <= maxPriceLevel);
     return pool;
-  }, [allPlaces, tab, savedPlaceIds, activeTabs]);
+  }, [allPlaces, tab, savedPlaceIds, activeTabs, maxDistanceKm, maxPriceLevel, destInfo]);
 
   const visible = filtered.slice(0, visibleCount);
 
@@ -183,6 +202,14 @@ export default function Explore() {
 
       {/* Real search with autocomplete */}
       <SearchAutocomplete autoFocus={!destination} />
+
+      {destination && (
+              <div className="grid grid-cols-2 md:flex md:items-center gap-3 rounded-2xl border border-border bg-card p-3" aria-label={t("explore.filterHint")}>
+                <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.distance")}</span><select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.distance")}><option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option></select></label>
+                <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.maxBudget")}</span><select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.maxBudget")}><option value={0}>{t("explore.anyBudget")}</option><option value={1}>{"$"}</option><option value={2}>{"$"}</option><option value={3}>{"$$"}</option></select></label>
+                <p className="col-span-2 md:col-span-1 text-xs text-muted-foreground md:ml-auto">{t("explore.filterHint")}</p>
+              </div>
+      )}
 
       {/* Featured destinations (landing view only) */}
       {!destination && destinations.length > 0 && (

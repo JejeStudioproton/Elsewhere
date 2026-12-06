@@ -17,16 +17,23 @@ export function tripStatus(trip) {
   return "planning";
 }
 
-export function formatDateRange(start, end) {
-  const fmt = (d) =>
-    d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+export function formatDateRange(start, end, locale) {
+  const language = typeof localStorage !== "undefined" ? (localStorage.getItem("elsewhere_language") || "English") : "English";
+  const localeCode = locale || ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
+  const toDate = (value) => value ? new Date(String(value).length === 10 ? `${value}T12:00:00` : value) : null;
+  const fmt = (value) => {
+    const date = toDate(value);
+    return date ? date.toLocaleDateString(localeCode, { month: "short", day: "numeric" }) : "";
+  };
   if (!start) return "";
   const s = fmt(start);
   const e = fmt(end);
-  if (start && end && new Date(start).getFullYear() === new Date(end).getFullYear()) {
-    return `${s} – ${e}, ${new Date(end).getFullYear()}`;
+  const startDate = toDate(start);
+  const endDate = toDate(end);
+  if (startDate && endDate && startDate.getFullYear() === endDate.getFullYear()) {
+    return `${s} – ${e}, ${endDate.getFullYear()}`;
   }
-  return `${s} – ${e}`;
+  return `${s}${end ? ` – ${e}` : ""}`;
 }
 
 const STATUS_STYLES = {

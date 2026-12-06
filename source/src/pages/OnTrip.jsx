@@ -1,8 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Clock, MapPin, Navigation, Coffee, CloudRain, Timer, Zap, MapPinned, Sparkles, Wand2, Check, X } from "lucide-react";
+import { ArrowLeft, Clock, MapPin, Navigation, Coffee, CloudRain, Timer, Zap, MapPinned, Sparkles, Wand2, Check, X, Wallet } from "lucide-react";
 import { DESTINATION_IMAGES, placeImage } from "@/lib/travelImages";
 import { img } from "@/lib/constants";
 import { formatDateRange } from "@/components/trip/TripCard";
@@ -12,6 +12,7 @@ import ItineraryDay from "@/components/itinerary/ItineraryDay";
 import ActivityEditor from "@/components/itinerary/ActivityEditor";
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
+import WeatherCard from "@/components/trip/WeatherCard";
 
 const CHANGE_REASONS = [
   { key: "tired", labelKey: "ontrip.reasonTired", icon: Coffee, descKey: "ontrip.reasonTiredDesc" },
@@ -26,7 +27,11 @@ export default function OnTrip() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const [selectedDayId, setSelectedDayId] = useState(null);
+  const [completedIds, setCompletedIds] = useState([]);
+  const [completionReady, setCompletionReady] = useState(false);
+  const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [activeDay, setActiveDay] = useState(null);
@@ -34,6 +39,14 @@ export default function OnTrip() {
   const [generating, setGenerating] = useState(false);
   const [genPlan, setGenPlan] = useState(null);
   const [, setSelectedReason] = useState(null);
+
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(`elsewhere_trip_completed_${id}`) || "[]"); setCompletedIds(Array.isArray(saved) ? saved : []); }
+    catch { setCompletedIds([]); }
+    setCompletionReady(true);
+  }, [id]);
+  useEffect(() => { if (completionReady) localStorage.setItem(`elsewhere_trip_completed_${id}`, JSON.stringify(completedIds)); }, [completedIds, completionReady, id]);
+  const toggleCompleted = (activityId) => setCompletedIds((current) => current.includes(activityId) ? current.filter((value) => value !== activityId) : [...current, activityId]);
 
   const { data: trip, isLoading } = useQuery({
     queryKey: ["trip", id],
@@ -47,14 +60,19 @@ export default function OnTrip() {
     queryKey: ["trip-activities", id],
     queryFn: () => base44.entities.Activity.filter({ trip_id: id }, "order", 500),
   });
+  const { data: expenses = [] } = useQuery({
+    queryKey: ["trip-expenses", id],
+    queryFn: () => base44.entities.Expense.filter({ trip_id: id }, "-date", 500),
+  });
   const { data: places = [] } = useQuery({
     queryKey: ["places", "all"],
     queryFn: () => base44.entities.Place.list("-created_date", 200),
   });
 
   // Find today's day
-  const today = new Date().toISOString().slice(0, 10);
-  const todayDay = useMemo(() => days.find((d) => d.date === today) || days[0], [days, today]);
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
+  const todayDay = useMemo(() => days.find((d) => d.id === selectedDayId) || days.find((d) => d.date === today) || days[0], [days, today, selectedDayId]);
+  const selectedIsToday = todayDay?.date === today;
   const todayActivities = useMemo(
     () => activities.filter((a) => a.trip_day_id === todayDay?.id).sort((a, b) => (a.order || 0) - (b.order || 0) || (a.start_time || "").localeCompare(b.start_time || "")),
     [activities, todayDay]
@@ -63,19 +81,24 @@ export default function OnTrip() {
   // Current / next activity based on time
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const currentActivity = todayActivities.find((a) => {
+  const currentActivity = selectedIsToday ? todayActivities.find((a) => {
     if (!a.start_time) return false;
     const [sh, sm] = a.start_time.split(":").map(Number);
     const start = sh * 60 + sm;
     if (!a.end_time) return nowMinutes >= start;
     const [eh, em] = a.end_time.split(":").map(Number);
     return nowMinutes >= start && nowMinutes < eh * 60 + em;
-  });
+  }) : null;
   const nextActivity = todayActivities.find((a) => {
     if (!a.start_time) return false;
     const [sh, sm] = a.start_time.split(":").map(Number);
-    return sh * 60 + sm > nowMinutes;
+    return selectedIsToday ? sh * 60 + sm > nowMinutes : true;
   });
+
+  const totalSpent = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const spentToday = expenses.filter((item) => item.date === today).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const budgetLeft = Number(trip?.total_budget || 0) - totalSpent;
+  const minutesUntilNext = nextActivity?.start_time && selectedIsToday ? (() => { const [h,m] = nextActivity.start_time.split(":").map(Number); return Math.max(0, h * 60 + m - nowMinutes); })() : null;
 
   const nearbyPlaces = useMemo(() => {
     if (!trip) return [];
@@ -164,6 +187,8 @@ export default function OnTrip() {
         </div>
       </div>
 
+      {days.length > 1 && <div className="space-y-2"><p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("ontrip.chooseDay")}</p><div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">{days.map((day) => <button key={day.id} type="button" onClick={() => setSelectedDayId(day.id)} aria-pressed={todayDay?.id === day.id} className={`shrink-0 rounded-2xl border px-4 py-3 text-left transition ${todayDay?.id === day.id ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}><span className="block text-xs opacity-75">{t("ontrip.day")} {day.day_number}</span><span className="block text-sm font-medium mt-1">{new Date(day.date + "T12:00:00").toLocaleDateString(locale,{weekday:"short",day:"numeric",month:"short"})}</span></button>)}</div></div>}
+
       {/* Now / Next */}
       <div className="grid md:grid-cols-2 gap-4">
         {currentActivity ? (
@@ -194,7 +219,7 @@ export default function OnTrip() {
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("ontrip.upNext")}</p>
             <h3 className="font-display text-xl font-medium mt-2">{nextActivity.title}</h3>
             {nextActivity.place_name && <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-1"><MapPin className="w-4 h-4" />{nextActivity.place_name}</p>}
-            <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-2"><Clock className="w-4 h-4" />{nextActivity.start_time}{nextActivity.end_time ? ` – ${nextActivity.end_time}` : ""}</p>
+            <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-2"><Clock className="w-4 h-4" />{nextActivity.start_time}{nextActivity.end_time ? ` – ${nextActivity.end_time}` : ""}{minutesUntilNext !== null && <span className="ml-1">· {t("ontrip.inMinutes")} {minutesUntilNext} min}</span>}</p>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nextActivity.place_name || nextActivity.title + " " + trip.destination)}`}
               target="_blank"
@@ -213,12 +238,21 @@ export default function OnTrip() {
         )}
       </div>
 
+      <div className="grid lg:grid-cols-2 gap-4">
+        <WeatherCard place={trip.destination} compact />
+        <section className="rounded-3xl border border-border bg-card p-5 md:p-6 flex flex-col justify-between gap-5">
+          <div className="flex items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("trip.budget")}</p><h3 className="font-display text-xl font-medium mt-1">{new Intl.NumberFormat(locale,{style:"currency",currency:trip.currency || "EUR",maximumFractionDigits:0}).format(totalSpent)} <span className="text-sm font-normal text-muted-foreground">{t("ontrip.spentTotal")}</span></h3></div><div className="rounded-xl bg-secondary/40 px-3 py-2 text-right"><p className="text-xs text-muted-foreground">{t("ontrip.spentToday")}</p><p className="font-medium">{new Intl.NumberFormat(locale,{style:"currency",currency:trip.currency || "EUR",maximumFractionDigits:0}).format(spentToday)}</p></div></div>
+          <div><div className="flex items-center justify-between gap-3 text-sm"><span className="text-muted-foreground">{t("ontrip.budgetRemaining")}</span><span className={budgetLeft < 0 ? "text-destructive font-medium" : "font-medium"}>{trip.total_budget ? new Intl.NumberFormat(locale,{style:"currency",currency:trip.currency || "EUR",maximumFractionDigits:0}).format(budgetLeft) : t("ontrip.noBudget")}</span></div>{trip.total_budget > 0 && <div className="h-2 rounded-full bg-secondary overflow-hidden mt-2"><div className={`h-full ${totalSpent > trip.total_budget ? "bg-destructive" : "bg-primary"}`} style={{width:`${Math.min(100,totalSpent/trip.total_budget*100)}%`}} /></div>}</div>
+          <Link to={`/trip/${id}?tab=budget`} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground px-4 py-3 text-sm font-medium"><Wallet className="w-4 h-4" />{t("ontrip.addExpense")}</Link>
+        </section>
+      </div>
+
       {/* Change today's plan */}
       <div className="rounded-3xl bg-card border border-border p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="font-display text-xl font-medium">{t("ontrip.todaysPlan")}</h3>
-            <p className="text-sm text-muted-foreground mt-0.5">{todayDay ? new Date(todayDay.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : t("ontrip.noDaySelected")}</p>
+            <p className="text-sm text-muted-foreground mt-0.5">{todayDay ? new Date(todayDay.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }) : t("ontrip.noDaySelected")}</p>
           </div>
           <button
             onClick={() => {
@@ -313,6 +347,9 @@ export default function OnTrip() {
             onEdit={(a) => { setEditing(a); setActiveDay(a.trip_day_id); setEditorOpen(true); }}
             onDelete={deleteActivity}
             onMove={moveActivity}
+            completedIds={completedIds}
+            onToggleComplete={toggleCompleted}
+            currentActivityId={selectedIsToday ? currentActivity?.id : null}
           />
         ) : (
           <p className="text-sm text-muted-foreground py-6 text-center">{t("ontrip.noDays")}</p>
