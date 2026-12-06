@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, User as UserIcon, LogOut, Bookmark, Bot } from "lucide-react";
+import { Home, Compass, Plus, Luggage, User as UserIcon, LogOut, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
@@ -33,8 +33,7 @@ export default function AppLayout() {
   if (!pref) return <Navigate to="/onboarding" replace />;
 
   const handleLogout = () => {
-    logout(false);
-    window.location.href = "/login";
+    logout(true);
   };
 
   const navItems = [
@@ -44,7 +43,6 @@ export default function AppLayout() {
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
     { to: "/saved", label: t("nav.saved"), icon: Bookmark },
     { to: "/profile", label: t("nav.profile"), icon: UserIcon },
-    { to: "/connect", label: t("nav.connect"), icon: Bot },
   ];
 
   return (
