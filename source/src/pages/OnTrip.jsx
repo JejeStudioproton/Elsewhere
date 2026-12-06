@@ -219,7 +219,7 @@ export default function OnTrip() {
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("ontrip.upNext")}</p>
             <h3 className="font-display text-xl font-medium mt-2">{nextActivity.title}</h3>
             {nextActivity.place_name && <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-1"><MapPin className="w-4 h-4" />{nextActivity.place_name}</p>}
-            <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-2"><Clock className="w-4 h-4" />{nextActivity.start_time}{nextActivity.end_time ? ` – ${nextActivity.end_time}` : ""}{minutesUntilNext !== null && <span className="ml-1">· {t("ontrip.inMinutes", { count: minutesUntilNext })}</span>}</p>
+            <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-2"><Clock className="w-4 h-4" />{nextActivity.start_time}{nextActivity.end_time ? ` – ${nextActivity.end_time}` : ""}{minutesUntilNext !== null && <span className="ml-1">· {t("ontrip.inMinutes")} {minutesUntilNext} min}</span>}</p>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nextActivity.place_name || nextActivity.title + " " + trip.destination)}`}
               target="_blank"
