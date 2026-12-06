@@ -5,7 +5,7 @@ import { searchPlaces } from "@/lib/placesSearch";
 import { useI18n } from "@/lib/I18nContext";
 
 // Geographic entities only — a restaurant is not a trip destination.
-export const GEO_TYPES = ["country", "region", "city", "town", "village", "municipality", "neighbourhood"];
+export const GEO_TYPES = ["country", "region", "state", "city", "town", "village", "municipality", "neighbourhood", "island", "archipelago"];
 
 /**
  * Destination input with verified suggestions.
