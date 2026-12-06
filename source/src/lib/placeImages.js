@@ -167,8 +167,9 @@ export async function resolveImageForPlace(place) {
   }
   // Una foto verificada se guarda en el catálogo (solo lugares con entidad).
   if (place.id && !String(place.id).startsWith("osm_")) payload.place_id = place.id;
-  const resolved = await invokeResolve(payload);
-  return resolved || resolveWikipediaPhoto(place.name, place.destination || "");
+  const directPhoto = await resolveWikipediaPhoto(place.name, place.destination || "");
+  if (directPhoto) return directPhoto;
+  return invokeResolve(payload);
 }
 
 export async function batchResolvePlaceImages(items) {
