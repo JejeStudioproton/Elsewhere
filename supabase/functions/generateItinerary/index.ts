@@ -245,14 +245,42 @@ Deno.serve(async (req: Request) => {
       ...osmPlaces.map((p: any) => cleanPlace(p, "osm")),
     ];
     const seen = new Set<string>();
-    const realPlaces = candidates.filter((p) => {
+    let realPlaces = candidates.filter((p) => {
       const key = p.name.toLocaleLowerCase();
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
     }).slice(0, 100);
+
+    // If all live providers fail, use a small maintained list of well-known,
+    // real landmarks for featured destinations. These entries are explicit
+    // fallback data, not AI-generated places; the itinerary still labels hours
+    // and travel times as unverified.
     if (!realPlaces.length) {
-      return json({ error: `No real places could be found for ${trip.destination}. Try Explore first or retry later.` }, 502);
+      const destinationKey = String(trip.destination || "").normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "").split(",")[0].trim().toLowerCase();
+      const curatedPlaces: Record<string, any[]> = {
+        paris: [
+          { name: "Eiffel Tower", category: "Landmark", lat: 48.8584, lng: 2.2945 },
+          { name: "Louvre Museum", category: "Museum", lat: 48.8606, lng: 2.3376 },
+          { name: "Notre-Dame Cathedral", category: "Historic landmark", lat: 48.8530, lng: 2.3499 },
+          { name: "Arc de Triomphe", category: "Landmark", lat: 48.8738, lng: 2.2950 },
+          { name: "Sacré-Cœur Basilica", category: "Historic landmark", lat: 48.8867, lng: 2.3431 },
+          { name: "Musée d'Orsay", category: "Museum", lat: 48.8600, lng: 2.3266 },
+          { name: "Luxembourg Gardens", category: "Garden", lat: 48.8462, lng: 2.3372 },
+          { name: "Sainte-Chapelle", category: "Historic landmark", lat: 48.8554, lng: 2.3450 },
+          { name: "Panthéon", category: "Historic landmark", lat: 48.8462, lng: 2.3464 },
+          { name: "Place des Vosges", category: "Square", lat: 48.8555, lng: 2.3654 },
+        ],
+      };
+      realPlaces = (curatedPlaces[destinationKey] || []).map((place) => ({
+        ...place,
+        image: null,
+        source: "curated-fallback",
+      }));
+    }
+    if (!realPlaces.length) {
+      return json({ error: `Live place providers returned no results for ${trip.destination}, and no maintained fallback catalogue is available yet. Try Explore first or retry later.` }, 502);
     }
 
     const paceCount = trip.pace === "relaxed" ? 3 : trip.pace === "packed" ? 5 : 4;
