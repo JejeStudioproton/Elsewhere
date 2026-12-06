@@ -21,6 +21,7 @@ import Trips from '@/pages/Trips';
 import TripOverview from '@/pages/TripOverview';
 import PlaceDetail from '@/pages/PlaceDetail';
 import Profile from '@/pages/Profile';
+import Preferences from '@/pages/Preferences';
 import Saved from '@/pages/Saved';
 import MapPage from '@/pages/Map';
 import OnTrip from '@/pages/OnTrip';
@@ -76,6 +77,7 @@ const AuthenticatedApp = () => {
           <Route path="/map" element={<MapPage />} />
           <Route path="/trip/:id/on-trip" element={<OnTrip />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/preferences" element={<Preferences />} />
           <Route path="/connect" element={<Connect />} />
         </Route>
       </Route>
