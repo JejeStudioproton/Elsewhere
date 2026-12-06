@@ -159,6 +159,51 @@ function entityClient(entityName) {
 }
 
 export const base44 = {
+  auth: {
+    async updateMe(profile = {}) {
+      requireSupabase();
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      throwIfError(userError);
+      if (!userData.user) throw new Error("Debes iniciar sesión para actualizar tu perfil.");
+      const fullName = profile.full_name ?? profile.name;
+      const metadata = { ...profile };
+      delete metadata.id;
+      const { data, error } = await supabase.auth.updateUser({ data: metadata });
+      throwIfError(error);
+      if (fullName !== undefined) {
+        const { error: profileError } = await supabase.from("profiles").upsert({
+          id: userData.user.id,
+          email: userData.user.email,
+          full_name: fullName,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "id" });
+        throwIfError(profileError);
+      }
+      return data.user;
+    },
+  },
+
+  integrations: {
+    Core: {
+      async UploadFile({ file }) {
+        requireSupabase();
+        if (!(file instanceof File)) throw new Error("El archivo seleccionado no es válido.");
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        throwIfError(userError);
+        if (!userData.user) throw new Error("Debes iniciar sesión para subir una foto.");
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "profile-image";
+        const path = `${userData.user.id}/${crypto.randomUUID()}-${safeName}`;
+        const { error } = await supabase.storage.from("avatars").upload(path, file, {
+          contentType: file.type || "application/octet-stream",
+          upsert: false,
+        });
+        throwIfError(error);
+        const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+        return { file_url: data.publicUrl };
+      },
+    },
+  },
+
   entities: new Proxy({}, {
     get(_target, entityName) {
       if (typeof entityName !== "string") return undefined;
