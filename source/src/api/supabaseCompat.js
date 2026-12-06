@@ -217,7 +217,26 @@ export const base44 = {
     async invoke(functionName, payload = {}) {
       requireSupabase();
       const { data, error } = await supabase.functions.invoke(functionName, { body: payload });
-      throwIfError(error);
+      if (error) {
+        // Supabase wraps non-2xx Edge Function responses in FunctionsHttpError.
+        // Read the JSON response body so the UI can show the actual server error
+        // instead of only "Edge Function returned a non-2xx status code".
+        let message = error.message || "Error al ejecutar la función.";
+        const response = error.context;
+        if (response && typeof response.clone === "function") {
+          try {
+            const payload = await response.clone().json();
+            if (typeof payload?.error === "string" && payload.error.trim()) message = payload.error;
+            else if (typeof payload?.message === "string" && payload.message.trim()) message = payload.message;
+            if (payload?.code) message += ` (código: ${payload.code})`;
+          } catch {
+            // Keep the SDK error message if the response isn't JSON.
+          }
+        }
+        const wrapped = new Error(message);
+        wrapped.code = error.code;
+        throw wrapped;
+      }
       return { data };
     },
   },
