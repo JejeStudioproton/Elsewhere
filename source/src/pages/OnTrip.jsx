@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -29,6 +29,8 @@ export default function OnTrip() {
   const qc = useQueryClient();
   const { t, language } = useI18n();
   const [selectedDayId, setSelectedDayId] = useState(null);
+  const [completedIds, setCompletedIds] = useState([]);
+  const [completionReady, setCompletionReady] = useState(false);
   const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -37,6 +39,14 @@ export default function OnTrip() {
   const [generating, setGenerating] = useState(false);
   const [genPlan, setGenPlan] = useState(null);
   const [, setSelectedReason] = useState(null);
+
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(`elsewhere_trip_completed_${id}`) || "[]"); setCompletedIds(Array.isArray(saved) ? saved : []); }
+    catch { setCompletedIds([]); }
+    setCompletionReady(true);
+  }, [id]);
+  useEffect(() => { if (completionReady) localStorage.setItem(`elsewhere_trip_completed_${id}`, JSON.stringify(completedIds)); }, [completedIds, completionReady, id]);
+  const toggleCompleted = (activityId) => setCompletedIds((current) => current.includes(activityId) ? current.filter((value) => value !== activityId) : [...current, activityId]);
 
   const { data: trip, isLoading } = useQuery({
     queryKey: ["trip", id],
@@ -88,6 +98,7 @@ export default function OnTrip() {
   const totalSpent = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const spentToday = expenses.filter((item) => item.date === today).reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const budgetLeft = Number(trip?.total_budget || 0) - totalSpent;
+  const minutesUntilNext = nextActivity?.start_time && selectedIsToday ? (() => { const [h,m] = nextActivity.start_time.split(":").map(Number); return Math.max(0, h * 60 + m - nowMinutes); })() : null;
 
   const nearbyPlaces = useMemo(() => {
     if (!trip) return [];
@@ -208,7 +219,7 @@ export default function OnTrip() {
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("ontrip.upNext")}</p>
             <h3 className="font-display text-xl font-medium mt-2">{nextActivity.title}</h3>
             {nextActivity.place_name && <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-1"><MapPin className="w-4 h-4" />{nextActivity.place_name}</p>}
-            <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-2"><Clock className="w-4 h-4" />{nextActivity.start_time}{nextActivity.end_time ? ` – ${nextActivity.end_time}` : ""}</p>
+            <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-2"><Clock className="w-4 h-4" />{nextActivity.start_time}{nextActivity.end_time ? ` – ${nextActivity.end_time}` : ""}{minutesUntilNext !== null && <span className="ml-1">· {t("ontrip.inMinutes", { count: minutesUntilNext })}</span>}</p>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nextActivity.place_name || nextActivity.title + " " + trip.destination)}`}
               target="_blank"
@@ -336,6 +347,9 @@ export default function OnTrip() {
             onEdit={(a) => { setEditing(a); setActiveDay(a.trip_day_id); setEditorOpen(true); }}
             onDelete={deleteActivity}
             onMove={moveActivity}
+            completedIds={completedIds}
+            onToggleComplete={toggleCompleted}
+            currentActivityId={selectedIsToday ? currentActivity?.id : null}
           />
         ) : (
           <p className="text-sm text-muted-foreground py-6 text-center">{t("ontrip.noDays")}</p>
