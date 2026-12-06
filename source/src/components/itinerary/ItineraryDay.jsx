@@ -1,6 +1,40 @@
 import { Clock, MapPin, Pencil, Trash2, ArrowUp, ArrowDown, Plus, Check, Circle } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 
+const PLACE_NAMES_ES = {
+  "eiffel tower": "Torre Eiffel",
+  "la tour eiffel": "Torre Eiffel",
+  "louvre museum": "Museo del Louvre",
+  "musée du louvre": "Museo del Louvre",
+  "notre-dame cathedral": "Catedral de Notre Dame",
+  "notre dame cathedral": "Catedral de Notre Dame",
+  "arc de triomphe": "Arco del Triunfo",
+  "sacré-cœur basilica": "Basílica del Sagrado Corazón",
+  "sacre-coeur basilica": "Basílica del Sagrado Corazón",
+  "luxembourg gardens": "Jardines de Luxemburgo",
+  "luxembourg garden": "Jardines de Luxemburgo",
+  "musée d'orsay": "Museo de Orsay",
+  "musee d'orsay": "Museo de Orsay",
+  "notre-dame": "Notre Dame de París",
+  "panthéon": "Panteón de París",
+  "pantheon": "Panteón de París",
+  "place des vosges": "Plaza de los Vosgos",
+};
+
+function displayPlaceName(name, language) {
+  if (!name || language !== "Spanish") return name;
+  return PLACE_NAMES_ES[String(name).trim().toLocaleLowerCase()] || name;
+}
+
+function displayActivityTitle(title, placeName, language) {
+  if (!title) return title;
+  const placeLabel = displayPlaceName(placeName, language);
+  let result = title;
+  if (placeName && placeLabel !== placeName) result = result.replace(placeName, placeLabel);
+  if (language === "Spanish") result = result.startsWith("Visit ") ? "Visitar " + result.slice(6) : result.startsWith("Visiting ") ? "Visitar " + result.slice(9) : result;
+  return result;
+}
+
 export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete, onMove, completedIds = [], onToggleComplete, currentActivityId = null }) {
   const { t, language } = useI18n();
   const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
@@ -10,7 +44,7 @@ export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete,
       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-secondary/20">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long" }) : ""}</p>
-          <h3 className="font-display text-xl font-medium">{day.title || `${t("trip.day")} ${day.day_number}`}</h3>
+          <h3 className="font-display text-xl font-medium">{String(day.title || "").toLowerCase().startsWith("day ") && language === "Spanish" ? (day.title || "").replace(/^day/i, "Día") : (day.title || `${t("trip.day")} ${day.day_number}`)}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { month: "long", day: "numeric" }) : ""}</p>
           {activities.length > 0 && <div className="mt-3 max-w-xs"><div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length}/{activities.length} {t("itinerary.progress")}</span><span>{Math.round(completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100)}%</span></div><div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100}%` }} /></div></div>}
         </div>
@@ -41,9 +75,9 @@ export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete,
                         {a.start_time && <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{a.start_time}{a.end_time ? ` – ${a.end_time}` : ""}</span>}
                         {a.duration && <span>· {a.duration}</span>}
                       </div>
-                      <p className={`font-medium mt-1 ${completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{a.title}</p>
+                      <p className={`font-medium mt-1 ${completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{displayActivityTitle(a.title, a.place_name, language)}</p>
                       {current && <span className="inline-flex mt-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">{t("itinerary.current")}</span>}
-                      {a.place_name && <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3" />{a.place_name}</p>}
+                      {a.place_name && <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3" />{displayPlaceName(a.place_name, language)}</p>}
                       {a.notes && <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{a.notes}</p>}
                     </div>
                   </div>

@@ -44,8 +44,8 @@ function matchOsmPlace(placeName, realPlaces) {
  * Generate a full day-by-day itinerary for a trip.
  * Returns { overview, days: [{ day_id, day_number, title, activities }] }
  */
-export async function generateFullItinerary(tripId) {
-  const res = await base44.functions.invoke("generateItinerary", { trip_id: tripId });
+export async function generateFullItinerary(tripId, language = "Spanish") {
+  const res = await base44.functions.invoke("generateItinerary", { trip_id: tripId, language });
   return { data: res.data?.data, realPlaces: res.data?.real_places || [] };
 }
 

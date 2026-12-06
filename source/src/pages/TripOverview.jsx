@@ -36,7 +36,7 @@ export default function TripOverview() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(() => searchParams.get("tab") || "overview");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -104,7 +104,7 @@ export default function TripOverview() {
     setGenResult(null);
     setError("");
     try {
-      const { data: result, realPlaces } = await generateFullItinerary(id);
+      const { data: result, realPlaces } = await generateFullItinerary(id, language);
       if (!Array.isArray(result?.days) || result.days.length === 0) {
         throw new Error(t("trip.generateError"));
       }

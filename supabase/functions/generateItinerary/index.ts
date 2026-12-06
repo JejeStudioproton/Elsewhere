@@ -29,7 +29,8 @@ function cleanPlace(place: any, source: string) {
     source,
   };
 }
-function buildActivities(places: any[], count: number, start: number, end: number) {
+function buildActivities(places: any[], count: number, start: number, end: number, language = "Spanish") {
+  const spanish = /^Spanish|^es$/i.test(language);
   if (!places.length) return [];
   const n = Math.min(count, places.length);
   const span = Math.max(60, end - start);
@@ -38,18 +39,18 @@ function buildActivities(places: any[], count: number, start: number, end: numbe
     const begins = Math.min(end - 30, start + index * step);
     const finishes = Math.min(end, begins + Math.min(90, step - 15 > 0 ? step - 15 : 60));
     return {
-      title: `Visit ${place.name}`,
+      title: spanish ? "Visitar " + place.name : "Visit " + place.name,
       start_time: clock(begins),
       end_time: clock(Math.max(begins + 30, finishes)),
-      duration: `${Math.max(30, Math.max(begins + 30, finishes) - begins)} minutes`,
-      notes: "Suggested stop based on a real place record. Check current opening hours, access and travel time before visiting.",
+      duration: spanish ? `${Math.max(30, Math.max(begins + 30, finishes) - begins)} minutos` : `${Math.max(30, Math.max(begins + 30, finishes) - begins)} minutes`,
+      notes: spanish ? "Parada sugerida a partir de un lugar real. Comprueba los horarios, el acceso y el tiempo de desplazamiento antes de ir." : "Suggested stop based on a real place record. Check current opening hours, access and travel time before visiting.",
       place_name: place.name,
       order: index + 1,
     };
   });
 }
 
-async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceCount: number, start: number, end: number) {
+async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceCount: number, start: number, end: number, userContext: any = {}, outputLanguage = "Spanish") {
   const apiKey = Deno.env.get("GROQ_API_KEY");
   if (!apiKey) return null;
 
@@ -64,7 +65,7 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
   }));
   const prompt = {
     task: "Create a useful, coherent, day-by-day travel itinerary. You are a travel-planning assistant, not a generic text generator.",
-    language: trip.language || "English",
+    language: outputLanguage,
     destination: trip.destination,
     destination_type: trip.destination_type || "place",
     country: trip.destination_country || "",
@@ -83,7 +84,11 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
     days: dayList,
     activities_per_day: paceCount,
     available_real_places: places,
+    learned_travel_profile: userContext,
     rules: [
+      "Write every user-facing field (overview, day titles, activity titles, durations and notes) in " + outputLanguage + ". Keep official venue names as supplied unless a common localized name is well established.",
+      "Personalize using the saved travel profile and past behavior when available. Treat explicit profile preferences as strongest; use saved places and past trips as soft signals, never as certainties.",
+      "Do not infer sensitive traits. Do not claim to remember a preference that is not present in the supplied profile or trip history.",
       "Return only valid JSON with keys overview and days.",
       "Return exactly one day object for each supplied day, preserving day_id and day_number.",
       "Use only names from available_real_places for every activity's place_name; never invent a venue or claim an unlisted place is verified.",
@@ -180,6 +185,20 @@ Deno.serve(async (req: Request) => {
     const { data: trip, error: tripError } = await supabase.from("trips").select("*").eq("id", tripId).maybeSingle();
     if (tripError) throw tripError;
     if (!trip) return json({ error: "Trip not found" }, 404);
+
+    // User-scoped travel memory: explicit preferences, saved places, and prior trip choices.
+    const [profileResult, savedResult, historyResult] = await Promise.all([
+      supabase.from("preferences").select("name,interests,pace,budget,transportation,walking,daily_start,daily_end,language,currency").eq("created_by_id", userData.user.id).order("updated_at", { ascending: false }).limit(1),
+      supabase.from("saved_places").select("place_name,place_category,place_destination").eq("created_by_id", userData.user.id).order("created_at", { ascending: false }).limit(30),
+      supabase.from("trips").select("destination,interests,pace,budget,transportation,food_preferences,must_see_places").eq("created_by_id", userData.user.id).neq("id", tripId).order("created_at", { ascending: false }).limit(5),
+    ]);
+    const userContext = {
+      explicit_preferences: profileResult.data?.[0] || {},
+      saved_places: (savedResult.data || []).map((p: any) => ({ name: p.place_name, category: p.place_category, destination: p.place_destination })),
+      recent_trip_patterns: historyResult.data || [],
+    };
+    const requestedLanguage = typeof body.language === "string" ? body.language.trim() : "";
+    const outputLanguage = requestedLanguage || userContext.explicit_preferences.language || "Spanish";
 
     const [{ data: days, error: daysError }, { data: existingActivities, error: activitiesError }] = await Promise.all([
       supabase.from("trip_days").select("*").eq("trip_id", tripId).order("day_number", { ascending: true }),
@@ -306,7 +325,7 @@ Deno.serve(async (req: Request) => {
     // The existing deterministic planner remains a transparent fallback if no key
     // is configured or the provider response fails validation.
     try {
-      const ai = await generateWithGroq(trip, isDayChange && targetDay ? [targetDay] : days, realPlaces, paceCount, start, safeEnd);
+      const ai = await generateWithGroq(trip, isDayChange && targetDay ? [targetDay] : days, realPlaces, paceCount, start, safeEnd, userContext, outputLanguage);
       if (ai) {
         if (isDayChange && targetDay) {
           const aiDay = ai.days[0];
@@ -330,7 +349,7 @@ Deno.serve(async (req: Request) => {
       const dayExisting = (existingActivities || []).filter((a: any) => a.trip_day_id === targetDay.id);
       const usedNames = new Set(dayExisting.map((a: any) => String(a.place_name || "").toLowerCase()));
       const alternatives = realPlaces.filter((p) => !usedNames.has(p.name.toLowerCase()));
-      const activities = buildActivities(alternatives.length ? alternatives : realPlaces, Math.min(4, paceCount), start, safeEnd);
+      const activities = buildActivities(alternatives.length ? alternatives : realPlaces, Math.min(4, paceCount), start, safeEnd, outputLanguage);
       return json({
         success: true,
         data: { summary: `Alternative plan for ${trip.destination}, using ${activities.length} real place records. Confirm opening hours and travel times before going.`, activities },
@@ -341,11 +360,11 @@ Deno.serve(async (req: Request) => {
     const itineraryDays = days.map((day: any, index: number) => {
       const offset = (index * paceCount) % realPlaces.length;
       const rotated = [...realPlaces.slice(offset), ...realPlaces.slice(0, offset)];
-      const activities = buildActivities(rotated, paceCount, start, safeEnd);
+      const activities = buildActivities(rotated, paceCount, start, safeEnd, outputLanguage);
       return {
         day_id: day.id,
         day_number: day.day_number,
-        title: day.title || `Day ${day.day_number}: ${trip.destination}`,
+        title: day.title || (/^Spanish|^es$/i.test(outputLanguage) ? "Día " + day.day_number + ": " + trip.destination : "Day " + day.day_number + ": " + trip.destination),
         activities,
       };
     });
@@ -353,7 +372,7 @@ Deno.serve(async (req: Request) => {
       success: true,
       ai_generated: false,
       data: {
-        overview: `A practical ${trip.pace || "balanced"} itinerary for ${trip.destination}, assembled from real place records. The suggested times are estimates; opening hours, prices and travel times have not been verified.`,
+        overview: /^Spanish|^es$/i.test(outputLanguage) ? "Itinerario de ritmo " + (trip.pace === "relaxed" ? "tranquilo" : trip.pace === "packed" ? "intenso" : "equilibrado") + " para " + trip.destination + ", preparado con lugares reales. Los horarios son estimaciones; no se han verificado horarios de apertura, precios ni tiempos de desplazamiento." : "A practical " + (trip.pace || "balanced") + " itinerary for " + trip.destination + ", assembled from real place records. The suggested times are estimates; opening hours, prices and travel times have not been verified.",
         days: itineraryDays,
       },
       real_places: realPlaces,
