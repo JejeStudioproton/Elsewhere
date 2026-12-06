@@ -8,6 +8,7 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const navigate = useNavigate();
@@ -16,14 +17,22 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    setSearchError("");
     if (query.trim().length < 2) { setResults([]); setLoading(false); return; }
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
-      const r = await searchPlaces(query);
-      setResults(r);
-      setLoading(false);
-      setOpen(true);
-      setHighlight(-1);
+      try {
+        const r = await searchPlaces(query);
+        setResults(r);
+        setSearchError("");
+      } catch (error) {
+        setResults([]);
+        setSearchError(error?.message || "No se pudo buscar el lugar. Inténtalo de nuevo.");
+      } finally {
+        setLoading(false);
+        setOpen(true);
+        setHighlight(-1);
+      }
     }, 300);
     return () => debounceRef.current && clearTimeout(debounceRef.current);
   }, [query]);
@@ -90,6 +99,10 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
           {loading ? (
             <div className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" /> Searching…
+            </div>
+          ) : searchError ? (
+            <div className="px-4 py-6 text-sm text-destructive text-center">
+              {searchError}
             </div>
           ) : results.length === 0 ? (
             <div className="px-4 py-6 text-sm text-muted-foreground text-center">
