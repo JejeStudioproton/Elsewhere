@@ -315,7 +315,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // Iceland, for example, is far from its populated areas. Search several
       // grounded population/tourism centres when the primary sources are empty.
       if (isBroadArea && osmPlaces.length === 0 && (phase || 'landmarks') !== 'amenities') {
-        const destinationKey = destination.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const destinationKey = destination.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         const broadCentres: Record<string, Array<{ lat: number; lng: number }>> = {
           iceland: [
             { lat: 64.1466, lng: -21.9426 }, // Reykjavik
@@ -373,7 +373,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // maintained set of real, geographically grounded places instead of an
       // empty page. These are explicitly marked as curated fallback, not live.
       if (isBroadArea && osmPlaces.length === 0 && (phase || 'landmarks') !== 'amenities') {
-        const key = destination.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const key = destination.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         const curatedBroadPlaces: Record<string, Array<{name:string;category:string;lat:number;lng:number}>> = {
           iceland: [
             { name: 'Hallgrímskirkja', category: 'Landmark', lat: 64.1417, lng: -21.9266 },
