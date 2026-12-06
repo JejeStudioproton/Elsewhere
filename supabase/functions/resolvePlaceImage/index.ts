@@ -48,7 +48,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const body = await req.json().catch(() => ({}));
     const name = str(body.name);
     const destination = str(body.destination);
-    const placeId = str(body.place_id, 64);
     const wikidata = str(body.wikidata, 20);
     const wikipedia = str(body.wikipedia);
     const strict = body.strict === true;
