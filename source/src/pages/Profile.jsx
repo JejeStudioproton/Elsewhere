@@ -22,9 +22,6 @@ export default function Profile() {
   const [uploading, setUploading] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [accountName, setAccountName] = useState("");
-  const [savingAccount, setSavingAccount] = useState(false);
 
   const { data: trips = [] } = useQuery({
     queryKey: ["my-trips"],
@@ -133,51 +130,6 @@ export default function Profile() {
     toast({ title: t("profile.notifSaved") });
   };
 
-  const saveAccount = async (e) => {
-    e.preventDefault();
-    const cleanName = accountName.trim();
-    if (!cleanName) {
-      toast({ title: "Falta el nombre", description: "Escribe el nombre que quieres mostrar.", variant: "destructive" });
-      return;
-    }
-    setSavingAccount(true);
-    try {
-      await base44.entities.Preference.update(preference.id, { name: cleanName });
-      try { await base44.auth.updateMe({ full_name: cleanName }); } catch {}
-      await refreshPref();
-      toast({ title: "Cuenta actualizada", description: "El nombre del perfil se ha guardado." });
-      setAccountOpen(false);
-    } catch (error) {
-      toast({ title: "No se pudo guardar la cuenta", description: error?.message || "Inténtalo de nuevo.", variant: "destructive" });
-    } finally {
-      setSavingAccount(false);
-    }
-  };
-
-  const sendPasswordReset = async () => {
-    if (!supabase || !user?.email) {
-      toast({ title: "No se pudo enviar el correo", description: "No hay una sesión de cuenta compatible activa.", variant: "destructive" });
-      return;
-    }
-    try {
-      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}reset-password`;
-      const { error } = await supabase.auth.resetPasswordForEmail(user.email, { redirectTo });
-      if (error) throw error;
-      toast({ title: "Correo solicitado", description: `Si la cuenta permite recuperar la contraseña, recibirás instrucciones en ${user.email}.` });
-    } catch (error) {
-      toast({ title: "No se pudo solicitar el cambio", description: error?.message || "Inténtalo de nuevo.", variant: "destructive" });
-    }
-  };
-
-  const clearRecentlyViewed = () => {
-    try {
-      localStorage.removeItem("elsewhere_recently_viewed");
-      toast({ title: "Historial reciente borrado", description: "Se ha eliminado el historial local de lugares vistos en este navegador. Tus viajes y guardados no se han borrado." });
-    } catch {
-      toast({ title: "No se pudo borrar el historial", description: "El navegador no permite modificar el almacenamiento local.", variant: "destructive" });
-    }
-  };
-
   const initials = (preference?.name || user?.email || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const photo = preference?.photo;
 
@@ -278,6 +230,11 @@ export default function Profile() {
           <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.language")}</p><p className="text-xs text-muted-foreground mt-1">Idioma de la aplicación</p></div>
           <span className="text-sm text-muted-foreground">{preference?.language || "English"}</span><ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>
+        <Link to="/preferences" className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Coins className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.currency")}</p><p className="text-xs text-muted-foreground mt-1">Preferencias de viaje y moneda</p></div>
+          <span className="text-sm text-muted-foreground">{preference?.currency || "USD"}</span><ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </Link>
         <button onClick={() => setNotifOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
           <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Bell className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
           <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.notifications")}</p><p className="text-xs text-muted-foreground mt-1">Controla tus avisos</p></div>
