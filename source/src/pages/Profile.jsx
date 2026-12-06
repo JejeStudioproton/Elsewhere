@@ -84,14 +84,14 @@ export default function Profile() {
   if (!preference) return <Loader label={t("profile.loadingProfile")} />;
 
   return (
-    <div className="max-w-2xl mx-auto pt-2 pb-4 space-y-6">
+    <div className="max-w-4xl mx-auto pt-2 pb-8 space-y-6">
       <div>
         <h1 className="font-display text-3xl md:text-4xl font-medium">{t("profile.title")}</h1>
         <p className="text-muted-foreground mt-2">{t("profile.subtitle")}</p>
       </div>
 
       {/* Identity card */}
-      <div className="rounded-3xl bg-card border border-border p-6 flex items-center gap-5">
+      <div className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-secondary/20 border border-primary/10 p-6 md:p-8 flex items-center gap-5">
         <div className="relative">
           <div className="w-20 h-20 rounded-full overflow-hidden bg-secondary/50 flex items-center justify-center cover-img" style={photo ? { backgroundImage: `url(${photo})` } : {}}>
             {!photo && <span className="font-display text-2xl text-primary">{initials}</span>}
@@ -195,13 +195,13 @@ export default function Profile() {
         </div>
       </div>
 
-      <Link to="/connect" className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left" aria-label={t("connect.title")}>
+      <div className="rounded-3xl bg-card border border-border overflow-hidden"><Link to="/connect" className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left" aria-label={t("connect.title")}>
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
             <Plug className="w-5 h-5 text-primary" strokeWidth={1.5} />
           </div>
           <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("connect.title")}</p><p className="text-xs text-muted-foreground mt-1">{t("connect.subtitle")}</p></div>
           <ChevronRight className="w-4 h-4 text-muted-foreground" />
-        </Link>
+        </Link></div>
       <LanguageDialog open={langOpen} onOpenChange={setLangOpen} current={preference?.language} onSave={saveLanguage} />
       <NotificationsDialog open={notifOpen} onOpenChange={setNotifOpen} prefs={preference} onSave={saveNotifications} />
 
