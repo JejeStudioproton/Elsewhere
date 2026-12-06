@@ -53,7 +53,7 @@ export default function AppLayout() {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
           <Link to="/home" className="font-display text-xl font-medium tracking-tight">Elsewhere</Link>
           <div className="flex items-center gap-2">
-            <Link to="/profile" aria-label="Perfil" title="Perfil" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-card text-primary">
+            <Link to="/profile" aria-label="Perfil" title="Perfil" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
               {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
             </Link>
             <button onClick={handleLogout} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary/50" aria-label={t("profile.logout")} title={t("profile.logout")}>
