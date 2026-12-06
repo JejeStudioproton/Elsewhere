@@ -12,6 +12,7 @@ import WeatherCard from "@/components/trip/WeatherCard";
 import TripFlights from "@/components/trip/TripFlights";
 import TripAccommodation from "@/components/trip/TripAccommodation";
 import TripReservations from "@/components/trip/TripReservations";
+import TripTravelAgenda from "@/components/trip/TripTravelAgenda";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import { TILE_URL, ATTRIBUTION, customIcon, DEFAULT_CENTER } from "@/lib/mapConfig";
 import "leaflet/dist/leaflet.css";
@@ -327,6 +328,7 @@ export default function TravelCompanion() {
       {tab === "bookings" && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mr-2 inline h-4 w-4 text-primary" />Gestiona aquí los datos y confirmaciones que ya tengas. Guardar una reserva en Elsewhere no compra ni reserva automáticamente con un proveedor.</div>
+          <TripTravelAgenda tripId={id} />
           <Panel icon={Plane} title="Mis vuelos" description="Guarda y edita los detalles de tus vuelos dentro de la aplicación."><TripFlights tripId={id} currency={trip.currency || "EUR"} /></Panel>
           <Panel icon={Hotel} title="Alojamiento" description="Guarda dirección, fechas, número de confirmación y coste."><TripAccommodation tripId={id} currency={trip.currency || "EUR"} /></Panel>
           <Panel icon={CalendarClock} title="Reservas y actividades" description="Organiza reservas de restaurantes, actividades y transporte."><TripReservations tripId={id} currency={trip.currency || "EUR"} /></Panel>
