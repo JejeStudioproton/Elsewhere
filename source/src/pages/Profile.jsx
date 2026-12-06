@@ -7,7 +7,6 @@ import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { useI18n } from "@/lib/I18nContext";
 import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug, Users, Images } from "lucide-react";
-import FriendsPanel from "@/components/FriendsPanel";
 
 import { LanguageDialog, NotificationsDialog } from "@/components/SettingsDialog";
 import { useToast } from "@/components/ui/use-toast";
@@ -23,11 +22,8 @@ export default function Profile() {
   const [uploading, setUploading] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
-  const [friendsOpen, setFriendsOpen] = useState(false);
 
   const { data: trips = [] } = useQuery({
     queryKey: ["my-trips"],
@@ -261,96 +257,32 @@ export default function Profile() {
         ))}
       </div>
 
-      {/* Friends and social sharing */}
-      <section className="overflow-hidden rounded-3xl border border-border bg-card">
-        <button type="button" onClick={() => setFriendsOpen((open) => !open)} aria-expanded={friendsOpen} className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-secondary/25">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary/40"><Users className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} /></div>
-          <div className="min-w-0 flex-1"><h2 className="font-medium">Amigos</h2><p className="mt-1 text-sm text-muted-foreground">Busca usuarios, acepta solicitudes y comparte viajes</p></div>
-          <ChevronRight className={`h-5 w-5 text-muted-foreground transition-transform ${friendsOpen ? "rotate-90" : ""}`} />
-        </button>
-        {friendsOpen && <div className="border-t border-border p-4 sm:p-5"><FriendsPanel trips={trips} displayName={preference?.name} avatarUrl={photo} /></div>}
-      </section>
-
-      {/* Settings */}
+      {/* Profile sections open on dedicated screens instead of expanding inline. */}
       <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
+        {[
+          { to: "/friends", icon: Users, label: "Amigos", sub: "Busca usuarios y comparte viajes" },
+          { to: "/account-settings", icon: Settings, label: "Cuenta", sub: "Nombre, correo y contraseña" },
+          { to: "/privacy-settings", icon: Shield, label: "Privacidad", sub: "Datos guardados e historial local" },
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
+            <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
+              <item.icon className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
+            </div>
+            <div className="flex-1 min-w-0"><p className="text-sm font-medium">{item.label}</p><p className="text-xs text-muted-foreground mt-1">{item.sub}</p></div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
+        ))}
         <button onClick={() => setLangOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
-          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
-            <Globe className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-          </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.language")}</p></div>
-          <span className="text-sm text-muted-foreground">{preference?.language || "English"}</span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Globe className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.language")}</p><p className="text-xs text-muted-foreground mt-1">Idioma de la aplicación</p></div>
+          <span className="text-sm text-muted-foreground">{preference?.language || "English"}</span><ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>
-        <div className="flex items-center gap-4 p-4">
-          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
-            <Coins className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-          </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.currency")}</p></div>
-          <span className="text-sm text-muted-foreground">{preference?.currency || "USD"}</span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground" />
-        </div>
         <button onClick={() => setNotifOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
-          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
-            <Bell className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-          </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.notifications")}</p></div>
-          <span className="text-sm text-muted-foreground">{t("settings.manage")}</span>
+          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Bell className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.notifications")}</p><p className="text-xs text-muted-foreground mt-1">Controla tus avisos</p></div>
           <ChevronRight className="w-4 h-4 text-muted-foreground" />
-        </button>
-        <button onClick={() => setPrivacyOpen((open) => !open)} aria-expanded={privacyOpen} className="w-full flex items-center gap-4 p-4 text-left hover:bg-secondary/30 transition">
-          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
-            <Shield className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-          </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.privacy")}</p><p className="text-xs text-muted-foreground mt-1">Datos guardados y control del historial local</p></div>
-          <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${privacyOpen ? "rotate-90" : ""}`} />
-        </button>
-        <button onClick={() => { setAccountName(preference?.name || ""); setAccountOpen((open) => !open); }} aria-expanded={accountOpen} className="w-full flex items-center gap-4 p-4 text-left hover:bg-secondary/30 transition">
-          <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
-            <Settings className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-          </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.account")}</p><p className="text-xs text-muted-foreground mt-1">Nombre, correo y contraseña</p></div>
-          <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${accountOpen ? "rotate-90" : ""}`} />
         </button>
       </div>
-
-      {privacyOpen && (
-        <section className="rounded-2xl border border-border bg-card p-5 space-y-4" aria-label="Privacidad">
-          <div>
-            <h3 className="font-medium">Tus datos en Elsewhere</h3>
-            <p className="text-sm text-muted-foreground mt-1">Tus viajes, colecciones y preferencias están asociados a tu cuenta. Esta opción no cambia la visibilidad de esos datos en el servidor.</p>
-          </div>
-          <div className="rounded-xl bg-secondary/25 p-4">
-            <p className="text-sm font-medium">Historial local de lugares vistos</p>
-            <p className="text-sm text-muted-foreground mt-1">Elsewhere guarda en este navegador una lista breve de lugares vistos para mostrarlos en Inicio. Puedes borrarla sin eliminar viajes ni lugares guardados.</p>
-          </div>
-          <button type="button" onClick={clearRecentlyViewed} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm hover:border-destructive/40 hover:text-destructive transition">
-            Borrar historial local
-          </button>
-          <p className="text-xs text-muted-foreground">Los datos del navegador y los datos de tu cuenta son distintos. Este botón solo borra el historial local de lugares vistos.</p>
-        </section>
-      )}
-
-      {accountOpen && (
-        <section className="rounded-2xl border border-border bg-card p-5 space-y-5" aria-label="Configuración de cuenta">
-          <form onSubmit={saveAccount} className="space-y-4">
-            <div className="space-y-2">
-              <label htmlFor="account-display-name" className="text-sm font-medium">Nombre del perfil</label>
-              <input id="account-display-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} maxLength={80} required className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Correo de acceso</label>
-              <div className="rounded-xl border border-border bg-secondary/20 px-3 py-3 text-sm text-muted-foreground break-all">{user?.email || "No disponible"}</div>
-              <p className="text-xs text-muted-foreground">El correo se muestra aquí; cambiarlo requiere un flujo de verificación y no se modifica desde este formulario.</p>
-            </div>
-            <button type="submit" disabled={savingAccount} className="rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{savingAccount ? "Guardando…" : "Guardar nombre"}</button>
-          </form>
-          <div className="border-t border-border pt-4">
-            <h3 className="text-sm font-medium">Contraseña</h3>
-            <p className="text-sm text-muted-foreground mt-1">Solicita un correo para restablecer la contraseña de esta cuenta.</p>
-            <button type="button" onClick={sendPasswordReset} className="mt-3 rounded-full border border-border px-4 py-2.5 text-sm hover:bg-secondary/30 transition">Enviar instrucciones de recuperación</button>
-          </div>
-        </section>
-      )}
 
       <div className="rounded-3xl bg-card border border-border overflow-hidden"><Link to="/connect" className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left" aria-label={t("connect.title")}>
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
