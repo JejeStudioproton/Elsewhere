@@ -152,8 +152,10 @@ export default function Home() {
         ))}
       </div>
 
-      <section aria-label={t("weather.title")} className="max-w-3xl mx-auto w-full">
-        <WeatherCard place={weatherPlace} editable onPlaceChange={handleWeatherPlaceChange} />
+      <section aria-label={t("weather.title")} className="mx-auto w-full max-w-3xl">
+        <Link to="/weather" aria-label="Abrir previsión meteorológica detallada" className="group block rounded-[1.6rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <WeatherCard place={weatherPlace} widget />
+        </Link>
       </section>
 
       {/* Upcoming trip — separate section */}
