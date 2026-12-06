@@ -4,7 +4,7 @@ project_id = "hntpynrixaswmsxfpjvb"
 verify_jwt = true
 
 [functions.discoverPlaces]
-verify_jwt = true
+verify_jwt = false
 
 [functions.resolvePlaceImage]
 verify_jwt = true
