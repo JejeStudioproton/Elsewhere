@@ -79,7 +79,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
     if (r.source === "database") {
       navigate(`/place/${r.id}`);
     } else {
-      const GEO_TYPES = ["country", "region", "state", "city", "town", "village", "municipality", "neighbourhood"];
+      const GEO_TYPES = ["country", "region", "state", "city", "town", "village", "municipality", "neighbourhood", "island", "archipelago"];
       if (GEO_TYPES.includes(String(r.type || "").toLowerCase())) {
         navigate(`/explore?destination=${encodeURIComponent(r.name)}`);
       } else {
