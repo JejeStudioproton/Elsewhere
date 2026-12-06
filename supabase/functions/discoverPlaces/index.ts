@@ -17,6 +17,55 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 
 const GEO_TYPES = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'place'];
 
+const PHOTON_URL = 'https://photon.komoot.io/api/';
+
+/** Independent fallback for Nominatim failures or empty matches. */
+async function geocodePhoton(query: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const response = await fetch(`${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=1&lang=en`, {
+      headers: { Accept: 'application/geo+json', 'User-Agent': 'Elsewhere-Travel-App/1.0' },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Photon geocoding failed: ${response.status}`);
+    const data = await response.json();
+    const feature = data?.features?.[0];
+    const coordinates = feature?.geometry?.coordinates;
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+    const [lng, lat] = coordinates.map(Number);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+    const props = feature.properties || {};
+    const name = props.city || props.town || props.village || props.name || props.county || props.state || props.country || query;
+    const rawType = String(props.type || props.osm_value || props.osm_key || '').toLowerCase();
+    let type = 'place';
+    if (rawType.includes('country') || (!props.city && !props.town && !props.village && props.country === name)) type = 'country';
+    else if (rawType.includes('state') || rawType.includes('county') || rawType.includes('region')) type = 'region';
+    else if (props.city || rawType === 'city') type = 'city';
+    else if (props.town || rawType === 'town') type = 'town';
+    else if (props.village || rawType === 'village') type = 'village';
+    else if (rawType.includes('municipality')) type = 'municipality';
+    else if (rawType.includes('district') || rawType.includes('suburb') || rawType.includes('neighbourhood')) type = 'neighbourhood';
+
+    // Photon extent order is [west, south, east, north]; our queries use [south, north, west, east].
+    const extent = Array.isArray(props.extent) ? props.extent.map(Number) : null;
+    const bbox = extent?.length === 4 && extent.every(Number.isFinite)
+      ? [extent[1], extent[3], extent[0], extent[2]]
+      : [lat - 0.08, lat + 0.08, lng - 0.08, lng + 0.08];
+
+    return {
+      name, type, country: props.country || '',
+      country_code: String(props.countrycode || '').toLowerCase(),
+      region: props.state || props.county || '', lat, lng, bbox,
+      place_id: props.osm_id ? `photon_${props.osm_id}` : `photon_${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      display_name: [name, props.state, props.country].filter(Boolean).join(', '),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Accepts the geo object the client echoes back for the second discovery phase,
 // so the same destination is not geocoded twice.
 function pickClientGeo(raw: any) {
@@ -113,12 +162,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!geo) {
       try {
         geo = await geocodeDestination(destination.trim());
-      } catch {
-        geocodeFailed = true;
+      } catch (error) {
+        console.warn('Nominatim geocoding failed; trying Photon:', error);
+      }
+
+      // Nominatim may fail or return no match. Try an independent provider before
+      // reporting a false empty state for a valid destination.
+      if (!geo) {
+        try {
+          geo = await geocodePhoton(destination.trim());
+        } catch (error) {
+          console.warn('Photon geocoding failed:', error);
+          geocodeFailed = true;
+        }
       }
     }
 
-    if (geocodeFailed) {
+    if (geocodeFailed && !geo) {
       // Geocoder unreachable. Rather than presenting a failure as "no results",
       // fall back to our own catalogue for this destination name — real stored
       // places, clearly flagged as degraded.
@@ -180,12 +240,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
         } else {
           let landmarksFailed = false;
           osmPlaces = await queryLandmarks(geo.bbox, limit || 60).catch(() => { landmarksFailed = true; return []; });
-          if (landmarksFailed) {
-            serviceError = true;
-            // The map database is unreachable: fall back to Wikidata's notable
-            // places for this area. Real, citable results — never invented.
-            const wd = await queryWikidataAttractions(geo.bbox, limit || 40).catch(() => []);
-            if (wd.length > 0) { osmPlaces = wd; degraded = true; }
+          if (landmarksFailed) serviceError = true;
+
+          // Use Wikidata both when Overpass is unavailable and when it returns
+          // an empty list. A successful empty response is not proof that the
+          // destination has no attractions.
+          if (landmarksFailed || osmPlaces.length === 0) {
+            const wd = await queryWikidataAttractions(geo.bbox, limit || 40).catch((error) => {
+              console.warn('Wikidata attraction fallback failed:', error);
+              return [];
+            });
+            if (wd.length > 0) {
+              const knownNames = new Set(osmPlaces.map((p: any) => String(p.name || '').trim().toLowerCase()));
+              osmPlaces = [...osmPlaces, ...wd.filter((p: any) => !knownNames.has(String(p.name || '').trim().toLowerCase()))];
+              degraded = true;
+            }
           }
         }
       }
