@@ -47,8 +47,8 @@ export default function Profile() {
       toast({ title: t("profile.photoError"), description: "No hay una sesión de Supabase activa.", variant: "destructive" });
       return;
     }
-    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
-      toast({ title: t("profile.photoError"), description: "Usa una imagen JPG, PNG, WebP o GIF.", variant: "destructive" });
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"].includes(file.type.toLowerCase())) {
+      toast({ title: t("profile.photoError"), description: "Usa una imagen JPG, PNG, WebP, GIF o HEIC/HEIF de la galería.", variant: "destructive" });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
