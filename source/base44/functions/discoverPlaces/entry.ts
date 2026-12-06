@@ -17,6 +17,66 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 
 const GEO_TYPES = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'place'];
 
+const PHOTON_URL = 'https://photon.komoot.io/api/';
+
+/**
+ * Independent geocoder fallback. Nominatim can be rate-limited or temporarily
+ * unavailable; Photon gives us a second route to real geographic metadata.
+ */
+async function geocodePhoton(query: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const url = `${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=1&lang=en`;
+    const res = await fetch(url, {
+      headers: { 'Accept': 'application/geo+json', 'User-Agent': 'Elsewhere-Travel-App/1.0' },
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Photon geocoding failed: ${res.status}`);
+    const data = await res.json();
+    const feature = data?.features?.[0];
+    if (!feature?.geometry?.coordinates) return null;
+
+    const props = feature.properties || {};
+    const [lng, lat] = feature.geometry.coordinates.map(Number);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+    const name = props.city || props.town || props.village || props.name ||
+      props.county || props.state || props.country || query;
+    const rawType = String(props.type || props.osm_value || props.osm_key || '').toLowerCase();
+    let type = 'place';
+    if (rawType.includes('country') || (!props.city && !props.town && !props.village && props.country === name)) type = 'country';
+    else if (rawType.includes('state') || rawType.includes('county') || rawType.includes('region')) type = 'region';
+    else if (props.city || rawType === 'city') type = 'city';
+    else if (props.town || rawType === 'town') type = 'town';
+    else if (props.village || rawType === 'village') type = 'village';
+    else if (rawType.includes('municipality')) type = 'municipality';
+    else if (rawType.includes('district') || rawType.includes('suburb') || rawType.includes('neighbourhood')) type = 'neighbourhood';
+
+    // Photon extents are [west, south, east, north]; convert to Nominatim's
+    // [south, north, west, east] convention used by the discovery queries.
+    const extent = Array.isArray(feature.properties?.extent) ? feature.properties.extent.map(Number) : null;
+    const bbox = extent?.length === 4 && extent.every(Number.isFinite)
+      ? [extent[1], extent[3], extent[0], extent[2]]
+      : [lat - 0.08, lat + 0.08, lng - 0.08, lng + 0.08];
+
+    return {
+      name,
+      type,
+      country: props.country || '',
+      country_code: String(props.countrycode || '').toLowerCase(),
+      region: props.state || props.county || '',
+      lat,
+      lng,
+      bbox,
+      place_id: props.osm_id ? `photon_${props.osm_id}` : `photon_${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      display_name: [name, props.state, props.country].filter(Boolean).join(', '),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Accepts the geo object the client echoes back for the second discovery phase,
 // so the same destination is not geocoded twice.
 function pickClientGeo(raw: any) {
@@ -96,11 +156,23 @@ export default async function(req: Request): Promise<Response> {
     let geo = pickClientGeo(body.geo);
     let geocodeFailed = false;
     if (!geo) {
+      let nominatimFailed = false;
       try {
         geo = await geocodeDestination(destination.trim());
       } catch {
-        geocodeFailed = true;
+        nominatimFailed = true;
       }
+
+      // Try a genuinely independent provider before returning a service error.
+      // Also use Photon when Nominatim responds successfully but has no match.
+      if (!geo) {
+        try {
+          geo = await geocodePhoton(destination.trim());
+        } catch {
+          geocodeFailed = true;
+        }
+      }
+      if (!geo && nominatimFailed) geocodeFailed = true;
     }
 
     if (geocodeFailed) {
