@@ -77,11 +77,8 @@ export default function Home() {
   ];
   const savedPlaces = items.slice(0, 8);
   const recentlyViewed = getRecentlyViewed().filter((v) => !items.some((i) => i.place_id === v.id)).slice(0, 6);
-  const completedScheduledCount = orderedActiveActivities.filter((a) => {
-    if (!a.start_time || activeDay?.date !== localToday) return false;
-    const [hour, minute] = a.start_time.split(":").map(Number);
-    return hour * 60 + minute < nowMinutes;
-  }).length;
+  const completedActivityIds = (() => { try { const saved = JSON.parse(localStorage.getItem(`elsewhere_trip_completed_${currentTrip?.id}`) || "[]"); return Array.isArray(saved) ? saved : []; } catch { return []; } })();
+  const completedScheduledCount = orderedActiveActivities.filter((activity) => completedActivityIds.includes(activity.id)).length;
   const scheduleProgress = orderedActiveActivities.length ? Math.min(100, Math.round(completedScheduledCount / orderedActiveActivities.length * 100)) : 0;
 
   // Personalized: match places to user interests
