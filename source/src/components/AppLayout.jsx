@@ -84,7 +84,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background/90"><Link to="/home" className="font-display text-xl font-medium">Elsewhere</Link><Link to="/profile" aria-label="Perfil" className="w-10 h-10 rounded-full border border-border flex items-center justify-center text-primary"><UserRound className="w-5 h-5" /></Link></div>
+      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background/90"><Link to="/home" className="font-display text-xl font-medium">Elsewhere</Link><Link to="/profile" aria-label="Perfil" title="Perfil" className="w-10 h-10 rounded-full border border-border overflow-hidden flex items-center justify-center text-primary bg-card shrink-0">{(pref?.photo || pref?.avatar_url || pref?.avatar || pref?.profile_image || pref?.image) ? <img src={pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image} alt="" className="w-full h-full object-cover" /> : <span className="text-sm font-medium">{(pref?.name || user?.email || "?").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}</Link></div>
       <main className="max-w-6xl w-full mx-auto px-4 md:px-8 pt-4 pb-28 md:pb-12">
         <Outlet context={{ preference: pref, refreshPref: () => qc.invalidateQueries({ queryKey: ["my-preference"] }) }} />
       </main>
