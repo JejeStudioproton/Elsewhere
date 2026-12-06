@@ -31,7 +31,7 @@ function displayActivityTitle(title, placeName, language) {
   const placeLabel = displayPlaceName(placeName, language);
   let result = title;
   if (placeName && placeLabel !== placeName) result = result.replace(placeName, placeLabel);
-  if (language === "Spanish") result = result.replace(/^(Visit|Visiting)\\s+/i, "Visitar ");
+  if (language === "Spanish") result = result.startsWith("Visit ") ? "Visitar " + result.slice(6) : result.startsWith("Visiting ") ? "Visitar " + result.slice(9) : result;
   return result;
 }
 
@@ -44,7 +44,7 @@ export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete,
       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-secondary/20">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long" }) : ""}</p>
-          <h3 className="font-display text-xl font-medium">{/^day\\s*\\d+/i.test(day.title || "") && language === "Spanish" ? (day.title || "").replace(/^day/i, "Día") : (day.title || `${t("trip.day")} ${day.day_number}`)}</h3>
+          <h3 className="font-display text-xl font-medium">{String(day.title || "").toLowerCase().startsWith("day ") && language === "Spanish" ? (day.title || "").replace(/^day/i, "Día") : (day.title || `${t("trip.day")} ${day.day_number}`)}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { month: "long", day: "numeric" }) : ""}</p>
           {activities.length > 0 && <div className="mt-3 max-w-xs"><div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length}/{activities.length} {t("itinerary.progress")}</span><span>{Math.round(completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100)}%</span></div><div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100}%` }} /></div></div>}
         </div>
