@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useOutletContext } from "react-router-dom";
-import { Plus, Compass, Bookmark, ArrowRight, Luggage, MapPin, Sparkles, TrendingUp, Clock, Heart, History } from "lucide-react";
+import { Plus, Compass, Bookmark, ArrowRight, Luggage, MapPin, Sparkles, TrendingUp, Clock, Heart, History, Activity } from "lucide-react";
 import { img } from "@/lib/constants";
 import { HOME_HERO, DESTINATION_IMAGES, DESTINATION_TAGLINES, placeImage } from "@/lib/travelImages";
 import { getRecentlyViewed } from "@/lib/recentlyViewed";
@@ -44,6 +44,36 @@ export default function Home() {
     return s === "upcoming" || s === "ongoing";
   });
   const planningTrips = sorted.filter((t) => { const s = tripStatus(t); return s === "planning" || s === "upcoming"; }).slice(0, 6);
+
+  const { data: activityDays = [] } = useQuery({
+    queryKey: ["home-trip-days", upcomingTrip?.id],
+    queryFn: () => base44.entities.TripDay.filter({ trip_id: upcomingTrip.id }, "day_number", 100),
+    enabled: !!upcomingTrip?.id,
+  });
+  const todayDate = new Date();
+  const tripStartDate = upcomingTrip?.start_date ? new Date(`${upcomingTrip.start_date}T00:00:00`) : null;
+  const todayTripDayNumber = tripStartDate && !Number.isNaN(tripStartDate.getTime())
+    ? Math.floor((new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()) - new Date(tripStartDate.getFullYear(), tripStartDate.getMonth(), tripStartDate.getDate())) / 86400000) + 1
+    : null;
+  const todayTripDay = activityDays.find((day) => Number(day.day_number) === todayTripDayNumber);
+  const { data: todayActivities = [] } = useQuery({
+    queryKey: ["home-trip-activities", upcomingTrip?.id, todayTripDay?.id],
+    queryFn: () => base44.entities.Activity.filter({ trip_id: upcomingTrip.id, trip_day_id: todayTripDay.id }, "order", 200),
+    enabled: !!upcomingTrip?.id && !!todayTripDay?.id,
+  });
+  const currentMinute = todayDate.getHours() * 60 + todayDate.getMinutes();
+  const parseClock = (value) => {
+    if (!value || !/^\d{1,2}:\d{2}$/.test(value)) return null;
+    const [hours, minutes] = value.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  const orderedTodayActivities = [...todayActivities]
+    .map((activity) => ({ ...activity, startMinute: parseClock(activity.start_time), endMinute: parseClock(activity.end_time) }))
+    .filter((activity) => activity.startMinute !== null)
+    .sort((a, b) => a.startMinute - b.startMinute);
+  const currentItineraryActivity = orderedTodayActivities.find((activity) => activity.startMinute <= currentMinute && (activity.endMinute === null || activity.endMinute >= currentMinute));
+  const nextItineraryActivity = orderedTodayActivities.find((activity) => activity.startMinute > currentMinute);
+  const homeNextActivity = currentItineraryActivity || nextItineraryActivity;
   const recentTrips = trips.filter((t) => tripStatus(t) === "completed").slice(0, 4);
   const destinations = [...new Set(places.map((p) => p.destination))].slice(0, 6);
   const trending = places.slice(0, 10);
@@ -88,6 +118,19 @@ export default function Home() {
           </Link>
         </div>
       </div>
+
+      {homeNextActivity && (
+        <Link to={`/trip/${upcomingTrip.id}`} className="group flex w-full items-center gap-4 rounded-3xl border border-border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm sm:p-5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Activity className="h-5 w-5" strokeWidth={1.7} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{currentItineraryActivity ? "Tu actividad ahora" : "Lo siguiente en tu itinerario"}</span>
+            <span className="mt-1 block truncate font-display text-xl font-medium">{homeNextActivity.title || "Actividad programada"}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{currentItineraryActivity ? `En curso${homeNextActivity.end_time ? ` · termina a las ${homeNextActivity.end_time}` : ""}` : `Empieza a las ${homeNextActivity.start_time}`}{homeNextActivity.place_name ? ` · ${homeNextActivity.place_name}` : ""}</span>
+            <span className="mt-2 block text-xs text-muted-foreground">{upcomingTrip.destination} · {upcomingTrip.name}</span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition group-hover:translate-x-1" />
+        </Link>
+      )}
 
       {/* Quick actions — restored directly beneath the main hero */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
