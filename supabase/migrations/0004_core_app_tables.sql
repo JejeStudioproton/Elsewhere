@@ -2,6 +2,16 @@
 -- Safe to apply when preferences already exists: all tables and policies are idempotent.
 create extension if not exists pgcrypto;
 
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  full_name text,
+  avatar_url text,
+  role text not null default 'user' check (role in ('admin','user')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.places (
   id text primary key default gen_random_uuid()::text,
   name text not null,
