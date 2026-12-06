@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -55,7 +56,7 @@ export default function Home() {
     if (!a.start_time || activeDay?.date !== localToday) return false;
     const [sh, sm] = a.start_time.split(":").map(Number);
     const [eh, em] = (a.end_time || a.start_time).split(":").map(Number);
-    return nowMinutes >= sh * 60 + sm && nowMinutes < eh * 60 + em;
+    return nowMinutes >= sh * 60 + sm && nowMinutes < (a.end_time ? eh * 60 + em : 24 * 60);
   });
   const activeNext = orderedActiveActivities.find((a) => {
     if (!a.start_time) return false;
