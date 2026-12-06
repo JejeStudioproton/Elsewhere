@@ -347,7 +347,7 @@ Deno.serve(async (req: Request) => {
         .replace(/[^a-zA-Z0-9 ]/g, " ")
         .trim()
         .toLowerCase()
-        .replace(/\\s+/g, " ");
+        .replace(/\s+/g, " ");
       const curatedPlaces: Record<string, any[]> = {
         paris: [
           { name: "Eiffel Tower", category: "Landmark", lat: 48.8584, lng: 2.2945 },
