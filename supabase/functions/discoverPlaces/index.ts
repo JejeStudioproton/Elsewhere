@@ -15,7 +15,7 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 //   serviceError     → a provider call failed (results may be partial)
 //   degraded         → results are real but limited (fallback catalogue or no bbox)
 
-const GEO_TYPES = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'place'];
+const GEO_TYPES = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'island', 'archipelago', 'place'];
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 
@@ -64,6 +64,7 @@ async function geocodePhoton(query: string) {
     let type = 'place';
     if (rawType.includes('country') || (!props.city && !props.town && !props.village && props.country === name)) type = 'country';
     else if (rawType.includes('state') || rawType.includes('county') || rawType.includes('region')) type = 'region';
+    else if (rawType.includes('island') || rawType.includes('archipelago') || rawType.includes('islet')) type = rawType.includes('archipelago') ? 'archipelago' : 'island';
     else if (props.city || rawType === 'city') type = 'city';
     else if (props.town || rawType === 'town') type = 'town';
     else if (props.village || rawType === 'village') type = 'village';
@@ -244,7 +245,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // 2. Type-aware discovery: countries/regions get sub-destinations (cities,
     //    towns) + notable attractions; cities/towns get POIs.
     const scope = geo.type;
-    const isBroadArea = scope === 'country' || scope === 'region';
+    const isBroadArea = scope === 'country' || scope === 'region' || scope === 'island' || scope === 'archipelago';
     let osmPlaces: any[] = [];
     let subDestinations: any[] = [];
     let serviceError = geocodeFallbackUsed;
