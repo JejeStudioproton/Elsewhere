@@ -148,7 +148,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
               <ul className="space-y-0.5">
                 {results.map((r, i) => (
                   <SearchResultOption key={r.id || `${r.name}-${i}`} place={r} highlighted={highlight === i} onSelect={() => selectResult(r)} onHover={() => setHighlight(i)} t={t} />
-                ))}}
+                ))}
               </ul>
             )}
           </div>
