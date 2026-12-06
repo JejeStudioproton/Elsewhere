@@ -109,6 +109,28 @@ function entityClient(entityName) {
       return fromDatabaseRecord(data);
     },
 
+    async bulkCreate(records = []) {
+      requireSupabase();
+      if (!Array.isArray(records) || records.length === 0) return [];
+      const { data, error } = await supabase.from(table).insert(records.map(toDatabaseRecord)).select("*");
+      throwIfError(error);
+      return (data || []).map(fromDatabaseRecord);
+    },
+
+    async bulkUpdate(records = []) {
+      requireSupabase();
+      if (!Array.isArray(records) || records.length === 0) return [];
+      const updated = [];
+      for (const record of records) {
+        if (!record?.id) throw new Error(`Cada actualización de ${entityName} debe incluir id.`);
+        const { id, ...changes } = record;
+        const { data, error } = await supabase.from(table).update(toDatabaseRecord(changes)).eq("id", id).select("*").maybeSingle();
+        throwIfError(error);
+        if (data) updated.push(fromDatabaseRecord(data));
+      }
+      return updated;
+    },
+
     async update(id, changes) {
       requireSupabase();
       const { data, error } = await supabase.from(table).update(toDatabaseRecord(changes)).eq("id", id).select("*").single();
