@@ -251,8 +251,8 @@ export default function Home() {
             { name: "Cape Town", title: "home.capeTownTitle", label: "home.nature" },
             { name: "Iceland", title: "home.icelandTitle", label: "home.nature" },
             { name: "Swiss Alps", title: "home.swissAlpsTitle", label: "home.nature" },
-          ].map((destination) => (
-            <Link key={destination.name} to={`/explore?destination=${encodeURIComponent(destination.name)}`} className="group relative block rounded-3xl overflow-hidden h-56 md:h-64 cover-img" style={{ backgroundImage: `url(${DESTINATION_IMAGES[destination.name] || HOME_HERO})` }}>
+          ].map((destination, destinationIndex) => (
+            <Link key={destination.name} to={`/explore?destination=${encodeURIComponent(destination.name)}`} className="group relative block rounded-3xl overflow-hidden h-56 md:h-64 cover-img" style={{ backgroundImage: DESTINATION_IMAGES[destination.name] ? `url(${DESTINATION_IMAGES[destination.name]})` : `linear-gradient(135deg, ${["#183B35", "#315A50", "#7B5B46", "#536C78", "#6B7550", "#8A695C"][destinationIndex % 6]} 0%, #D8C7A6 100%)` }}>
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 text-white">
                 <p className="text-xs uppercase tracking-[0.2em] opacity-80">{t(destination.label)}</p>
