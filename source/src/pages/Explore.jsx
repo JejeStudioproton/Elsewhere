@@ -363,15 +363,25 @@ export default function Explore() {
               <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
             </div>
           </section>
+        ) : fatalError && dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).length > 0 ? (
+          <section>
+            <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {destination}.</p></div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).map((p) => (
+                <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+              ))}
+            </div>
+          </section>
         ) : fatalError ? (
-          <div className="rounded-3xl border border-border bg-card p-8 text-center">
-            <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
-            <p className="font-medium">{t("explore.fatalError")}</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.fatalErrorDesc")}</p>
-            <button onClick={() => refetchLandmarks()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
-              {t("explore.retry")}
-            </button>
-          </div>
+          <section className="rounded-3xl border border-border bg-card p-8 text-center">
+            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.noPlaces")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">Ahora mismo no hay lugares disponibles para este destino. Puedes volver a explorar o intentarlo de nuevo.</p>
+            <div className="flex items-center justify-center gap-3 mt-5">
+              <button onClick={clearDestination} className="px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">{t("explore.backToExplore")}</button>
+              <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
+            </div>
+          </section>
         ) : tab === "cities" && subDestinations.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {subDestinations.map((d) => (
