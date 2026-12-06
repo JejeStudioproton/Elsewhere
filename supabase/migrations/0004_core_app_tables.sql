@@ -283,3 +283,29 @@ grant select, insert, update, delete on public.trips, public.trip_days, public.a
   public.accommodations, public.flights, public.reservations, public.expenses,
   public.collections, public.collection_items, public.saved_places, public.preferences
   to authenticated;
+
+-- Public object URLs are used for profile photos; only signed-in users may upload
+-- and each user is restricted to their own folder.
+insert into storage.buckets (id, name, public)
+values ('uploads', 'uploads', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Users upload own Elsewhere files" on storage.objects;
+create policy "Users upload own Elsewhere files"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'uploads'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Users update own Elsewhere files" on storage.objects;
+create policy "Users update own Elsewhere files"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'uploads'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+  with check (
+    bucket_id = 'uploads'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
