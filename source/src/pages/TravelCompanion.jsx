@@ -3,12 +3,11 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft, CloudRain, Compass, Languages, MapPin, Plane, Search,
-  Share2, ShieldAlert, Wallet, LoaderCircle, ExternalLink, Copy, Check,
+  Share2, ShieldAlert, Wallet, LoaderCircle, ExternalLink, Copy,
   Navigation, MessageCircle, Hotel, Ticket, AlertTriangle,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import WeatherCard from "@/components/trip/WeatherCard";
-import { useI18n } from "@/lib/I18nContext";
 
 const LANGUAGES = [
   ["es", "Español"], ["en", "English"], ["fr", "Français"], ["de", "Deutsch"],
@@ -31,7 +30,6 @@ function ToolCard({ icon: Icon, title, description, children }) {
 
 export default function TravelCompanion() {
   const { id } = useParams();
-  const { t } = useI18n();
   const [amount, setAmount] = useState("100");
   const [fromCurrency, setFromCurrency] = useState("EUR");
   const [toCurrency, setToCurrency] = useState("JPY");
