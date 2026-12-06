@@ -354,14 +354,15 @@ export default function Explore() {
             </div>
           </section>
         ) : providerDown ? (
-          <div className="rounded-3xl border border-border bg-card p-8 text-center">
-            <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
-            <p className="font-medium">{t("explore.fatalError")}</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.fatalErrorDesc")}</p>
-            <button onClick={() => refetchLandmarks()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
-              {t("explore.retry")}
-            </button>
-          </div>
+          <section className="rounded-3xl border border-border bg-card p-8 text-center">
+            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.noPlaces")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">Ahora mismo no hay lugares disponibles para este destino. Puedes volver a explorar o intentarlo de nuevo.</p>
+            <div className="flex items-center justify-center gap-3 mt-5">
+              <button onClick={clearDestination} className="px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">{t("explore.backToExplore")}</button>
+              <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
+            </div>
+          </section>
         ) : fatalError ? (
           <div className="rounded-3xl border border-border bg-card p-8 text-center">
             <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
