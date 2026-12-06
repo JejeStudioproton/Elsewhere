@@ -63,7 +63,7 @@ export default function Home() {
   });
   const currentMinute = todayDate.getHours() * 60 + todayDate.getMinutes();
   const parseClock = (value) => {
-    if (!value || !/^\\d{1,2}:\\d{2}$/.test(value)) return null;
+    if (!value || !/^\d{1,2}:\d{2}$/.test(value)) return null;
     const [hours, minutes] = value.split(":").map(Number);
     return hours * 60 + minutes;
   };
