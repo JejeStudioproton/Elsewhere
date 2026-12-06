@@ -144,7 +144,7 @@ create policy "Admins can manage places" on public.places for all to authenticat
 using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
 with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
 
-do $
+do $$
 declare t text; op text;
 begin
   foreach t in array array['trips','trip_days','activities','accommodations','flights','reservations','expenses','collections','collection_items','saved_places','preferences']
