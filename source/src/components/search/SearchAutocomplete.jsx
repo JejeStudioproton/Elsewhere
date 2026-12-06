@@ -50,7 +50,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
       } catch (error) {
         if (requestId !== requestRef.current) return;
         setResults([]);
-        setSearchError(error?.message || "No se pudo buscar el lugar. Inténtalo de nuevo.");
+        setSearchError(error?.message || t("search.error"));
       } finally {
         if (requestId === requestRef.current) {
           setLoading(false);
