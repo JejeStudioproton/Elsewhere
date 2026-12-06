@@ -85,3 +85,12 @@ as $$
 $$;
 grant execute on function public.elsewhere_friend_statuses() to authenticated;
 notify pgrst, 'reload schema';
+
+-- Enable realtime delivery for chat messages when the standard Supabase publication exists.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'friend_chat_messages') then
+    alter publication supabase_realtime add table public.friend_chat_messages;
+  end if;
+end $$;
