@@ -14,7 +14,7 @@ function weatherStyle(code) {
   if ([95, 96, 99].includes(n)) return { Icon: CloudLightning, icon: "text-violet-600", glow: "from-violet-100/90 via-indigo-50/60 to-transparent dark:from-violet-950/50 dark:via-indigo-950/20", tile: "bg-violet-50 dark:bg-violet-950/30", symbol: "text-violet-600" };
   return { Icon: Cloud, icon: "text-slate-500", glow: "from-slate-100/80 to-transparent dark:from-slate-800/50", tile: "bg-slate-100 dark:bg-slate-800/60", symbol: "text-slate-500" };
 }
-export default function WeatherCard({ place, compact = false, editable = false, onPlaceChange }) {
+export default function WeatherCard({ place, compact = false, editable = false, onPlaceChange, widget = false }) {
   const { t, language } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +32,41 @@ export default function WeatherCard({ place, compact = false, editable = false, 
   const currentStyle = weatherStyle(code);
   const WeatherIcon = currentStyle.Icon || ICONS[weatherCodeIcon(code)] || Cloud;
   const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
+  if (widget) {
+    return (
+      <div className={`relative isolate overflow-hidden rounded-[1.6rem] border border-border/70 bg-card p-4 shadow-sm transition hover:shadow-md sm:p-5`}>
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${currentStyle.glow}`} />
+        <div className="relative flex min-h-[132px] items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{data?.location ? [data.location.name, data.location.country].filter(Boolean).join(", ") : place}</p>
+            {loading ? <p className="mt-2 text-sm text-muted-foreground">{t("weather.loading")}</p> : error ? <p className="mt-2 text-sm text-muted-foreground">{t("weather.unavailable")}</p> : current && daily ? <>
+              <div className="mt-1 flex items-start gap-2">
+                <span className="text-5xl font-light leading-none tracking-tight tabular-nums">{Math.round(current.temperature_2m)}°</span>
+                <WeatherIcon className={`mt-1 h-8 w-8 ${currentStyle.icon}`} strokeWidth={1.8} aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-sm">{weatherCodeLabel(code, t)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">H: {Math.round(daily.temperature_2m_max[0])}° · L: {Math.round(daily.temperature_2m_min[0])}°</p>
+            </> : null}
+          </div>
+          {current && daily && !loading && !error && <div className="hidden shrink-0 flex-col items-end gap-3 sm:flex">
+            {(daily.time || []).slice(1, 4).map((day, i) => {
+              const style = weatherStyle(daily.weather_code[i + 1]);
+              const DayIcon = style.Icon || Cloud;
+              return <div key={day} className="flex items-center gap-2 text-xs">
+                <span className="w-8 text-right text-muted-foreground">{new Date(day + "T12:00:00").toLocaleDateString(locale, { weekday: "short" })}</span>
+                <DayIcon className={`h-4 w-4 ${style.symbol}`} aria-hidden="true" />
+                <span className="w-7 text-right font-medium tabular-nums">{Math.round(daily.temperature_2m_max[i + 1])}°</span>
+              </div>;
+            })}
+          </div>}
+        </div>
+        <div className="relative mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+          <span>{daily?.precipitation_probability_max?.[0] != null ? `${t("weather.rainChance")}: ${daily.precipitation_probability_max[0]}%` : "Open-Meteo"}</span>
+          <span className="font-medium text-foreground">Ver previsión <span aria-hidden="true">→</span></span>
+        </div>
+      </div>
+    );
+  }
   return (
     <section className={`relative isolate overflow-hidden rounded-3xl border border-border bg-card ${compact ? "p-4" : "p-5 md:p-6"}`} aria-label={t("weather.title")}>
       <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-br ${currentStyle.glow}`} />
