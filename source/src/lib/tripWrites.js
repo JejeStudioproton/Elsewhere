@@ -1,45 +1,29 @@
-// Client-side wrappers for server-side validated Activity and TripDay writes.
-//
-// All Activity and TripDay creates and updates are routed through these
-// backend functions, which validate trip (and trip-day) ownership before
-// writing. Deletes remain on the client — RLS delete rules already enforce
-// ownership for those operations.
-
+// Trip and itinerary writes now use Supabase tables directly.
+// Supabase Row Level Security enforces ownership on every row; no Base44
+// backend function is required for these CRUD operations.
 import { base44 } from "@/api/base44Client";
 
-// Create or update a single activity.
-// Pass { id, ... } for update, or { trip_id, trip_day_id, title, ... } for create.
-// Returns the activity record.
 export async function saveActivityItem(data) {
-  const res = await base44.functions.invoke("saveActivity", data);
-  return res.data.activity;
+  const { id, ...changes } = data || {};
+  if (id) return base44.entities.Activity.update(id, changes);
+  return base44.entities.Activity.create(changes);
 }
 
-// Bulk create activities. Pass an array of activity objects.
-// Returns the created activity records.
 export async function bulkCreateActivities(activities) {
-  const res = await base44.functions.invoke("saveActivity", { activities });
-  return res.data.activities;
+  return base44.entities.Activity.bulkCreate(activities);
 }
 
-// Reorder activities. Pass an array of { id, order } objects.
-// Only order changes are allowed; trip_id and trip_day_id cannot be changed.
 export async function reorderActivities(updates) {
-  const res = await base44.functions.invoke("saveActivity", { updates });
-  return res.data.result;
+  const safeUpdates = (updates || []).map(({ id, order }) => ({ id, order }));
+  return base44.entities.Activity.bulkUpdate(safeUpdates);
 }
 
-// Create or update a single trip day.
-// Pass { id, ... } for update, or { trip_id, date, day_number, title } for create.
-// Returns the trip day record.
 export async function saveTripDayItem(data) {
-  const res = await base44.functions.invoke("saveTripDay", data);
-  return res.data.tripDay;
+  const { id, ...changes } = data || {};
+  if (id) return base44.entities.TripDay.update(id, changes);
+  return base44.entities.TripDay.create(changes);
 }
 
-// Bulk create trip days. Pass an array of trip day objects.
-// Returns the created trip day records.
 export async function bulkCreateTripDays(days) {
-  const res = await base44.functions.invoke("saveTripDay", { days });
-  return res.data.tripDays;
+  return base44.entities.TripDay.bulkCreate(days);
 }
