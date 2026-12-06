@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { Cloud, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, Thermometer, RefreshCw } from "lucide-react";
+import { Cloud, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, Thermometer, RefreshCw, Check } from "lucide-react";
 import { getWeatherForPlace, weatherCodeLabel, weatherCodeIcon } from "@/lib/weather";
 import { useI18n } from "@/lib/I18nContext";
 
 const ICONS = { sun: Sun, cloud: Cloud, "cloud-rain": CloudRain, "cloud-snow": CloudSnow, "cloud-lightning": CloudLightning };
 
-export default function WeatherCard({ place, compact = false }) {
+export default function WeatherCard({ place, compact = false, editable = false, onPlaceChange }) {
   const { t, language } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [draftPlace, setDraftPlace] = useState(place || "");
 
   useEffect(() => {
     let active = true;
@@ -34,12 +35,19 @@ export default function WeatherCard({ place, compact = false }) {
   return (
     <section className={`rounded-3xl border border-border bg-card ${compact ? "p-4" : "p-5 md:p-6"}`} aria-label={t("weather.title")}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("weather.title")}</p>
           <h3 className="font-display text-xl font-medium mt-1 truncate">{data?.location ? [data.location.name, data.location.country].filter(Boolean).join(", ") : place}</h3>
         </div>
         <WeatherIcon className="w-8 h-8 text-primary shrink-0" strokeWidth={1.5} aria-hidden="true" />
       </div>
+      {editable && (
+        <form onSubmit={(e) => { e.preventDefault(); if (draftPlace.trim()) onPlaceChange?.(draftPlace.trim()); }} className="flex gap-2 mt-4">
+          <label className="sr-only" htmlFor="weather-place-input">Cambiar lugar del tiempo</label>
+          <input id="weather-place-input" value={draftPlace} onChange={(e) => setDraftPlace(e.target.value)} placeholder="Ciudad o destino" className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm" />
+          <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"><Check className="w-4 h-4" />Cambiar</button>
+        </form>
+      )}
       {loading ? <p className="text-sm text-muted-foreground mt-4">{t("weather.loading")}</p> : error ? (
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">{t("weather.unavailable")}</p>

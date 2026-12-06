@@ -102,7 +102,8 @@ async function resolveWikipediaPhoto(name, destination = "") {
       const description = normalize(page.description);
       return title.length >= 3 && title.includes(normalized) && destinationKey && (title.includes(destinationKey) || description.includes(destinationKey));
     });
-    const match = exact || contextual;
+    const loose = pages.find((page) => page.thumbnail?.source && (normalize(page.title).includes(normalized) || normalized.includes(normalize(page.title))));
+    const match = exact || contextual || loose || pages.find((page) => page.thumbnail?.source);
     if (!match?.thumbnail?.source || !match?.fullurl) return null;
     return {
       image: match.thumbnail.source,

@@ -39,10 +39,9 @@ export default function Explore() {
   // Fetch curated database places for the landing view (featured destinations)
   const { data: dbPlaces = [] } = useQuery({
     queryKey: ["places", "all"],
-    queryFn: () => base44.entities.Place.list("-created_date", 200),
-    // Only the landing view needs the curated catalogue; a destination view
-    // already gets it merged into the discovery response.
-    enabled: !destination,
+    queryFn: () => base44.entities.Place.list("-created_date", 500),
+    // Keep the curated catalogue available as a fallback if live map discovery fails.
+    enabled: true,
   });
   const destinations = useMemo(() => [...new Set(dbPlaces.map((p) => p.destination))], [dbPlaces]);
 
@@ -211,6 +210,18 @@ export default function Explore() {
               </div>
       )}
 
+      {/* Featured places — all catalogue entries, immediately below search */}
+      {!destination && dbPlaces.length > 0 && (
+        <section>
+          <h2 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            {dbPlaces.map((place) => (
+              <PlaceCard key={place.id} place={place} saved={savedPlaceIds.has(place.id)} onSave={setSavePlace} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Featured destinations (landing view only) */}
       {!destination && destinations.length > 0 && (
         <section>
@@ -330,24 +341,47 @@ export default function Explore() {
               {t("explore.backToExplore")}
             </button>
           </div>
+        ) : providerDown && dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).length > 0 ? (
+          <section>
+            <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4">
+              <p className="text-sm">{t("explore.degradedNotice")}</p>
+              <p className="text-xs text-muted-foreground mt-1">Mostrando lugares del catálogo mientras el servicio de mapas no responde.</p>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).map((p) => (
+                <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+              ))}
+            </div>
+          </section>
         ) : providerDown ? (
-          <div className="rounded-3xl border border-border bg-card p-8 text-center">
-            <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
-            <p className="font-medium">{t("explore.fatalError")}</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.fatalErrorDesc")}</p>
-            <button onClick={() => refetchLandmarks()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
-              {t("explore.retry")}
-            </button>
-          </div>
+          <section className="rounded-3xl border border-border bg-card p-8 text-center">
+            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.noPlaces")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">Ahora mismo no hay lugares disponibles para este destino. Puedes volver a explorar o intentarlo de nuevo.</p>
+            <div className="flex items-center justify-center gap-3 mt-5">
+              <button onClick={clearDestination} className="px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">{t("explore.backToExplore")}</button>
+              <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
+            </div>
+          </section>
+        ) : fatalError && dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).length > 0 ? (
+          <section>
+            <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {destination}.</p></div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).map((p) => (
+                <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+              ))}
+            </div>
+          </section>
         ) : fatalError ? (
-          <div className="rounded-3xl border border-border bg-card p-8 text-center">
-            <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
-            <p className="font-medium">{t("explore.fatalError")}</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">{t("explore.fatalErrorDesc")}</p>
-            <button onClick={() => refetchLandmarks()} className="mt-5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
-              {t("explore.retry")}
-            </button>
-          </div>
+          <section className="rounded-3xl border border-border bg-card p-8 text-center">
+            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
+            <p className="font-medium">{t("explore.noPlaces")}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">Ahora mismo no hay lugares disponibles para este destino. Puedes volver a explorar o intentarlo de nuevo.</p>
+            <div className="flex items-center justify-center gap-3 mt-5">
+              <button onClick={clearDestination} className="px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">{t("explore.backToExplore")}</button>
+              <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
+            </div>
+          </section>
         ) : tab === "cities" && subDestinations.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {subDestinations.map((d) => (
