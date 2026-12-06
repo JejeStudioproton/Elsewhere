@@ -626,7 +626,7 @@ export async function searchNominatim(query: string, limit = 8) {
     const destCity = addr.city || addr.town || addr.village || addr.municipality;
     const country = addr.country || '';
     const type = mapNominatimType(item.type, item.class, item.addresstype, addr);
-    const isGeographic = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood'].includes(type);
+    const isGeographic = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'island', 'archipelago'].includes(type);
 
     // For geographic entities, destination is the full name for context.
     // For POIs, destination is the city they're in (for PlaceDetail linking).
