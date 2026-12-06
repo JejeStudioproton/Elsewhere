@@ -73,7 +73,7 @@ export default function TravelNowDashboard({ trip, tripId, position, onLocate, l
     const dayNumber = startDay ? Math.floor((today - startDay) / 86400000) + 1 : null;
     const days = [...(daysQuery.data || [])].sort((a, b) => (a.day_number || 0) - (b.day_number || 0));
     const day = days.find((d) => Number(d.day_number) === dayNumber);
-    const activities = (activitiesQuery.data || []).filter((a) => !day || a.trip_day_id === day.id)
+    const activities = (activitiesQuery.data || []).filter((a) => day && a.trip_day_id === day.id)
       .map((a) => ({ ...a, startMinutes: clockMinutes(a.start_time), endMinutes: clockMinutes(a.end_time) }))
       .sort((a, b) => (a.startMinutes ?? 9999) - (b.startMinutes ?? 9999));
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
@@ -87,7 +87,7 @@ export default function TravelNowDashboard({ trip, tripId, position, onLocate, l
     const nextStay = (staysQuery.data || []).map((a) => ({ ...a, when: validDate(a.check_in) }))
       .filter((a) => a.when && a.when >= now).sort((a, b) => a.when - b.when)[0];
     const inTripDates = (!start || today >= startDay) && (!end || today <= new Date(end.getFullYear(), end.getMonth(), end.getDate()));
-    const near = position ? activities.filter((a) => Number.isFinite(Number(a.place_lat)) && Number.isFinite(Number(a.place_lng)))
+    const near = position ? activities.filter((a) => a.place_lat != null && a.place_lng != null && Number.isFinite(Number(a.place_lat)) && Number.isFinite(Number(a.place_lng)))
       .map((a) => ({ ...a, km: distanceKm(position, { lat: Number(a.place_lat), lng: Number(a.place_lng) }) }))
       .sort((a, b) => a.km - b.km)[0] : null;
     return { start, end, dayNumber, day, activities, currentActivity, nextActivity, upcomingReservations, nextFlight, nextStay, inTripDates, near };
