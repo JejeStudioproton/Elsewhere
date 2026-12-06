@@ -6,6 +6,7 @@ import ChipSelect from "@/components/ui/ChipSelect";
 import Segmented from "@/components/ui/Segmented";
 import { INTERESTS, PACES, BUDGETS, TRANSPORT, WALKING, CURRENCIES, LANGUAGES } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
+import { languageLabel } from "@/lib/translations";
 
 const empty = {
   name: "",
@@ -21,7 +22,7 @@ const empty = {
 };
 
 export default function PreferenceForm({ initial, onSubmit, submitLabel, includeAccount = false }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [form, setForm] = useState({ ...empty, ...(initial || {}) });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -95,7 +96,7 @@ export default function PreferenceForm({ initial, onSubmit, submitLabel, include
           <div className={field}>
             <Label className={label}>{t("settings.language")}</Label>
             <select value={form.language} onChange={(e) => set("language", e.target.value)} className="h-12 w-full rounded-xl border border-input bg-card px-3 text-sm">
-              {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+              {LANGUAGES.map((l) => <option key={l} value={l}>{languageLabel(l, language)}</option>)}
             </select>
           </div>
           <div className={field}>
