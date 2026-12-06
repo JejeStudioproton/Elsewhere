@@ -93,7 +93,7 @@ async function resolveWikipediaPhoto(name, destination = "") {
     if (!response.ok) return null;
     const data = await response.json();
     const pages = Object.values(data?.query?.pages || {});
-    const normalize = (value) => String(value || "").normalize("NFD").replace(/\u0300-\u036f/g, "").toLocaleLowerCase().trim();
+    const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
     const normalized = normalize(cleanName);
     const destinationKey = normalize(destination);
     const exact = pages.find((page) => normalize(page.title) === normalized);
