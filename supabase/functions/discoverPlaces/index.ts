@@ -345,6 +345,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
         if (osmPlaces.length > 0) { serviceError = false; degraded = false; }
       }
+
+      // Last-resort live fallback for broad destinations: if attraction sources
+      // return nothing but we did resolve real cities/towns, show those verified
+      // geographic entities rather than an empty destination page. This is
+      // especially important for countries such as Iceland, where Wikidata
+      // can resolve populated places even when POI providers fail.
+      if (isBroadArea && osmPlaces.length === 0 && (phase || 'landmarks') !== 'amenities' && subDestinations.length > 0) {
+        osmPlaces = subDestinations
+          .filter((place: any) => place.name && Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng)))
+          .map((place: any) => ({
+            id: place.place_id || `destination_${String(place.name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+            name: place.name,
+            category: 'Destination',
+            lat: Number(place.lat),
+            lng: Number(place.lng),
+            address: [place.region, place.country].filter(Boolean).join(', '),
+            image: null,
+            source: place.source || 'wikidata',
+            destination: destName,
+          }));
+        if (osmPlaces.length > 0) { serviceError = false; degraded = false; }
+      }
     } else {
       // Geocoded but without a bounding box: we cannot search the area. Say so
       // instead of returning an empty result as if the place had nothing.
