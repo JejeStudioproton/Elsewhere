@@ -93,11 +93,16 @@ async function resolveWikipediaPhoto(name, destination = "") {
     if (!response.ok) return null;
     const data = await response.json();
     const pages = Object.values(data?.query?.pages || {});
-    const normalized = cleanName.toLocaleLowerCase();
-    const match = pages.find((page) => {
-      const title = String(page.title || "").toLocaleLowerCase();
-      return title === normalized || title.includes(normalized) || normalized.includes(title);
-    }) || pages.find((page) => String(page.title || "").toLocaleLowerCase() === query.toLocaleLowerCase());
+    const normalize = (value) => String(value || "").normalize("NFD").replace(/\u0300-\u036f/g, "").toLocaleLowerCase().trim();
+    const normalized = normalize(cleanName);
+    const destinationKey = normalize(destination);
+    const exact = pages.find((page) => normalize(page.title) === normalized);
+    const contextual = pages.find((page) => {
+      const title = normalize(page.title);
+      const description = normalize(page.description);
+      return title.length >= 3 && title.includes(normalized) && destinationKey && (title.includes(destinationKey) || description.includes(destinationKey));
+    });
+    const match = exact || contextual;
     if (!match?.thumbnail?.source || !match?.fullurl) return null;
     return {
       image: match.thumbnail.source,
