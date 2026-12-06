@@ -53,7 +53,7 @@ export default function Explore() {
   // the background after Phase 1 is visible.
   const { data: discoveryLandmarks, isLoading: loadingLandmarks, isError: landmarksError, refetch: refetchLandmarks } = useQuery({
     queryKey: ["discover-places", destination, "landmarks"],
-    queryFn: () => discoverPlaces(destination, 60, "landmarks"),
+    queryFn: () => discoverPlaces(destination, 100, "landmarks"),
     enabled: !!destination,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
@@ -71,7 +71,7 @@ export default function Explore() {
   const { data: discoveryAmenities, isLoading: loadingAmenities, isError: amenitiesError, refetch: refetchAmenities } = useQuery({
     queryKey: ["discover-places", destination, "amenities"],
     // Reuses the geo resolved in phase 1 — no second geocoding call.
-    queryFn: () => discoverPlaces(destination, 60, "amenities", destInfo),
+    queryFn: () => discoverPlaces(destination, 100, "amenities", destInfo),
     enabled: !!destination && !!destInfo && !isBroadArea,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
