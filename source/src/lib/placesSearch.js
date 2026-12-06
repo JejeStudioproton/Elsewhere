@@ -15,14 +15,16 @@ function mapPhotonFeature(feature) {
   const rawValue = String(props.osm_value || "").toLowerCase();
   const geographicTypes = new Set([
     "country", "state", "region", "county", "city", "town", "village",
-    "municipality", "borough", "suburb", "district", "locality",
+    "municipality", "borough", "suburb", "district", "locality", "island", "archipelago", "islet",
   ]);
   const isGeographic = geographicTypes.has(rawType) || geographicTypes.has(rawValue);
+  const normalizedRawType = rawType === "islet" ? "island" : rawType;
+  const normalizedRawValue = rawValue === "islet" ? "island" : rawValue;
   const type = isGeographic
-    ? (geographicTypes.has(rawType) ? rawType : rawValue)
+    ? (geographicTypes.has(normalizedRawType) ? normalizedRawType : normalizedRawValue)
     : "place";
   const destination = isGeographic
-    ? (country && name !== country ? `${name}, ${country}` : name)
+    ? ((type === "island" || type === "archipelago") ? name : (country && name !== country ? `${name}, ${country}` : name))
     : (city && country ? `${city}, ${country}` : (country || name));
   const id = props.osm_id
     ? `osm_${props.osm_id}`
@@ -77,18 +79,19 @@ async function searchPlacesInBrowser(query) {
     const type = item.addresstype || item.type || "place";
     const geographicTypes = new Set([
       "country", "state", "region", "county", "city", "town", "village",
-      "municipality", "borough", "suburb", "neighbourhood", "district",
+      "municipality", "borough", "suburb", "neighbourhood", "district", "island", "archipelago", "islet",
     ]);
-    const isGeographic = geographicTypes.has(String(type).toLowerCase());
+    const normalizedType = String(type).toLowerCase() === "islet" ? "island" : String(type).toLowerCase();
+    const isGeographic = geographicTypes.has(normalizedType);
     const id = `osm_${item.place_id}`;
     return {
       id,
       name,
       full_name: item.display_name || name,
-      type: isGeographic ? String(type).toLowerCase() : "place",
-      category: isGeographic ? String(type).toLowerCase() : "place",
+      type: isGeographic ? normalizedType : "place",
+      category: isGeographic ? normalizedType : "place",
       destination: isGeographic
-        ? (country && name !== country ? `${name}, ${country}` : name)
+        ? ((normalizedType === "island" || normalizedType === "archipelago") ? name : (country && name !== country ? `${name}, ${country}` : name))
         : (city && country ? `${city}, ${country}` : (country || name)),
       country,
       latitude: Number(item.lat),
