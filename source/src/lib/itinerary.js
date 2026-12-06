@@ -4,6 +4,7 @@
 
 import { base44 } from "@/api/base44Client";
 import { bulkCreateActivities } from "@/lib/tripWrites";
+import { discoverPlaces } from "@/lib/discoverPlaces";
 
 // Cache place lookup so we don't refetch on every apply call.
 let _placeCache = null;
@@ -45,8 +46,54 @@ function matchOsmPlace(placeName, realPlaces) {
  * Returns { overview, days: [{ day_id, day_number, title, activities }] }
  */
 export async function generateFullItinerary(tripId) {
-  const res = await base44.functions.invoke("generateItinerary", { trip_id: tripId });
-  return { data: res.data?.data, realPlaces: res.data?.real_places || [] };
+  const trip = await base44.entities.Trip.get(tripId);
+  if (!trip) throw new Error("No se encuentra este viaje.");
+  const days = await base44.entities.TripDay.filter({ trip_id: tripId }, "day_number", 100);
+  if (!days.length) throw new Error("Este viaje todavía no tiene días. Edita las fechas y vuelve a intentarlo.");
+
+  const discovery = await discoverPlaces(trip.destination, Math.min(100, Math.max(12, days.length * 4)), "landmarks");
+  const places = discovery?.places || [];
+  if (!places.length) {
+    throw new Error("No se han encontrado lugares reales para crear el itinerario. Prueba otra vez o añade actividades manualmente.");
+  }
+
+  const sortedDays = [...days].sort((a, b) => Number(a.day_number) - Number(b.day_number));
+  const slots = [
+    { start_time: "09:30", end_time: "11:00", duration: "1 h 30 min" },
+    { start_time: "11:30", end_time: "13:00", duration: "1 h 30 min" },
+    { start_time: "15:00", end_time: "16:30", duration: "1 h 30 min" },
+    { start_time: "17:00", end_time: "18:00", duration: "1 h" },
+  ];
+  const generatedDays = sortedDays.map((day, dayIndex) => {
+    const selected = slots.map((slot, slotIndex) => {
+      const place = places[(dayIndex * slots.length + slotIndex) % places.length];
+      return {
+        title: place.category === "Restaurant" || place.category === "Café"
+          ? `Parada en ${place.name}`
+          : `Visitar ${place.name}`,
+        place_name: place.name,
+        start_time: slot.start_time,
+        end_time: slot.end_time,
+        duration: slot.duration,
+        notes: place.description || `Lugar encontrado en OpenStreetMap · ${place.category || "Punto de interés"}`,
+        order: slotIndex + 1,
+      };
+    });
+    return {
+      day_id: day.id,
+      day_number: Number(day.day_number) || dayIndex + 1,
+      title: day.title || `Día ${dayIndex + 1}`,
+      activities: selected,
+    };
+  });
+
+  return {
+    data: {
+      overview: `Propuesta inicial para ${trip.destination}, organizada en ${sortedDays.length} días a partir de puntos de interés de OpenStreetMap. Revisa horarios, distancias y apertura antes de viajar.`,
+      days: generatedDays,
+    },
+    realPlaces: places,
+  };
 }
 
 /**
@@ -54,12 +101,51 @@ export async function generateFullItinerary(tripId) {
  * Returns { day_id, summary, activities: [{ title, start_time, ... }] }
  */
 export async function generateDayPlan(tripId, dayDate, reason) {
-  const res = await base44.functions.invoke("generateItinerary", {
-    trip_id: tripId,
-    day_date: dayDate,
-    reason,
+  const trip = await base44.entities.Trip.get(tripId);
+  if (!trip) throw new Error("No se encuentra este viaje.");
+  const days = await base44.entities.TripDay.filter({ trip_id: tripId }, "day_number", 100);
+  const day = days.find((item) => item.date === dayDate) || days[0];
+  if (!day) throw new Error("Este viaje no tiene días para planificar.");
+
+  const discovery = await discoverPlaces(trip.destination, 50, "landmarks");
+  const allPlaces = discovery?.places || [];
+  if (!allPlaces.length) throw new Error("No se encontraron lugares reales para proponer cambios.");
+
+  const preferredCategories = reason === "raining"
+    ? ["Museum", "Café", "Experience"]
+    : reason === "cheaper"
+      ? ["Park", "Nature", "Landmark"]
+      : reason === "tired" || reason === "less_time"
+        ? ["Park", "Café", "Museum"]
+        : [];
+  const preferred = allPlaces.filter((place) => preferredCategories.includes(place.category));
+  const pool = preferred.length ? preferred : allPlaces;
+  const slots = [
+    { start_time: "10:00", end_time: "11:30", duration: "1 h 30 min" },
+    { start_time: "12:00", end_time: "13:00", duration: "1 h" },
+    { start_time: "15:00", end_time: "16:30", duration: "1 h 30 min" },
+  ];
+  const activities = slots.map((slot, index) => {
+    const place = pool[index % pool.length];
+    return {
+      title: `Visitar ${place.name}`,
+      place_name: place.name,
+      start_time: slot.start_time,
+      end_time: slot.end_time,
+      duration: slot.duration,
+      notes: place.description || `${place.category || "Punto de interés"} encontrado en OpenStreetMap.`,
+      order: index + 1,
+    };
   });
-  return { data: res.data?.data, realPlaces: res.data?.real_places || [] };
+
+  return {
+    data: {
+      day_id: day.id,
+      summary: "Alternativa de día basada en lugares reales. Comprueba horarios y distancias antes de aplicar los cambios.",
+      activities,
+    },
+    realPlaces: pool,
+  };
 }
 
 /**
