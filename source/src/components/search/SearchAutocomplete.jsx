@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Loader2, X } from "lucide-react";
+import {
+  Search, MapPin, Loader2, X, Globe2, Landmark, Building2, Map,
+  Compass, ArrowUpRight,
+} from "lucide-react";
 import { searchPlaces } from "@/lib/placesSearch";
-import { resolveImageForPlace } from "@/lib/placeImages";
 
 export default function SearchAutocomplete({ placeholder = "Search destinations, places, landmarks…", autoFocus, onSelect }) {
   const [query, setQuery] = useState("");
@@ -14,24 +16,45 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
   const navigate = useNavigate();
   const boxRef = useRef(null);
   const debounceRef = useRef(null);
+  const requestRef = useRef(0);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const cleanQuery = query.trim();
     setSearchError("");
-    if (query.trim().length < 2) { setResults([]); setLoading(false); return; }
+    if (cleanQuery.length < 2) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
+    const requestId = ++requestRef.current;
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
       try {
-        const r = await searchPlaces(query);
-        setResults(r);
+        const found = await searchPlaces(cleanQuery);
+        if (requestId !== requestRef.current) return;
+        // De-duplicate providers that return the same geographic feature.
+        const seen = new Set();
+        const unique = (Array.isArray(found) ? found : []).filter((place) => {
+          const key = String(place.place_id || place.id || [
+            place.name, place.type, place.country, place.latitude ?? place.lat, place.longitude ?? place.lng,
+          ].join("|")).toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setResults(unique.slice(0, 8));
         setSearchError("");
       } catch (error) {
+        if (requestId !== requestRef.current) return;
         setResults([]);
         setSearchError(error?.message || "No se pudo buscar el lugar. Inténtalo de nuevo.");
       } finally {
-        setLoading(false);
-        setOpen(true);
-        setHighlight(-1);
+        if (requestId === requestRef.current) {
+          setLoading(false);
+          setOpen(true);
+          setHighlight(-1);
+        }
       }
     }, 300);
     return () => debounceRef.current && clearTimeout(debounceRef.current);
@@ -49,16 +72,12 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
     setOpen(false);
     setQuery("");
     setResults([]);
-    // If onSelect callback is provided (e.g. in Plan flow), pass the FULL result
-    // with all geographic metadata (type, country, lat, lng, bbox, place_id)
     if (onSelect) { onSelect(r); return; }
     if (r.source === "database") {
       navigate(`/place/${r.id}`);
     } else {
-      // Geographic entities (countries, cities, towns, regions) → Explore
-      // Specific places (landmarks, museums, restaurants) → PlaceDetail
-      const GEO_TYPES = ["country", "region", "city", "town", "village", "municipality", "neighbourhood"];
-      if (GEO_TYPES.includes(r.type)) {
+      const GEO_TYPES = ["country", "region", "state", "city", "town", "village", "municipality", "neighbourhood"];
+      if (GEO_TYPES.includes(String(r.type || "").toLowerCase())) {
         navigate(`/explore?destination=${encodeURIComponent(r.name)}`);
       } else {
         navigate(`/place/${r.id}`, { state: { externalPlace: r } });
@@ -67,95 +86,100 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
   };
 
   const onKeyDown = (e) => {
+    if (e.key === "Escape") { setOpen(false); return; }
     if (!open || results.length === 0) return;
     if (e.key === "ArrowDown") { e.preventDefault(); setHighlight((h) => Math.min(h + 1, results.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setHighlight((h) => Math.max(h - 1, 0)); }
     else if (e.key === "Enter" && highlight >= 0) { e.preventDefault(); selectResult(results[highlight]); }
-    else if (e.key === "Escape") setOpen(false);
   };
 
   return (
     <div ref={boxRef} className="relative w-full">
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className={`relative flex items-center rounded-2xl border bg-card transition-all duration-200 ${open ? "border-primary/50 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]" : "border-border hover:border-primary/30"}`}>
+        <Search className="absolute left-4 w-[18px] h-[18px] text-muted-foreground pointer-events-none" />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => results.length > 0 && setOpen(true)}
+          onFocus={() => { if (query.trim().length >= 2) setOpen(true); }}
           onKeyDown={onKeyDown}
           autoFocus={autoFocus}
           placeholder={placeholder}
-          className="w-full h-12 pl-11 pr-10 rounded-full bg-card border border-border text-sm focus:outline-none focus:border-primary/50"
+          aria-label="Buscar destino"
+          aria-expanded={open && query.trim().length >= 2}
+          aria-controls="destination-search-results"
+          role="combobox"
+          aria-autocomplete="list"
+          className="w-full h-[54px] pl-11 pr-11 rounded-2xl bg-transparent text-[15px] placeholder:text-muted-foreground/80 focus:outline-none"
         />
-        {query && (
-          <button onClick={() => { setQuery(""); setResults([]); setOpen(false); }} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-secondary/50">
-            <X className="w-4 h-4 text-muted-foreground" />
+        {loading && <Loader2 className="absolute right-4 w-4 h-4 text-primary animate-spin" />}
+        {!loading && query && (
+          <button type="button" aria-label="Borrar búsqueda" onClick={() => { setQuery(""); setResults([]); setOpen(false); }} className="absolute right-3 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      {open && (query.trim().length >= 2) && (
-        <div className="absolute z-50 top-full mt-2 w-full rounded-2xl bg-card border border-border shadow-lg overflow-hidden max-h-80 overflow-y-auto">
-          {loading ? (
-            <div className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" /> Searching…
-            </div>
-          ) : searchError ? (
-            <div className="px-4 py-6 text-sm text-destructive text-center">
-              {searchError}
-            </div>
-          ) : results.length === 0 ? (
-            <div className="px-4 py-6 text-sm text-muted-foreground text-center">
-              No results for “{query}”
-            </div>
-          ) : (
-            <ul className="py-1">
-              {results.map((r, i) => (
-                <li key={r.id || i}>
-                  <button
-                    onClick={() => selectResult(r)}
-                    onMouseEnter={() => setHighlight(i)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition ${
-                      highlight === i ? "bg-secondary/40" : "hover:bg-secondary/30"
-                    }`}
-                  >
-                    <ResultThumbnail result={r} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{r.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {r.type ? <span className="capitalize">{r.type}</span> : r.category}
-                        {r.country ? ` · ${r.country}` : r.destination ? ` · ${r.destination}` : r.full_name ? ` · ${r.full_name}` : ""}
-                      </p>
-                    </div>
-                    {r.source === "database" && <span className="text-[10px] uppercase tracking-wide text-primary/70 shrink-0">Curated</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+      {open && query.trim().length >= 2 && (
+        <div id="destination-search-results" role="listbox" aria-label="Resultados de destinos" className="absolute z-50 top-full mt-2.5 w-full rounded-2xl bg-card border border-border/80 shadow-xl shadow-black/[0.08] overflow-hidden">
+          <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-border/60">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              {loading ? "Buscando destinos" : searchError ? "Búsqueda no disponible" : results.length ? "Resultados" : "Sin resultados"}
+            </span>
+            {!loading && results.length > 0 && <span className="text-[11px] tabular-nums text-muted-foreground">{results.length} lugares</span>}
+          </div>
+          <div className="max-h-[min(360px,55vh)] overflow-y-auto p-1.5">
+            {loading ? (
+              <div className="flex items-center gap-3 px-3 py-5">
+                <div className="w-9 h-9 rounded-xl bg-secondary/60 flex items-center justify-center"><Loader2 className="w-4 h-4 text-primary animate-spin" /></div>
+                <div><p className="text-sm font-medium">Buscando lugares</p><p className="text-xs text-muted-foreground mt-0.5">Encontrando coincidencias para “{query.trim()}”</p></div>
+              </div>
+            ) : searchError ? (
+              <div className="px-4 py-5 text-sm text-destructive">{searchError}</div>
+            ) : results.length === 0 ? (
+              <div className="px-4 py-6 text-center">
+                <Compass className="w-6 h-6 text-muted-foreground/70 mx-auto mb-2" />
+                <p className="text-sm font-medium">No encontramos ese lugar</p>
+                <p className="text-xs text-muted-foreground mt-1">Prueba con el nombre de una ciudad o un país.</p>
+              </div>
+            ) : (
+              <ul className="space-y-0.5">
+                {results.map((r, i) => {
+                  const type = String(r.type || r.category || "place").toLowerCase();
+                  const Icon = ["country", "continent"].includes(type) ? Globe2
+                    : ["city", "town", "village", "municipality", "region", "state", "county"].includes(type) ? Building2
+                    : ["museum", "attraction", "monument", "landmark"].some((word) => type.includes(word)) ? Landmark
+                    : MapPin;
+                  const subtitle = [r.type || r.category, r.country || (r.destination && r.destination !== r.name ? r.destination : "")].filter(Boolean);
+                  const description = [...new Set(subtitle)].join(" · ");
+                  return (
+                    <li key={r.id || `${r.name}-${i}`}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={highlight === i}
+                        onClick={() => selectResult(r)}
+                        onMouseEnter={() => setHighlight(i)}
+                        className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors ${highlight === i ? "bg-secondary/70" : "hover:bg-secondary/45"}`}
+                      >
+                        <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${highlight === i ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/45 border-border/60 text-muted-foreground"}`}>
+                          <Icon className="w-[18px] h-[18px]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] font-medium text-foreground truncate">{r.name}</span>
+                          <span className="block text-xs text-muted-foreground mt-1 truncate">{description || r.full_name || "Lugar"}</span>
+                        </span>
+                        {r.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">Selección</span>}
+                        <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlight === i ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+          {!loading && results.length > 0 && <div className="px-4 py-2 border-t border-border/60 bg-secondary/15"><p className="text-[10px] text-muted-foreground">Selecciona un resultado para confirmar el destino</p></div>}
         </div>
       )}
-    </div>
-  );
-}
-
-// Lazily resolves a real Wikipedia image for search results that don't have one.
-function ResultThumbnail({ result }) {
-  const [img, setImg] = useState(result.image || null);
-  useEffect(() => {
-    if (result.image) { setImg(result.image); return; }
-    if (result.source === "database") { setImg(null); return; }
-    let active = true;
-    // Strict policy: an exact Wikipedia title match only. A loose name search
-    // here returned a 1958 film for the bar "Employees Only".
-    resolveImageForPlace({ ...result, destination: result.destination || result.country || "" }).then((r) => {
-      if (active && r?.image) setImg(r.image);
-    });
-    return () => { active = false; };
-  }, [result]);
-  return (
-    <div className="w-10 h-10 rounded-lg overflow-hidden bg-secondary/30 shrink-0 cover-img" style={img ? { backgroundImage: `url(${img})` } : {}}>
-      {!img && <MapPin className="w-5 h-5 text-muted-foreground m-auto" />}
     </div>
   );
 }
