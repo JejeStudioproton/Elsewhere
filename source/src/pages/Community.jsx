@@ -267,12 +267,14 @@ export default function Community() {
         </form>
       </div>}
 
-      <div className="mb-3 grid grid-cols-2 border-y border-border/70 bg-background">
-        <button type="button" onClick={() => setFeedTab("posts")} className={`flex items-center justify-center gap-2 border-b-2 py-3 text-sm font-medium transition ${feedTab === "posts" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><Grid2X2 className="h-4 w-4" />Publicaciones</button>
-        <button type="button" onClick={() => setFeedTab("trips")} className={`flex items-center justify-center gap-2 border-b-2 py-3 text-sm font-medium transition ${feedTab === "trips" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><MapPinned className="h-4 w-4" />Viajes</button>
+      <div className="grid grid-cols-3 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+        <button type="button" onClick={() => setFeedTab("posts")} className={feedTab === "posts" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><Grid2X2 className="h-4 w-4" />Publicaciones</button>
+        <button type="button" onClick={() => setFeedTab("trips")} className={feedTab === "trips" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MapPinned className="h-4 w-4" />Viajes</button>
+        <button type="button" onClick={() => setFeedTab("chat")} className={feedTab === "chat" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MessageCircle className="h-4 w-4" />Mensajes</button>
       </div>
 
-      {feedTab === "trips" ? (
+      {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} /> : feedTab === "trips" ? (
+
         <section className="space-y-4">
           {sharedTrips.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><MapPinned className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">Todavía no hay viajes compartidos</h2><p className="mt-1 text-sm text-muted-foreground">Cuando un amigo comparta un viaje contigo, lo encontrarás aquí.</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">Ver amigos</Link></div> : sharedTrips.map((entry) => {
             const trip = entry.trip_snapshot || {};
