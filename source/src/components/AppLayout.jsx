@@ -4,11 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, LogOut } from "lucide-react";
+import { Home, Compass, Plus, Luggage, MapPinned } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
   const qc = useQueryClient();
   const { t, setLanguage } = useI18n();
@@ -30,17 +30,12 @@ export default function AppLayout() {
   }
   if (!pref) return <Navigate to="/onboarding" replace />;
 
-  const handleLogout = () => {
-    logout(false);
-    window.location.href = "/login";
-  };
-
   const navItems = [
     { to: "/home", label: t("nav.home"), icon: Home },
     { to: "/explore", label: t("nav.explore"), icon: Compass },
     { to: "/plan", label: t("nav.plan"), icon: Plus, center: true },
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
-    { to: "/travel-center", label: "Centro de viaje", icon: Compass },
+    { to: "/travel-center", label: "Centro de viaje", icon: MapPinned },
   ];
 
   const profileImage = pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image;
@@ -56,9 +51,6 @@ export default function AppLayout() {
             <Link to="/profile" aria-label="Perfil" title="Perfil" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
               {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
             </Link>
-            <button onClick={handleLogout} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary/50" aria-label={t("profile.logout")} title={t("profile.logout")}>
-              <LogOut className="h-4 w-4" />
-            </button>
           </div>
         </div>
       </header>
