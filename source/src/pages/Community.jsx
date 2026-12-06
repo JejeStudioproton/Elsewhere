@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, Sparkles, Check, Clock3 } from "lucide-react";
+import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 
 async function normalizeImage(file) {
@@ -51,6 +52,12 @@ export default function Community() {
   const [sharedTrips, setSharedTrips] = useState([]);
   const [feedTab, setFeedTab] = useState("posts");
   const [composerOpen, setComposerOpen] = useState(false);
+  const [friends, setFriends] = useState([]);
+  const [friendStatuses, setFriendStatuses] = useState([]);
+  const [myStatus, setMyStatus] = useState(null);
+  const [statusDraft, setStatusDraft] = useState("");
+  const [editingStatus, setEditingStatus] = useState(false);
+  const [savingStatus, setSavingStatus] = useState(false);
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
@@ -80,6 +87,63 @@ export default function Community() {
   }, [user?.id]);
 
   useEffect(() => { loadFeed(); }, [loadFeed]);
+
+  const loadSocial = useCallback(async () => {
+    if (!supabase || !user?.id) return;
+    try {
+      const [friendsResult, statusesResult, ownResult] = await Promise.all([
+        supabase.rpc("elsewhere_list_friends"),
+        supabase.rpc("elsewhere_friend_statuses"),
+        supabase.from("friend_statuses").select("user_id,status_text,updated_at,expires_at").eq("user_id", user.id).maybeSingle(),
+      ]);
+      if (friendsResult.error) throw friendsResult.error;
+      if (statusesResult.error) throw statusesResult.error;
+      setFriends(friendsResult.data || []);
+      setFriendStatuses(statusesResult.data || []);
+      const own = ownResult.data && new Date(ownResult.data.expires_at) > new Date() ? ownResult.data : null;
+      setMyStatus(own);
+      setStatusDraft(own?.status_text || "");
+    } catch (error) {
+      toast({ title: "No se pudo cargar el chat y los estados", description: error.message || "Comprueba la configuración social de Supabase.", variant: "destructive" });
+    }
+  }, [user?.id, toast]);
+
+  useEffect(() => { loadSocial(); }, [loadSocial]);
+
+  const saveStatus = async (e) => {
+    e.preventDefault();
+    const text = statusDraft.trim();
+    if (!text || text.length > 100 || !supabase || !user?.id) return;
+    setSavingStatus(true);
+    try {
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+      const { error } = await supabase.from("friend_statuses").upsert({
+        user_id: user.id, status_text: text, updated_at: now.toISOString(), expires_at: expiresAt,
+      }, { onConflict: "user_id" });
+      if (error) throw error;
+      setMyStatus({ user_id: user.id, status_text: text, updated_at: now.toISOString(), expires_at: expiresAt });
+      setEditingStatus(false);
+      toast({ title: "Estado actualizado", description: "Tu estado estará visible durante 24 horas." });
+      await loadSocial();
+    } catch (error) {
+      toast({ title: "No se pudo actualizar el estado", description: error.message || "Comprueba la migración social.", variant: "destructive" });
+    } finally { setSavingStatus(false); }
+  };
+
+  const clearStatus = async () => {
+    try {
+      const { error } = await supabase.from("friend_statuses").delete().eq("user_id", user.id);
+      if (error) throw error;
+      setMyStatus(null);
+      setStatusDraft("");
+      setEditingStatus(false);
+      toast({ title: "Estado eliminado" });
+    } catch (error) {
+      toast({ title: "No se pudo eliminar el estado", description: error.message, variant: "destructive" });
+    }
+  };
+
   useEffect(() => {
     if (!file) { setPreview(""); return; }
     const url = URL.createObjectURL(file);
@@ -143,14 +207,39 @@ export default function Community() {
   const scrollToComposer = () => setComposerOpen(true);
 
   return (
-    <main className="mx-auto max-w-xl pb-28 pt-0 sm:pt-3">
-      <header className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:rounded-2xl sm:border sm:bg-card sm:px-5">
-        <Link to="/home" className="font-display text-2xl font-semibold tracking-tight">elsewhere<span className="text-primary">.</span></Link>
+    <main className="mx-auto max-w-5xl space-y-5 pb-28 pt-0 sm:pt-4">
+      <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
+        <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">Tu mundo, compartido</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Comunidad<span className="text-primary">.</span></Link></div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={scrollToComposer} aria-label="Crear publicación" className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary"><Plus className="h-6 w-6" /></button>
-          <Link to="/friends" aria-label="Amigos" className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary"><Users className="h-5 w-5" /></Link>
+          <Link to="/friends" aria-label="Amigos" className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-3 text-sm transition hover:bg-secondary"><Users className="h-4 w-4" /><span className="hidden sm:inline">Amigos</span></Link>
         </div>
       </header>
+
+
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="relative overflow-hidden rounded-[28px] border border-border/70 bg-card p-5 shadow-sm sm:p-6">
+          <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/5 blur-2xl" />
+          <div className="relative flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Tu estado</p>
+              <p className="mt-1 font-display text-xl">{myStatus?.status_text || "¿Qué tienes en mente?"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{myStatus ? "Visible para tus amigos · desaparece en 24 h" : "Comparte un momento, un plan o cómo va tu viaje."}</p>
+              {editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
+                <input autoFocus value={statusDraft} onChange={(e)=>setStatusDraft(e.target.value)} maxLength={100} placeholder="Ej. Explorando Lisboa hoy" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+                <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{statusDraft.length}/100 · 24 horas</span><div className="flex gap-2"><button type="button" onClick={()=>setEditingStatus(false)} className="rounded-full px-3 py-2 text-sm hover:bg-secondary">Cancelar</button><button disabled={!statusDraft.trim()||savingStatus} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus?<Loader2 className="h-4 w-4 animate-spin"/>:<Check className="h-4 w-4"/>}Guardar</button></div></div>
+              </form> : <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>{setStatusDraft(myStatus?.status_text||"");setEditingStatus(true);}} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">{myStatus ? "Cambiar estado" : "Crear estado"}</button>{myStatus && <button onClick={clearStatus} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-secondary">Eliminar</button>}</div>}
+            </div>
+          </div>
+        </div>
+        <div className="rounded-[28px] border border-border/70 bg-card p-5 shadow-sm sm:p-6">
+          <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Ahora mismo</p><h2 className="mt-1 font-display text-xl">Estados de tus amigos</h2></div><span className="rounded-full bg-secondary/50 px-3 py-1 text-xs">{friendStatuses.length}</span></div>
+          <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
+            {friendStatuses.length ? friendStatuses.map((status)=><div key={status.user_id} className="w-28 shrink-0 rounded-2xl bg-secondary/25 p-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-card text-sm font-semibold ring-2 ring-primary/30">{status.avatar_url?<img src={status.avatar_url} alt="" className="h-full w-full object-cover"/>:(status.full_name||"?").slice(0,1).toUpperCase()}</div><p className="mt-2 truncate text-xs font-semibold">{status.full_name}</p><p className="mt-1 line-clamp-3 break-words text-xs leading-4 text-muted-foreground">{status.status_text}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 className="h-3 w-3"/>24 h</p></div>) : <div className="flex min-h-24 flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">Cuando tus amigos compartan un estado, aparecerá aquí.</div>}
+          </div>
+        </div>
+      </section>
 
       <section aria-label="Historias de la comunidad" className="mb-4 border-b border-border/70 bg-card px-3 py-4 sm:rounded-2xl sm:border">
         <div className="flex gap-4 overflow-x-auto pb-1">
@@ -178,12 +267,14 @@ export default function Community() {
         </form>
       </div>}
 
-      <div className="mb-3 grid grid-cols-2 border-y border-border/70 bg-background">
-        <button type="button" onClick={() => setFeedTab("posts")} className={`flex items-center justify-center gap-2 border-b-2 py-3 text-sm font-medium transition ${feedTab === "posts" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><Grid2X2 className="h-4 w-4" />Publicaciones</button>
-        <button type="button" onClick={() => setFeedTab("trips")} className={`flex items-center justify-center gap-2 border-b-2 py-3 text-sm font-medium transition ${feedTab === "trips" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><MapPinned className="h-4 w-4" />Viajes</button>
+      <div className="grid grid-cols-3 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+        <button type="button" onClick={() => setFeedTab("posts")} className={feedTab === "posts" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><Grid2X2 className="h-4 w-4" />Publicaciones</button>
+        <button type="button" onClick={() => setFeedTab("trips")} className={feedTab === "trips" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MapPinned className="h-4 w-4" />Viajes</button>
+        <button type="button" onClick={() => setFeedTab("chat")} className={feedTab === "chat" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MessageCircle className="h-4 w-4" />Mensajes</button>
       </div>
 
-      {feedTab === "trips" ? (
+      {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} /> : feedTab === "trips" ? (
+
         <section className="space-y-4">
           {sharedTrips.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><MapPinned className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">Todavía no hay viajes compartidos</h2><p className="mt-1 text-sm text-muted-foreground">Cuando un amigo comparta un viaje contigo, lo encontrarás aquí.</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">Ver amigos</Link></div> : sharedTrips.map((entry) => {
             const trip = entry.trip_snapshot || {};
@@ -207,7 +298,7 @@ export default function Community() {
           </article>)}
         </section>
       )}
-      <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">Tu comunidad es privada: las publicaciones solo las ven tú y tus amigos aceptados.</p>
+      <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">Privado por diseño: publicaciones, estados y mensajes solo se comparten con amigos aceptados. Los estados caducan a las 24 horas.</p>
     </main>
   );
 }

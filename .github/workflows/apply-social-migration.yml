@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/0007_social_posts_friends_sharing.sql"
       - "supabase/migrations/0008_social_likes_comments.sql"
+      - "supabase/migrations/0009_friend_chat_status.sql"
       - ".github/workflows/apply-social-migration.yml"
 
 permissions:
@@ -31,6 +32,13 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing SUPABASE_ACCESS_TOKEN repository secret" && exit 1)
           test -n "$SUPABASE_PROJECT_ID" || (echo "Missing SUPABASE_PROJECT_ID repository secret" && exit 1)
+
+      - name: Apply friend chat and statuses migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          supabase db query --remote="$SUPABASE_PROJECT_ID" --file supabase/migrations/0009_friend_chat_status.sql --yes
 
       - name: Apply social likes and comments migration
         env:
