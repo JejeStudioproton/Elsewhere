@@ -21,10 +21,11 @@ const empty = {
   currency: "USD",
 };
 
-export default function PreferenceForm({ initial, onSubmit, submitLabel, includeAccount = false }) {
+export default function PreferenceForm({ initial, onSubmit, submitLabel, includeAccount = false, compactOnboarding = false }) {
   const { t, language } = useI18n();
   const [form, setForm] = useState({ ...empty, ...(initial || {}) });
   const [saving, setSaving] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [error, setError] = useState("");
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -60,6 +61,8 @@ export default function PreferenceForm({ initial, onSubmit, submitLabel, include
         <ChipSelect options={INTERESTS} value={form.interests} onChange={(v) => set("interests", v)} multi />
       </div>
 
+      {compactOnboarding && <button type="button" onClick={() => setShowMore((value) => !value)} className="w-full flex items-center justify-between rounded-2xl border border-border px-4 py-3 text-sm hover:border-primary/40 transition" aria-expanded={showMore}><span>{showMore ? t("onboarding.lessPrefs") : t("onboarding.morePrefs")}</span><span className="text-primary">{showMore ? "−" : "+"}</span></button>}
+      {(!compactOnboarding || showMore) && <div className="space-y-8">
       <div className={field}>
         <Label className={label}>{t("onboarding.pace")}</Label>
         <Segmented options={PACES} value={form.pace} onChange={(v) => set("pace", v)} />
@@ -90,6 +93,8 @@ export default function PreferenceForm({ initial, onSubmit, submitLabel, include
           <Input type="time" value={form.daily_end} onChange={(e) => set("daily_end", e.target.value)} className="h-12" />
         </div>
       </div>
+
+      </div>}
 
       {includeAccount && (
         <div className="grid grid-cols-2 gap-4">
