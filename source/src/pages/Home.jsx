@@ -26,7 +26,7 @@ export default function Home() {
     queryFn: () => base44.entities.Place.list("-created_date", 30),
   });
 
-  const name = preference?.name?.split(" ")[0] || "traveler";
+  const name = preference?.name?.split(" ")[0] || t("home.defaultTraveler");
 
   const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
   const upcomingTrip = sorted.find((t) => {
@@ -111,7 +111,7 @@ export default function Home() {
             <div className="absolute bottom-6 left-6 right-6 text-white">
               <p className="text-xs uppercase tracking-[0.25em] opacity-80">{upcomingTrip.destination}</p>
               <h2 className="font-display text-3xl md:text-4xl font-medium mt-2 text-balance">{upcomingTrip.name}</h2>
-              <p className="mt-2 text-sm opacity-90">{formatDateRange(upcomingTrip.start_date, upcomingTrip.end_date)} · {(upcomingTrip.adults || 1) + (upcomingTrip.children || 0)} travelers</p>
+              <p className="mt-2 text-sm opacity-90">{formatDateRange(upcomingTrip.start_date, upcomingTrip.end_date)} · {(upcomingTrip.adults || 1) + (upcomingTrip.children || 0)} {t("home.travelers")}</p>
               <span className="inline-flex items-center gap-1.5 mt-5 text-sm font-medium">{t("home.openItinerary")} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" /></span>
             </div>
           </Link>
@@ -245,8 +245,14 @@ export default function Home() {
             { name: "Paris", title: "home.parisTitle", label: "home.cityGuide" },
             { name: "Rome", title: "home.romeTitle", label: "home.cityGuide" },
             { name: "New York", title: "home.newYorkTitle", label: "home.cityGuide" },
-          ].map((destination) => (
-            <Link key={destination.name} to={`/explore?destination=${encodeURIComponent(destination.name)}`} className="group relative block rounded-3xl overflow-hidden h-56 cover-img" style={{ backgroundImage: `url(${DESTINATION_IMAGES[destination.name] || HOME_HERO})` }}>
+            { name: "Kyoto", title: "home.kyotoTitle", label: "home.cityGuide" },
+            { name: "Santorini", title: "home.santoriniTitle", label: "home.escape" },
+            { name: "Marrakech", title: "home.marrakechTitle", label: "home.cityGuide" },
+            { name: "Cape Town", title: "home.capeTownTitle", label: "home.nature" },
+            { name: "Iceland", title: "home.icelandTitle", label: "home.nature" },
+            { name: "Swiss Alps", title: "home.swissAlpsTitle", label: "home.nature" },
+          ].map((destination, destinationIndex) => (
+            <Link key={destination.name} to={`/explore?destination=${encodeURIComponent(destination.name)}`} className="group relative block rounded-3xl overflow-hidden h-56 md:h-64 cover-img" style={{ backgroundImage: DESTINATION_IMAGES[destination.name] ? `url(${DESTINATION_IMAGES[destination.name]})` : `linear-gradient(135deg, ${["#183B35", "#315A50", "#7B5B46", "#536C78", "#6B7550", "#8A695C"][destinationIndex % 6]} 0%, #D8C7A6 100%)` }}>
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 text-white">
                 <p className="text-xs uppercase tracking-[0.2em] opacity-80">{t(destination.label)}</p>

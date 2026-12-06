@@ -7,7 +7,7 @@ import {
 import { searchPlaces } from "@/lib/placesSearch";
 import { useI18n } from "@/lib/I18nContext";
 
-export default function SearchAutocomplete({ placeholder = "Search destinations, places, landmarks…", autoFocus, onSelect }) {
+export default function SearchAutocomplete({ placeholder, autoFocus, onSelect }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -50,7 +50,7 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
       } catch (error) {
         if (requestId !== requestRef.current) return;
         setResults([]);
-        setSearchError(error?.message || "No se pudo buscar el lugar. Inténtalo de nuevo.");
+        setSearchError(error?.message || t("search.error"));
       } finally {
         if (requestId === requestRef.current) {
           setLoading(false);
@@ -105,7 +105,7 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
           onFocus={() => { if (query.trim().length >= 2) setOpen(true); }}
           onKeyDown={onKeyDown}
           autoFocus={autoFocus}
-          placeholder={placeholder}
+          placeholder={placeholder || t("search.placeholder")}
           aria-label={t("search.aria")}
           aria-expanded={open && query.trim().length >= 2}
           aria-controls="destination-search-results"

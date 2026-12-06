@@ -160,7 +160,7 @@ export default function Plan() {
           <div className="space-y-5">
             <div className="space-y-2">
               <Label>{t("plan.tripName")}</Label>
-              <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Summer in Lisbon" className="h-12" />
+              <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder={t("plan.namePlaceholder")} className="h-12" />
             </div>
             <div className="space-y-2">
               <Label>{t("plan.destination")}</Label>
