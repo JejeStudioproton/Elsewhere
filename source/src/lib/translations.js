@@ -20,6 +20,24 @@ export const LANG_CODE_MAP = {
 
 export const LANG_NAMES = Object.keys(LANG_CODE_MAP);
 
+// Language names are displayed in the currently selected interface language,
+// while the stored values remain stable English identifiers for compatibility.
+const LANGUAGE_LABELS = {
+  en: { English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
+  es: { English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
+  fr: { English: "Anglais", Spanish: "Espagnol", French: "Français", German: "Allemand", Italian: "Italien", Portuguese: "Portugais", Japanese: "Japonais", Mandarin: "Chinois" },
+  de: { English: "Englisch", Spanish: "Spanisch", French: "Französisch", German: "Deutsch", Italian: "Italienisch", Portuguese: "Portugiesisch", Japanese: "Japanisch", Mandarin: "Chinesisch" },
+  it: { English: "Inglese", Spanish: "Spagnolo", French: "Francese", German: "Tedesco", Italian: "Italiano", Portuguese: "Portoghese", Japanese: "Giapponese", Mandarin: "Cinese" },
+  pt: { English: "Inglês", Spanish: "Espanhol", French: "Francês", German: "Alemão", Italian: "Italiano", Portuguese: "Português", Japanese: "Japonês", Mandarin: "Chinês" },
+  ja: { English: "英語", Spanish: "スペイン語", French: "フランス語", German: "ドイツ語", Italian: "イタリア語", Portuguese: "ポルトガル語", Japanese: "日本語", Mandarin: "中国語" },
+  zh: { English: "英语", Spanish: "西班牙语", French: "法语", German: "德语", Italian: "意大利语", Portuguese: "葡萄牙语", Japanese: "日语", Mandarin: "中文" },
+};
+
+export function languageLabel(languageName, interfaceLanguage = "English") {
+  const code = LANG_CODE_MAP[interfaceLanguage] || "en";
+  return LANGUAGE_LABELS[code]?.[languageName] || LANGUAGE_LABELS.en[languageName] || languageName;
+}
+
 const translations = {
   en: {
     // Navigation
