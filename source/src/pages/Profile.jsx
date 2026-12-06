@@ -39,47 +39,71 @@ export default function Profile() {
   const handlePhoto = async (e) => {
     const input = e.target;
     const file = input.files?.[0];
+    input.value = "";
     if (!file) return;
 
-    // Allow another attempt with the same image after a failed upload.
-    input.value = "";
     if (!supabase || !user?.id) {
-      toast({ title: t("profile.photoError"), description: "No hay una sesión de Supabase activa.", variant: "destructive" });
+      toast({ title: "No se pudo guardar la foto", description: "No hay una sesión de Supabase activa.", variant: "destructive" });
       return;
     }
-    if (!["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"].includes(file.type.toLowerCase())) {
-      toast({ title: t("profile.photoError"), description: "Usa una imagen JPG, PNG, WebP, GIF o HEIC/HEIF de la galería.", variant: "destructive" });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: t("profile.photoError"), description: "La imagen debe ocupar 5 MB o menos.", variant: "destructive" });
+    if (!file.type?.startsWith("image/") && !/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(file.name || "")) {
+      toast({ title: "Archivo no compatible", description: "Selecciona un archivo de imagen.", variant: "destructive" });
       return;
     }
 
     setUploading(true);
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `${user.id}/${Date.now()}-${safeName}`;
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
-      if (uploadError) throw uploadError;
+      // Normalize gallery images to JPEG and resize them. This avoids rejecting
+      // photos only because their original format or file size differs.
+      const imageUrl = URL.createObjectURL(file);
+      let bitmap;
+      try {
+        if (typeof createImageBitmap === "function") {
+          bitmap = await createImageBitmap(file);
+        } else {
+          bitmap = await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => reject(new Error("Este formato de imagen no se puede abrir en el navegador. Prueba a exportarla como JPG."));
+            image.src = imageUrl;
+          });
+        }
+        const maxDimension = 1600;
+        const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("El navegador no ha podido procesar esta imagen.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+        if (!blob) throw new Error("No se ha podido convertir la imagen a JPG. Prueba con otra foto.");
+        if (blob.size > 5 * 1024 * 1024) throw new Error("La imagen sigue ocupando más de 5 MB después de optimizarla.");
+        const safeName = (file.name || "profile-photo").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${user.id}/${Date.now()}-${safeName || "profile-photo"}.jpg`;
+        const { error: uploadError } = await supabase.storage
+          .from("avatars")
+          .upload(path, blob, { cacheControl: "3600", upsert: false, contentType: "image/jpeg" });
+        if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-      if (!data?.publicUrl) throw new Error("No se pudo obtener la URL pública de la foto.");
-
-      await base44.entities.Preference.update(preference.id, { photo: data.publicUrl });
-      await refreshPref();
-      toast({ title: t("profile.photoUpdated") });
+        const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+        if (!data?.publicUrl) throw new Error("La foto se ha subido, pero no se pudo obtener su URL pública.");
+        await base44.entities.Preference.update(preference.id, { photo: data.publicUrl });
+        await refreshPref();
+        toast({ title: t("profile.photoUpdated") });
+      } finally {
+        if (bitmap && typeof bitmap.close === "function") bitmap.close();
+        URL.revokeObjectURL(imageUrl);
+      }
     } catch (error) {
       console.error("Profile photo upload failed:", error);
       const detail = error?.message || "Error desconocido";
       const description = /bucket.*not found/i.test(detail)
         ? "Falta configurar el bucket avatars en Supabase."
         : /row-level security|policy|permission|unauthorized|forbidden/i.test(detail)
-          ? "Supabase ha rechazado la subida por permisos. Hay que aplicar la migración de almacenamiento de avatares."
+          ? "Supabase ha rechazado la subida por permisos. Hay que revisar la configuración del almacenamiento."
           : detail;
-      toast({ title: t("profile.photoError"), description, variant: "destructive" });
+      toast({ title: "No se pudo guardar la foto", description, variant: "destructive" });
     } finally {
       setUploading(false);
     }
