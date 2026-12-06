@@ -367,6 +367,46 @@ Deno.serve(async (req: Request): Promise<Response> => {
           }));
         if (osmPlaces.length > 0) { serviceError = false; degraded = false; }
       }
+
+      // Deterministic editorial fallback for featured broad destinations. Live
+      // providers can all fail or intermittently return no cities; keep a small
+      // maintained set of real, geographically grounded places instead of an
+      // empty page. These are explicitly marked as curated fallback, not live.
+      if (isBroadArea && osmPlaces.length === 0 && (phase || 'landmarks') !== 'amenities') {
+        const key = destination.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const curatedBroadPlaces: Record<string, Array<{name:string;category:string;lat:number;lng:number}>> = {
+          iceland: [
+            { name: 'Hallgrímskirkja', category: 'Landmark', lat: 64.1417, lng: -21.9266 },
+            { name: 'Harpa Concert Hall', category: 'Landmark', lat: 64.1502, lng: -21.9326 },
+            { name: 'Þingvellir National Park', category: 'Nature', lat: 64.2559, lng: -21.1295 },
+            { name: 'Gullfoss', category: 'Nature', lat: 64.3271, lng: -20.1199 },
+            { name: 'Blue Lagoon', category: 'Nature', lat: 63.8804, lng: -22.4495 },
+            { name: 'Skógafoss', category: 'Nature', lat: 63.5321, lng: -19.5114 },
+            { name: 'Jökulsárlón', category: 'Nature', lat: 64.0784, lng: -16.2306 },
+          ],
+          'swiss alps': [
+            { name: 'Matterhorn', category: 'Nature', lat: 45.9763, lng: 7.6586 },
+            { name: 'Jungfraujoch', category: 'Landmark', lat: 46.5475, lng: 7.9850 },
+            { name: 'Eiger', category: 'Nature', lat: 46.5775, lng: 8.0050 },
+            { name: 'Lauterbrunnen Valley', category: 'Nature', lat: 46.5930, lng: 7.9090 },
+            { name: 'Aletsch Glacier', category: 'Nature', lat: 46.5000, lng: 8.0300 },
+            { name: 'Zermatt', category: 'Destination', lat: 46.0207, lng: 7.7491 },
+            { name: 'Interlaken', category: 'Destination', lat: 46.6863, lng: 7.8632 },
+          ],
+        };
+        const candidates = curatedBroadPlaces[key] || [];
+        osmPlaces = candidates
+          .filter((place) => place.lat >= geo.bbox[0] && place.lat <= geo.bbox[1] && place.lng >= geo.bbox[2] && place.lng <= geo.bbox[3])
+          .map((place, index) => ({
+            id: `curated_fallback_${key.replace(/[^a-z0-9]+/g, '_')}_${index + 1}`,
+            ...place,
+            address: destName,
+            image: null,
+            source: 'curated_fallback',
+            destination: destName,
+          }));
+        if (osmPlaces.length > 0) { serviceError = false; degraded = true; }
+      }
     } else {
       // Geocoded but without a bounding box: we cannot search the area. Say so
       // instead of returning an empty result as if the place had nothing.
