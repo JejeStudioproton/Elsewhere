@@ -237,12 +237,18 @@ export default async function(req: Request): Promise<Response> {
         } else {
           let landmarksFailed = false;
           osmPlaces = await queryLandmarks(geo.bbox, limit || 60).catch(() => { landmarksFailed = true; return []; });
-          if (landmarksFailed) {
-            serviceError = true;
-            // The map database is unreachable: fall back to Wikidata's notable
-            // places for this area. Real, citable results — never invented.
+          if (landmarksFailed) serviceError = true;
+
+          // Use Wikidata both when Overpass is unavailable AND when it responds
+          // successfully with no landmarks. Empty responses can occur during
+          // partial data/provider incidents; a second source avoids a blank page.
+          if (landmarksFailed || osmPlaces.length === 0) {
             const wd = await queryWikidataAttractions(geo.bbox, limit || 40).catch(() => []);
-            if (wd.length > 0) { osmPlaces = wd; degraded = true; }
+            if (wd.length > 0) {
+              const knownNames = new Set(osmPlaces.map((p: any) => String(p.name || '').toLowerCase()));
+              osmPlaces = [...osmPlaces, ...wd.filter((p: any) => !knownNames.has(String(p.name || '').toLowerCase()))];
+              degraded = true;
+            }
           }
         }
       }
