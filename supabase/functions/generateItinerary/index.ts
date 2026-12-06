@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { geocodeDestination, queryLandmarks, queryAmenities } from "../_shared/geo.ts";
+import { geocodeDestination, queryLandmarks, queryAmenities, queryWikipediaGeosearch } from "../_shared/geo.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,6 +49,115 @@ function buildActivities(places: any[], count: number, start: number, end: numbe
   });
 }
 
+async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceCount: number, start: number, end: number) {
+  const apiKey = Deno.env.get("GROQ_API_KEY");
+  if (!apiKey) return null;
+
+  const dayList = days.map((day: any) => ({
+    day_id: day.id,
+    day_number: day.day_number,
+    date: day.date,
+    title: day.title || `Day ${day.day_number}`,
+  }));
+  const places = realPlaces.slice(0, 70).map((p: any) => ({
+    name: p.name, category: p.category, lat: p.lat, lng: p.lng, source: p.source,
+  }));
+  const prompt = {
+    task: "Create a useful, coherent, day-by-day travel itinerary. You are a travel-planning assistant, not a generic text generator.",
+    language: trip.language || "English",
+    destination: trip.destination,
+    destination_type: trip.destination_type || "place",
+    country: trip.destination_country || "",
+    dates: { start: trip.start_date, end: trip.end_date },
+    travelers: { adults: trip.adults || 1, children: trip.children || 0, children_ages: trip.children_ages || [] },
+    budget: { level: trip.budget || "unspecified", total: trip.total_budget || null, currency: trip.currency || "EUR" },
+    preferences: {
+      interests: trip.interests || [],
+      pace: trip.pace || "balanced",
+      accommodation: trip.accommodation_preference || "any",
+      food: trip.food_preferences || [],
+      must_see: trip.must_see_places || [],
+      special_requirements: trip.special_requirements || "",
+    },
+    daily_window: { start: clock(start), end: clock(end) },
+    days: dayList,
+    activities_per_day: paceCount,
+    available_real_places: places,
+    rules: [
+      "Return only valid JSON with keys overview and days.",
+      "Return exactly one day object for each supplied day, preserving day_id and day_number.",
+      "Use only names from available_real_places for every activity's place_name; never invent a venue or claim an unlisted place is verified.",
+      "Distribute stops sensibly by geography and avoid repeating a place unless necessary.",
+      "Make the sequence realistic for the destination and stated interests. Do not invent opening hours, prices, bookings, transit durations, or current conditions.",
+      "Each activity must have title, place_name, start_time (HH:MM), end_time (HH:MM), duration, notes, order.",
+      "Keep activity times within the daily window and leave time for meals and moving between stops.",
+      "Use concise, practical notes. Respect the traveler's budget, pace, age mix, food preferences and special requirements.",
+      "If a must-see name is not in the supplied places, mention it in overview as unverified rather than inventing a matching venue."
+    ],
+  };
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.35,
+      max_tokens: 7000,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: "You plan travel itineraries carefully. Follow the supplied constraints exactly and output valid JSON only." },
+        { role: "user", content: JSON.stringify(prompt) },
+      ],
+    }),
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Groq API returned HTTP ${response.status}: ${detail.slice(0, 300)}`);
+  }
+  const payload = await response.json();
+  const raw = payload?.choices?.[0]?.message?.content;
+  if (typeof raw !== "string" || !raw.trim()) throw new Error("Groq returned an empty itinerary.");
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed.days)) throw new Error("Groq response did not contain a days array.");
+
+  const byName = new Map(realPlaces.map((p: any) => [String(p.name).trim().toLocaleLowerCase(), p]));
+  const validDays = days.map((day: any) => {
+    const candidate = parsed.days.find((item: any) => Number(item.day_number) === Number(day.day_number) || item.day_id === day.id);
+    const validActivities = (Array.isArray(candidate?.activities) ? candidate.activities : [])
+      .slice(0, paceCount)
+      .map((act: any, index: number) => {
+        const place = byName.get(String(act.place_name || "").trim().toLocaleLowerCase());
+        if (!place) return null;
+        const begin = toMinutes(String(act.start_time || ""), start);
+        const finish = toMinutes(String(act.end_time || ""), Math.min(end, begin + 60));
+        if (finish <= begin || begin < start || finish > end) return null;
+        return {
+          title: String(act.title || `Visit ${place.name}`).slice(0, 120),
+          place_name: place.name,
+          start_time: clock(begin),
+          end_time: clock(finish),
+          duration: String(act.duration || `${finish - begin} minutes`).slice(0, 50),
+          notes: String(act.notes || "Check opening hours and travel time before visiting.").slice(0, 500),
+          order: index + 1,
+        };
+      }).filter(Boolean);
+    return {
+      day_id: day.id,
+      day_number: day.day_number,
+      title: String(candidate?.title || day.title || `Day ${day.day_number}: ${trip.destination}`).slice(0, 120),
+      activities: validActivities,
+    };
+  });
+  if (validDays.some((day: any) => day.activities.length === 0)) {
+    throw new Error("Groq itinerary failed place or schedule validation.");
+  }
+  return {
+    overview: String(parsed.overview || `AI-generated itinerary for ${trip.destination}. Verify opening hours, prices and travel times before departure.`).slice(0, 1800),
+    days: validDays,
+  };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -93,11 +202,12 @@ Deno.serve(async (req: Request) => {
 
     let osmPlaces: any[] = [];
     if (geo?.bbox) {
-      const [landmarks, amenities] = await Promise.all([
+      const [landmarks, amenities, wikipediaPlaces] = await Promise.all([
         queryLandmarks(geo.bbox, 60).catch(() => []),
         queryAmenities(geo.bbox, 40).catch(() => []),
+        queryWikipediaGeosearch(geo.bbox, 50, { lat: geo.lat, lng: geo.lng }).catch(() => []),
       ]);
-      osmPlaces = [...landmarks, ...amenities];
+      osmPlaces = [...landmarks, ...amenities, ...wikipediaPlaces];
     }
     const candidates = [
       ...(dbPlaces || []).map((p: any) => cleanPlace(p, "database")),
@@ -121,6 +231,31 @@ Deno.serve(async (req: Request) => {
     const isDayChange = Boolean(body.reason && body.day_date);
     const targetDay = isDayChange ? days.find((d: any) => d.date === body.day_date) : null;
     if (isDayChange && !targetDay) return json({ error: "No trip day found for the given date" }, 400);
+
+
+    // Use Groq for actual AI planning when the server-side secret is configured.
+    // The existing deterministic planner remains a transparent fallback if no key
+    // is configured or the provider response fails validation.
+    try {
+      const ai = await generateWithGroq(trip, isDayChange && targetDay ? [targetDay] : days, realPlaces, paceCount, start, safeEnd);
+      if (ai) {
+        if (isDayChange && targetDay) {
+          const aiDay = ai.days[0];
+          return json({
+            success: true,
+            ai_generated: true,
+            data: {
+              summary: `AI-generated alternative plan for ${trip.destination}. Verify opening hours and travel times before going.`,
+              activities: aiDay.activities,
+            },
+            real_places: realPlaces,
+          });
+        }
+        return json({ success: true, ai_generated: true, data: ai, real_places: realPlaces });
+      }
+    } catch (error) {
+      console.error("Groq itinerary generation failed; using verified-place fallback", error);
+    }
 
     if (isDayChange && targetDay) {
       const dayExisting = (existingActivities || []).filter((a: any) => a.trip_day_id === targetDay.id);
@@ -147,6 +282,7 @@ Deno.serve(async (req: Request) => {
     });
     return json({
       success: true,
+      ai_generated: false,
       data: {
         overview: `A practical ${trip.pace || "balanced"} itinerary for ${trip.destination}, assembled from real place records. The suggested times are estimates; opening hours, prices and travel times have not been verified.`,
         days: itineraryDays,
