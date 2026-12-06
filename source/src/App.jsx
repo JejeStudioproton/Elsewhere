@@ -15,6 +15,7 @@ import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Onboarding from '@/pages/Onboarding';
 import Home from '@/pages/Home';
+import WeatherDetails from '@/pages/WeatherDetails';
 import Explore from '@/pages/Explore';
 import Plan from '@/pages/Plan';
 import Trips from '@/pages/Trips';
@@ -74,6 +75,7 @@ const AuthenticatedApp = () => {
         <Route path="/onboarding" element={<Onboarding />} />
         <Route element={<AppLayout />}>
           <Route path="/home" element={<Home />} />
+          <Route path="/weather" element={<WeatherDetails />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/plan" element={<Plan />} />
           <Route path="/trips" element={<Trips />} />
