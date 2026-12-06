@@ -15,6 +15,9 @@ import TripReservations from "@/components/trip/TripReservations";
 import TripTravelAgenda from "@/components/trip/TripTravelAgenda";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import { TILE_URL, ATTRIBUTION, customIcon, DEFAULT_CENTER } from "@/lib/mapConfig";
+import { img } from "@/lib/constants";
+import { DESTINATION_IMAGES } from "@/lib/travelImages";
+import TravelNowDashboard from "@/components/trip/TravelNowDashboard";
 import "leaflet/dist/leaflet.css";
 
 const LANGUAGES = [
@@ -205,22 +208,23 @@ export default function TravelCompanion() {
     <div className="space-y-5 pb-8 pt-2">
       <Link to={`/trip/${id}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Volver a la ficha del viaje</Link>
 
-      <header className="relative overflow-hidden rounded-[2rem] bg-primary p-5 text-primary-foreground sm:p-8">
-        <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -right-2 -top-6 h-32 w-32 rounded-full bg-white/5" />
-        <div className="relative">
-          <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.18em] opacity-75"><Compass className="h-4 w-4" /> ELSEWHERE · CENTRO DE VIAJE</div>
-          <h1 className="mt-3 max-w-3xl font-display text-3xl font-medium sm:text-4xl">{destination || "Tu viaje, bajo control"}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 opacity-85 sm:text-base">Todo lo esencial para el viaje, organizado en un solo sitio: previsión, lugares, divisas, traducción, vuelos y reservas.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" onClick={locateMe} disabled={locating} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-white/90 disabled:opacity-60"><LocateFixed className="h-4 w-4" />{locating ? "Localizando…" : position ? "Actualizar ubicación" : "Mi ubicación"}</button>
-            <button type="button" onClick={shareTrip} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-sm transition hover:bg-white/20"><Share2 className="h-4 w-4" />Compartir viaje</button>
+      <div className="relative h-48 overflow-hidden rounded-[2rem] border border-border sm:h-60" style={{ backgroundImage: `url(${trip.cover_image || DESTINATION_IMAGES[destination] || img(destination, 1400, 800)})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+        <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-4 text-white sm:bottom-6 sm:left-7 sm:right-7">
+          <div className="min-w-0">
+            <div className="text-xs uppercase tracking-[0.2em] opacity-80">Elsewhere · Centro de viaje</div>
+            <h1 className="mt-2 font-display text-3xl font-medium sm:text-4xl">{destination || "Tu viaje"}</h1>
+            <p className="mt-2 max-w-2xl text-sm opacity-90">Tu itinerario, tu ubicación y los detalles importantes del viaje, reunidos en un solo lugar.</p>
           </div>
-          {shareMessage && <p className="mt-3 break-words text-xs opacity-90" role="status">{shareMessage}</p>}
-          {positionError && <p className="mt-3 text-xs opacity-90" role="status">{positionError}</p>}
-          {position && <p className="mt-3 text-xs opacity-90">Ubicación actual activa solo en esta pantalla. No se comparte en directo.</p>}
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button type="button" onClick={locateMe} disabled={locating} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-white/90 disabled:opacity-60"><LocateFixed className="h-4 w-4" />{locating ? "Localizando…" : position ? "Actualizar ubicación" : "Mi ubicación"}</button>
+            <button type="button" onClick={shareTrip} className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/20 px-4 py-2.5 text-sm backdrop-blur transition hover:bg-black/35"><Share2 className="h-4 w-4" />Compartir</button>
+          </div>
         </div>
-      </header>
+      </div>
+      {shareMessage && <p className="text-xs text-muted-foreground" role="status">{shareMessage}</p>}
+      {positionError && <p className="text-sm text-destructive" role="status">{positionError}</p>}
+
 
       <nav className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:grid-cols-4" aria-label="Herramientas del viaje">
         {TABS.map(({ id: tabId, label, icon: Icon }) => (
@@ -232,6 +236,7 @@ export default function TravelCompanion() {
 
       {tab === "overview" && (
         <div className="space-y-4">
+          <TravelNowDashboard trip={trip} tripId={id} position={position} onLocate={locateMe} locating={locating} onOpenTab={setTab} />
           <Panel icon={CloudSun} title="Tiempo y condiciones" description="Consulta la previsión meteorológica sin salir del centro de viaje. No son alertas de emergencia ni avisos automáticos.">
             <WeatherCard place={destination} />
             <div className="flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Para cierres, emergencias o alertas oficiales, consulta los canales locales. Elsewhere no monitoriza riesgos en segundo plano.</div>
