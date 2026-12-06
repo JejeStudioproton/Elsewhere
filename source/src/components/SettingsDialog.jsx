@@ -5,10 +5,11 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Check, Globe, Bell } from "lucide-react";
 import { LANGUAGES } from "@/lib/constants";
+import { languageLabel } from "@/lib/translations";
 import { useI18n } from "@/lib/I18nContext";
 
 export function LanguageDialog({ open, onOpenChange, current, onSave }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [selected, setSelected] = useState(current || "English");
   const [saving, setSaving] = useState(false);
 
