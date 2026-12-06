@@ -144,7 +144,7 @@ create policy "Admins can manage places" on public.places for all to authenticat
 using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
 with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
 
-do $$
+do $$$
 declare t text; op text;
 begin
   foreach t in array array['trips','trip_days','activities','accommodations','flights','reservations','expenses','collections','collection_items','saved_places','preferences']
@@ -192,7 +192,7 @@ with check (
   exists (select 1 from public.trip_days d where d.id = activities.trip_day_id and d.trip_id = activities.trip_id and d.created_by_id = (select auth.uid()))
 );
 
-do $
+do $$
 declare t text;
 begin
   foreach t in array array['accommodations','flights','reservations','expenses']
@@ -208,7 +208,7 @@ begin
       'Users update own ' || t, t, t
     );
   end loop;
-end $;
+end $$;
 
 drop policy if exists "Users insert own collection_items" on public.collection_items;
 create policy "Users insert own collection_items" on public.collection_items for insert to authenticated
