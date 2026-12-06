@@ -4,6 +4,7 @@
 // To add a new string: add the key to the `en` object and translate in other languages.
 
 import { connectTranslations } from "./connectTranslations";
+import { homeSearchTranslations } from "./homeSearchTranslations";
 
 // Maps the user-facing language name to ISO code
 export const LANG_CODE_MAP = {
@@ -1232,6 +1233,9 @@ const translations = {
 
 // Merge strings kept in separate modules (see connectTranslations.js).
 for (const [code, strings] of Object.entries(connectTranslations)) {
+  translations[code] = { ...(translations[code] || {}), ...strings };
+}
+for (const [code, strings] of Object.entries(homeSearchTranslations)) {
   translations[code] = { ...(translations[code] || {}), ...strings };
 }
 

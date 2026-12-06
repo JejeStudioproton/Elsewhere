@@ -237,23 +237,24 @@ export default function Home() {
       {/* Travel inspiration */}
       <section>
         <SectionHeader title={t("home.inspiration")} icon={Sparkles} />
-        <div className="grid md:grid-cols-2 gap-4">
-          <Link to="/explore" className="group relative block rounded-3xl overflow-hidden h-56 cover-img" style={{ backgroundImage: `url(${DESTINATION_IMAGES.Tokyo})` }}>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 text-white">
-              <p className="text-xs uppercase tracking-[0.2em] opacity-80">{t("home.cityGuide")}</p>
-              <h3 className="font-display text-2xl font-medium mt-1">{t("home.tokyoTitle")}</h3>
-              <p className="text-xs opacity-80 mt-1 inline-flex items-center gap-1">{t("home.exploreDest")} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" /></p>
-            </div>
-          </Link>
-          <Link to="/explore" className="group relative block rounded-3xl overflow-hidden h-56 cover-img" style={{ backgroundImage: `url(${DESTINATION_IMAGES.Bali})` }}>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 text-white">
-              <p className="text-xs uppercase tracking-[0.2em] opacity-80">{t("home.escape")}</p>
-              <h3 className="font-display text-2xl font-medium mt-1">{t("home.baliTitle")}</h3>
-              <p className="text-xs opacity-80 mt-1 inline-flex items-center gap-1">{t("home.exploreDest")} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" /></p>
-            </div>
-          </Link>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {[
+            { name: "Tokyo", title: "home.tokyoTitle", label: "home.cityGuide" },
+            { name: "Bali", title: "home.baliTitle", label: "home.escape" },
+            { name: "Lisbon", title: "home.lisbonTitle", label: "home.cityGuide" },
+            { name: "Paris", title: "home.parisTitle", label: "home.cityGuide" },
+            { name: "Rome", title: "home.romeTitle", label: "home.cityGuide" },
+            { name: "New York", title: "home.newYorkTitle", label: "home.cityGuide" },
+          ].map((destination) => (
+            <Link key={destination.name} to={`/explore?destination=${encodeURIComponent(destination.name)}`} className="group relative block rounded-3xl overflow-hidden h-56 cover-img" style={{ backgroundImage: `url(${DESTINATION_IMAGES[destination.name] || HOME_HERO})` }}>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 text-white">
+                <p className="text-xs uppercase tracking-[0.2em] opacity-80">{t(destination.label)}</p>
+                <h3 className="font-display text-2xl font-medium mt-1">{t(destination.title)}</h3>
+                <p className="text-xs opacity-80 mt-1 inline-flex items-center gap-1">{t("home.exploreDest")} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" /></p>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 

@@ -5,8 +5,10 @@ import {
   Compass, ArrowUpRight,
 } from "lucide-react";
 import { searchPlaces } from "@/lib/placesSearch";
+import { useI18n } from "@/lib/I18nContext";
 
 export default function SearchAutocomplete({ placeholder = "Search destinations, places, landmarks…", autoFocus, onSelect }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -104,7 +106,7 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
           onKeyDown={onKeyDown}
           autoFocus={autoFocus}
           placeholder={placeholder}
-          aria-label="Buscar destino"
+          aria-label={t("search.aria")}
           aria-expanded={open && query.trim().length >= 2}
           aria-controls="destination-search-results"
           role="combobox"
@@ -113,33 +115,33 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
         />
         {loading && <Loader2 className="absolute right-4 w-4 h-4 text-primary animate-spin" />}
         {!loading && query && (
-          <button type="button" aria-label="Borrar búsqueda" onClick={() => { setQuery(""); setResults([]); setOpen(false); }} className="absolute right-3 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+          <button type="button" aria-label={t("search.clear")} onClick={() => { setQuery(""); setResults([]); setOpen(false); }} className="absolute right-3 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
       {open && query.trim().length >= 2 && (
-        <div id="destination-search-results" role="listbox" aria-label="Resultados de destinos" className="absolute z-50 top-full mt-2.5 w-full rounded-2xl bg-card border border-border/80 shadow-xl shadow-black/[0.08] overflow-hidden">
+        <div id="destination-search-results" role="listbox" aria-label={t("search.resultsAria")} className="absolute z-50 top-full mt-2.5 w-full rounded-2xl bg-card border border-border/80 shadow-xl shadow-black/[0.08] overflow-hidden">
           <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-border/60">
             <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              {loading ? "Buscando destinos" : searchError ? "Búsqueda no disponible" : results.length ? "Resultados" : "Sin resultados"}
+              {loading ? t("search.searching") : searchError ? t("search.unavailable") : results.length ? t("search.results") : t("search.none")}
             </span>
-            {!loading && results.length > 0 && <span className="text-[11px] tabular-nums text-muted-foreground">{results.length} lugares</span>}
+            {!loading && results.length > 0 && <span className="text-[11px] tabular-nums text-muted-foreground">{results.length} {t("search.places")}</span>}
           </div>
           <div className="max-h-[min(360px,55vh)] overflow-y-auto p-1.5">
             {loading ? (
               <div className="flex items-center gap-3 px-3 py-5">
                 <div className="w-9 h-9 rounded-xl bg-secondary/60 flex items-center justify-center"><Loader2 className="w-4 h-4 text-primary animate-spin" /></div>
-                <div><p className="text-sm font-medium">Buscando lugares</p><p className="text-xs text-muted-foreground mt-0.5">Encontrando coincidencias para “{query.trim()}”</p></div>
+                <div><p className="text-sm font-medium">{t("search.loading")}</p><p className="text-xs text-muted-foreground mt-0.5">{t("search.finding", { query: query.trim() })}</p></div>
               </div>
             ) : searchError ? (
               <div className="px-4 py-5 text-sm text-destructive">{searchError}</div>
             ) : results.length === 0 ? (
               <div className="px-4 py-6 text-center">
                 <Compass className="w-6 h-6 text-muted-foreground/70 mx-auto mb-2" />
-                <p className="text-sm font-medium">No encontramos ese lugar</p>
-                <p className="text-xs text-muted-foreground mt-1">Prueba con el nombre de una ciudad o un país.</p>
+                <p className="text-sm font-medium">{t("search.noMatch")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("search.tryCity")}</p>
               </div>
             ) : (
               <ul className="space-y-0.5">
@@ -166,9 +168,9 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[14px] font-medium text-foreground truncate">{r.name}</span>
-                          <span className="block text-xs text-muted-foreground mt-1 truncate">{description || r.full_name || "Lugar"}</span>
+                          <span className="block text-xs text-muted-foreground mt-1 truncate">{description || r.full_name || t("search.place")}</span>
                         </span>
-                        {r.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">Selección</span>}
+                        {r.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">{t("search.selection")}</span>}
                         <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlight === i ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
                       </button>
                     </li>
@@ -177,7 +179,7 @@ export default function SearchAutocomplete({ placeholder = "Search destinations,
               </ul>
             )}
           </div>
-          {!loading && results.length > 0 && <div className="px-4 py-2 border-t border-border/60 bg-secondary/15"><p className="text-[10px] text-muted-foreground">Selecciona un resultado para confirmar el destino</p></div>}
+          {!loading && results.length > 0 && <div className="px-4 py-2 border-t border-border/60 bg-secondary/15"><p className="text-[10px] text-muted-foreground">{t("search.selectHint")}</p></div>}
         </div>
       )}
     </div>
