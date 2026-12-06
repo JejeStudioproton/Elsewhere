@@ -257,8 +257,18 @@ Deno.serve(async (req: Request) => {
     // fallback data, not AI-generated places; the itinerary still labels hours
     // and travel times as unverified.
     if (!realPlaces.length) {
-      const destinationKey = String(trip.destination || "").normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, "").split(",")[0].trim().toLowerCase();
+      // Resolve the destination independently of accents, country suffixes,
+      // and punctuation. The first segment is the city in values such as
+      // "Paris, France"; use a plain canonical key so fallback lookup cannot
+      // silently miss because of Unicode-normalization details.
+      const destinationKey = String(trip.destination || "")
+        .split(",")[0]
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9 ]/g, " ")
+        .trim()
+        .toLowerCase()
+        .replace(/\\s+/g, " ");
       const curatedPlaces: Record<string, any[]> = {
         paris: [
           { name: "Eiffel Tower", category: "Landmark", lat: 48.8584, lng: 2.2945 },
