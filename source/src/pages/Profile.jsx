@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder } from "lucide-react";
+import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug } from "lucide-react";
 import PreferenceForm from "@/components/PreferenceForm";
 import { LanguageDialog, NotificationsDialog } from "@/components/SettingsDialog";
 import { useToast } from "@/components/ui/use-toast";
@@ -195,6 +195,13 @@ export default function Profile() {
         </div>
       </div>
 
+      <Link to="/connect" className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left" aria-label={t("connect.title")}>
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+            <Plug className="w-5 h-5 text-primary" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("connect.title")}</p><p className="text-xs text-muted-foreground mt-1">{t("connect.subtitle")}</p></div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </Link>
       <LanguageDialog open={langOpen} onOpenChange={setLangOpen} current={preference?.language} onSave={saveLanguage} />
       <NotificationsDialog open={notifOpen} onOpenChange={setNotifOpen} prefs={preference} onSave={saveNotifications} />
 
