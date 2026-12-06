@@ -143,11 +143,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     const url = Deno.env.get('SUPABASE_URL');
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-    const authorization = req.headers.get('Authorization');
-    if (!url || !anonKey || !authorization) return json({ error: 'Supabase function is not configured' }, { status: 500 });
-    const supabase = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: userData, error: authError } = await supabase.auth.getUser();
-    if (authError || !userData.user) return json({ error: 'Unauthorized' }, { status: 401 });
+    if (!url || !anonKey) return json({ error: 'Supabase function is not configured' }, { status: 500 });
+
+    // Place discovery is public, read-only data (geocoding + public map sources).
+    // Do not require a signed-in user here: exploring a destination must work
+    // even when the visitor has no session or their session needs refreshing.
+    const supabase = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
 
     const body = await req.json().catch(() => ({}));
     const { destination, limit, phase } = body;
