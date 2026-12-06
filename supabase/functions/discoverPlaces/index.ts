@@ -311,6 +311,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
           }
         }
       }
+      // Broad areas need more than one geosearch centre: the geometric centre of
+      // Iceland, for example, is far from its populated areas. Search several
+      // grounded population/tourism centres when the primary sources are empty.
+      if (isBroadArea && osmPlaces.length === 0 && (phase || 'landmarks') !== 'amenities') {
+        const destinationKey = destination.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const broadCentres: Record<string, Array<{ lat: number; lng: number }>> = {
+          iceland: [
+            { lat: 64.1466, lng: -21.9426 }, // Reykjavik
+            { lat: 65.6835, lng: -18.1 }, // Akureyri
+            { lat: 63.4186, lng: -19.006 }, // Vik
+          ],
+          'swiss alps': [
+            { lat: 46.0207, lng: 7.7491 }, // Zermatt
+            { lat: 46.6863, lng: 7.8632 }, // Interlaken
+            { lat: 46.5197, lng: 6.6337 }, // Lausanne / Lake Geneva region
+            { lat: 46.8182, lng: 8.2275 }, // central Alps
+          ],
+        };
+        const centres = broadCentres[destinationKey] || [ { lat: geo.lat, lng: geo.lng } ];
+        const batches = await Promise.all(centres.map((center) =>
+          queryWikipediaGeosearch(geo.bbox, limit || 40, center).catch((error) => {
+            console.warn('Wikipedia broad-area fallback failed:', error);
+            return [];
+          })
+        ));
+        const known = new Set(osmPlaces.map((p: any) => String(p.name || '').trim().toLowerCase()));
+        for (const batch of batches) {
+          for (const place of batch) {
+            const key = String(place.name || '').trim().toLowerCase();
+            if (key && !known.has(key)) { known.add(key); osmPlaces.push(place); }
+          }
+        }
+        if (osmPlaces.length > 0) { serviceError = false; degraded = false; }
+      }
     } else {
       // Geocoded but without a bounding box: we cannot search the area. Say so
       // instead of returning an empty result as if the place had nothing.

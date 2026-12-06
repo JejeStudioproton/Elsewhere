@@ -274,11 +274,11 @@ const WIKIDATA_CATEGORIES: Record<string, string> = {
  * Unlike Wikidata SPARQL and Overpass, this is a lightweight MediaWiki query.
  * Returns article-backed places with coordinates; images can be resolved later.
  */
-export async function queryWikipediaGeosearch(bbox: number[], limit = 40): Promise<any[]> {
+export async function queryWikipediaGeosearch(bbox: number[], limit = 40, center?: { lat: number; lng: number }): Promise<any[]> {
   if (!bbox || bbox.length < 4) return [];
   const [south, north, west, east] = bbox;
-  const lat = (south + north) / 2;
-  const lng = (west + east) / 2;
+  const lat = center && Number.isFinite(center.lat) ? center.lat : (south + north) / 2;
+  const lng = center && Number.isFinite(center.lng) ? center.lng : (west + east) / 2;
   const radius = Math.min(10000, Math.max(1000, Math.round(Math.max(north - south, east - west) * 55000)));
   const max = Math.min(Math.max(limit, 1), 50);
   const params = new URLSearchParams({
