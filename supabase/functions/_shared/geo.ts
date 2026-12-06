@@ -270,6 +270,60 @@ const WIKIDATA_CATEGORIES: Record<string, string> = {
 };
 
 /**
+ * Independent live fallback using Wikipedia's geosearch API.
+ * Unlike Wikidata SPARQL and Overpass, this is a lightweight MediaWiki query.
+ * Returns article-backed places with coordinates; images can be resolved later.
+ */
+export async function queryWikipediaGeosearch(bbox: number[], limit = 40): Promise<any[]> {
+  if (!bbox || bbox.length < 4) return [];
+  const [south, north, west, east] = bbox;
+  const lat = (south + north) / 2;
+  const lng = (west + east) / 2;
+  const radius = Math.min(10000, Math.max(1000, Math.round(Math.max(north - south, east - west) * 55000)));
+  const max = Math.min(Math.max(limit, 1), 50);
+  const params = new URLSearchParams({
+    action: 'query',
+    list: 'geosearch',
+    gscoord: `${lat}|${lng}`,
+    gsradius: String(radius),
+    gslimit: String(max),
+    gsnamespace: '0',
+    format: 'json',
+    origin: '*',
+  });
+  const response = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?${params}`, {
+    headers: { 'User-Agent': UA, 'Accept': 'application/json' },
+  }, 8000);
+  if (!response.ok) throw new Error(`Wikipedia geosearch failed: ${response.status}`);
+  const data = await response.json();
+  const seen = new Set<string>();
+  return (data.query?.geosearch || [])
+    .filter((item: any) => {
+      const name = String(item.title || '').trim();
+      const itemLat = Number(item.lat);
+      const itemLng = Number(item.lon);
+      if (!name || !Number.isFinite(itemLat) || !Number.isFinite(itemLng)) return false;
+      if (itemLat < south || itemLat > north || itemLng < west || itemLng > east) return false;
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((item: any) => ({
+      id: `wikipedia_${item.pageid}`,
+      name: item.title,
+      category: 'Landmark',
+      lat: Number(item.lat),
+      lng: Number(item.lon),
+      address: '',
+      image: null,
+      wikipedia: item.title,
+      source: 'wikipedia',
+    }))
+    .slice(0, max);
+}
+
+/**
  * Notable places inside a bounding box, sourced from Wikidata instead of
  * OpenStreetMap. Used as a secondary source when the Overpass API is
  * unreachable: results are real, citable entities, each ordered by how many
