@@ -19,6 +19,28 @@ const GEO_TYPES = ['country', 'region', 'city', 'town', 'village', 'municipality
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 
+const CURATED_DESTINATION_GEO: Record<string, any> = {
+  iceland: { name: 'Iceland', type: 'country', country: 'Iceland', country_code: 'is', lat: 64.9631, lng: -19.0208, bbox: [63.3, 66.6, -24.5, -13.0], place_id: 'fallback_iceland', display_name: 'Iceland' },
+  kyoto: { name: 'Kyoto', type: 'city', country: 'Japan', country_code: 'jp', lat: 35.0116, lng: 135.7681, bbox: [34.9, 35.1, 135.65, 135.85], place_id: 'fallback_kyoto', display_name: 'Kyoto, Japan' },
+  lisbon: { name: 'Lisbon', type: 'city', country: 'Portugal', country_code: 'pt', lat: 38.7223, lng: -9.1393, bbox: [38.68, 38.80, -9.23, -9.08], place_id: 'fallback_lisbon', display_name: 'Lisbon, Portugal' },
+  lisboa: { name: 'Lisbon', type: 'city', country: 'Portugal', country_code: 'pt', lat: 38.7223, lng: -9.1393, bbox: [38.68, 38.80, -9.23, -9.08], place_id: 'fallback_lisbon', display_name: 'Lisbon, Portugal' },
+  tokyo: { name: 'Tokyo', type: 'city', country: 'Japan', country_code: 'jp', lat: 35.6762, lng: 139.6503, bbox: [35.52, 35.82, 139.55, 139.92], place_id: 'fallback_tokyo', display_name: 'Tokyo, Japan' },
+  bali: { name: 'Bali', type: 'region', country: 'Indonesia', country_code: 'id', lat: -8.4095, lng: 115.1889, bbox: [-8.85, -8.05, 114.4, 115.75], place_id: 'fallback_bali', display_name: 'Bali, Indonesia' },
+  paris: { name: 'Paris', type: 'city', country: 'France', country_code: 'fr', lat: 48.8566, lng: 2.3522, bbox: [48.80, 48.92, 2.22, 2.47], place_id: 'fallback_paris', display_name: 'Paris, France' },
+  rome: { name: 'Rome', type: 'city', country: 'Italy', country_code: 'it', lat: 41.9028, lng: 12.4964, bbox: [41.80, 42.00, 12.35, 12.60], place_id: 'fallback_rome', display_name: 'Rome, Italy' },
+  'new york': { name: 'New York', type: 'city', country: 'United States', country_code: 'us', lat: 40.7128, lng: -74.0060, bbox: [40.49, 40.92, -74.27, -73.68], place_id: 'fallback_new_york', display_name: 'New York, United States' },
+  santorini: { name: 'Santorini', type: 'region', country: 'Greece', country_code: 'gr', lat: 36.3932, lng: 25.4615, bbox: [36.32, 36.48, 25.32, 25.52], place_id: 'fallback_santorini', display_name: 'Santorini, Greece' },
+  marrakech: { name: 'Marrakech', type: 'city', country: 'Morocco', country_code: 'ma', lat: 31.6295, lng: -7.9811, bbox: [31.55, 31.72, -8.08, -7.88], place_id: 'fallback_marrakech', display_name: 'Marrakech, Morocco' },
+  'cape town': { name: 'Cape Town', type: 'city', country: 'South Africa', country_code: 'za', lat: -33.9249, lng: 18.4241, bbox: [-34.1, -33.75, 18.25, 18.65], place_id: 'fallback_cape_town', display_name: 'Cape Town, South Africa' },
+  'swiss alps': { name: 'Swiss Alps', type: 'region', country: 'Switzerland', country_code: 'ch', lat: 46.8, lng: 8.2, bbox: [45.7, 47.8, 6.8, 10.5], place_id: 'fallback_swiss_alps', display_name: 'Swiss Alps, Switzerland' },
+};
+
+function curatedDestinationGeo(query: string) {
+  const key = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const match = CURATED_DESTINATION_GEO[key];
+  return match ? { ...match, bbox: [...match.bbox] } : null;
+}
+
 /** Independent fallback for Nominatim failures or empty matches. */
 async function geocodePhoton(query: string) {
   const controller = new AbortController();
@@ -162,6 +184,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     //    the first phase to avoid a second geocoding round trip.
     let geo = pickClientGeo(body.geo);
     let geocodeFailed = false;
+    let geocodeFallbackUsed = false;
     if (!geo) {
       try {
         geo = await geocodeDestination(destination.trim());
@@ -174,9 +197,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!geo) {
         try {
           geo = await geocodePhoton(destination.trim());
+          if (!geo) geocodeFailed = true;
         } catch (error) {
           console.warn('Photon geocoding failed:', error);
           geocodeFailed = true;
+        }
+      }
+
+      // When both live geocoders fail, keep featured destinations usable with
+      // maintained coordinates and bounding boxes rather than returning 502.
+      if (!geo) {
+        const fallbackGeo = curatedDestinationGeo(destination.trim());
+        if (fallbackGeo) {
+          geo = fallbackGeo;
+          geocodeFallbackUsed = true;
+          console.warn('Using curated destination coordinates because live geocoders are unavailable:', fallbackGeo.name);
         }
       }
     }
@@ -212,8 +247,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const isBroadArea = scope === 'country' || scope === 'region';
     let osmPlaces: any[] = [];
     let subDestinations: any[] = [];
-    let serviceError = false;
-    let degraded = false;
+    let serviceError = geocodeFallbackUsed;
+    let degraded = geocodeFallbackUsed;
 
     if (geo.bbox) {
       if (scope === 'country' && geo.country_code) {
