@@ -45,6 +45,9 @@ export async function searchPhoton(query: string, limit = 8): Promise<any[]> {
       ? (country && name !== country ? `${name}, ${country}` : name)
       : (city && country ? `${city}, ${country}` : (country || name));
     const osmId = props.osm_id ? `osm_${props.osm_id}` : `photon_${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}_${latitude}_${longitude}`;
+    const extent = Array.isArray(props.extent) && props.extent.length === 4
+      ? [props.extent[1], props.extent[3], props.extent[0], props.extent[2]]
+      : null;
     return {
       id: osmId,
       name,
@@ -55,7 +58,7 @@ export async function searchPhoton(query: string, limit = 8): Promise<any[]> {
       country,
       latitude,
       longitude,
-      bbox: Array.isArray(props.extent) && props.extent.length === 4 ? props.extent : null,
+      bbox: extent,
       place_id: osmId,
       source: "photon",
     };
