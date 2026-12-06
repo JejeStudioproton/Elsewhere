@@ -65,13 +65,6 @@ export default function Home() {
     <div className="space-y-14 pt-2 pb-6">
       {/* Welcome — centered, premium */}
       <div className="text-center pt-2 relative">
-        <Link to="/profile" aria-label={t("nav.profile")} title={t("nav.profile")} className="absolute right-0 top-0 z-10 w-10 h-10 md:w-11 md:h-11 rounded-full border-2 border-background bg-card shadow-md overflow-hidden flex items-center justify-center text-sm font-medium text-primary ring-1 ring-border hover:ring-primary/50 transition">
-          {(preference?.photo || preference?.avatar_url || preference?.avatar || preference?.profile_image || preference?.image) ? (
-            <img src={preference.photo || preference.avatar_url || preference.avatar || preference.profile_image || preference.image} alt="" className="w-full h-full object-cover object-center" loading="eager" />
-          ) : (
-            <span className="select-none">{(preference?.name || "?").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
-          )}
-        </Link>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Elsewhere</p>
         <h1 className="font-display text-4xl md:text-5xl font-medium mt-3 text-balance">
           {t("home.greeting")}, {name}
