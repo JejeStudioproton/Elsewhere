@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -60,6 +60,13 @@ export default function TravelCompanion() {
   const [translated, setTranslated] = useState("");
   const [translationError, setTranslationError] = useState("");
   const [translating, setTranslating] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [voiceInterim, setVoiceInterim] = useState("");
+  const [voiceTranslation, setVoiceTranslation] = useState("");
+  const [voiceError, setVoiceError] = useState("");
+  const recognitionRef = useRef(null);
+  const translationQueueRef = useRef(Promise.resolve());
   const [shareMessage, setShareMessage] = useState("");
   const [position, setPosition] = useState(null);
   const [positionError, setPositionError] = useState("");
@@ -143,6 +150,82 @@ export default function TravelCompanion() {
       setTranslating(false);
     }
   };
+
+  const stopVoiceTranslation = () => {
+    try { recognitionRef.current?.stop(); } catch { /* ya estaba detenido */ }
+    recognitionRef.current = null;
+    setVoiceListening(false);
+    setVoiceInterim("");
+  };
+
+  const startVoiceTranslation = () => {
+    setVoiceError("");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Este navegador no permite reconocer voz en directo. Prueba con un navegador compatible y actualizado.");
+      return;
+    }
+    if (sourceLanguage === targetLanguage) {
+      setVoiceError("Elige dos idiomas distintos para traducir la conversación.");
+      return;
+    }
+    stopVoiceTranslation();
+    setVoiceTranscript("");
+    setVoiceInterim("");
+    setVoiceTranslation("");
+    translationQueueRef.current = Promise.resolve();
+    const recognition = new SpeechRecognition();
+    recognition.lang = ({ es: "es-ES", en: "en-US", fr: "fr-FR", de: "de-DE", it: "it-IT", pt: "pt-PT", ja: "ja-JP", zh: "zh-CN", ko: "ko-KR", ar: "ar-SA" })[sourceLanguage] || sourceLanguage;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => setVoiceListening(true);
+    recognition.onresult = (event) => {
+      let interim = "";
+      const finalized = [];
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const text = result?.[0]?.transcript?.trim();
+        if (!text) continue;
+        if (result.isFinal) finalized.push(text);
+        else interim += text + " ";
+      }
+      setVoiceInterim(interim.trim());
+      if (finalized.length) {
+        const chunk = finalized.join(" ").trim();
+        setVoiceTranscript((current) => current + (current ? " " : "") + chunk);
+        translationQueueRef.current = translationQueueRef.current.then(async () => {
+          const params = new URLSearchParams({ q: chunk, langpair: sourceLanguage + "|" + targetLanguage });
+          const response = await fetch("https://api.mymemory.translated.net/get?" + params.toString());
+          if (!response.ok) throw new Error("No se pudo traducir una parte de la conversación.");
+          const data = await response.json();
+          const result = data?.responseData?.translatedText;
+          if (!result || data?.responseStatus >= 400) throw new Error("La traducción en directo ha fallado. Puedes detenerla e intentarlo de nuevo.");
+          setVoiceTranslation((current) => current + (current ? " " : "") + result);
+        }).catch((error) => setVoiceError(error.message || "No se pudo traducir la voz reconocida."));
+      }
+    };
+    recognition.onerror = (event) => {
+      const messages = { "not-allowed": "Permite el acceso al micrófono en los ajustes del navegador para usar el intérprete.", "no-speech": "No se ha detectado voz. Acerca el dispositivo y vuelve a hablar.", "audio-capture": "No se ha encontrado un micrófono disponible.", network: "El reconocimiento de voz necesita conexión y ha fallado." };
+      setVoiceError(messages[event.error] || "El reconocimiento de voz se ha interrumpido (" + (event.error || "error desconocido") + ").");
+    };
+    recognition.onend = () => {
+      setVoiceListening(false);
+      setVoiceInterim("");
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+    };
+    recognitionRef.current = recognition;
+    try { recognition.start(); } catch {
+      recognitionRef.current = null;
+      setVoiceListening(false);
+      setVoiceError("No se pudo iniciar el micrófono. Espera un momento y vuelve a intentarlo.");
+    }
+  };
+
+  useEffect(() => () => {
+    try { recognitionRef.current?.stop(); } catch { /* limpieza al salir */ }
+    recognitionRef.current = null;
+  }, []);
 
   const locateMe = () => {
     setPositionError("");
@@ -319,6 +402,27 @@ export default function TravelCompanion() {
             </form>
             {translated && <div className="rounded-2xl bg-secondary/40 p-4"><p className="mb-1 text-xs text-muted-foreground">Traducción</p><p className="whitespace-pre-wrap text-sm">{translated}</p><button type="button" onClick={() => navigator.clipboard?.writeText(translated)} className="mt-3 text-xs font-medium text-primary underline">Copiar traducción</button></div>}
             {translationError && <p className="text-sm text-destructive" role="alert">{translationError}</p>}
+            <div className="mt-5 space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <div>
+                <h3 className="font-medium">Intérprete de voz en directo</h3>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">Habla o acerca el dispositivo a la persona. El reconocimiento puede depender del navegador y algunos servicios procesan el audio fuera del dispositivo. Pide permiso antes de captar la voz de otra persona.</p>
+              </div>
+              <button type="button" onClick={voiceListening ? stopVoiceTranslation : startVoiceTranslation} className={`w-full rounded-full px-4 py-3 text-sm font-medium transition ${voiceListening ? "border border-destructive/40 bg-background text-destructive" : "bg-primary text-primary-foreground"}`}>
+                {voiceListening ? "Detener intérprete" : "Iniciar traducción por voz"}
+              </button>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="min-w-0 rounded-xl border border-border bg-background p-3">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">Lo que se oye · {LANGUAGES.find(([code]) => code === sourceLanguage)?.[1]}</p>
+                  <p className="whitespace-pre-wrap break-words text-sm">{voiceTranscript || "El texto reconocido aparecerá aquí."}{voiceInterim && <span className="text-muted-foreground"> {voiceInterim}</span>}</p>
+                </div>
+                <div className="min-w-0 rounded-xl border border-border bg-background p-3">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">Traducción · {LANGUAGES.find(([code]) => code === targetLanguage)?.[1]}</p>
+                  <p className="whitespace-pre-wrap break-words text-sm">{voiceTranslation || "La traducción aparecerá aquí a medida que se reconozcan frases."}</p>
+                </div>
+              </div>
+              {voiceListening && <p className="text-xs text-primary" role="status">Escuchando… La traducción aparece por fragmentos, con un pequeño retraso.</p>}
+              {voiceError && <p className="text-sm text-destructive" role="alert">{voiceError}</p>}
+            </div>
           </Panel>
           <Panel icon={Plane} title="Información de vuelos" description="Gestiona tus vuelos guardados en la app. El seguimiento en tiempo real requiere conectar un proveedor de datos de vuelos.">
             <p className="text-sm text-muted-foreground">Añade número, horarios, aeropuertos, terminal y puerta en la sección «Mi viaje». Esta información es la que tú guardes; no se presenta como estado en directo.</p>
