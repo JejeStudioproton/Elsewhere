@@ -1,7 +1,7 @@
 // Client-side wrapper for the discoverPlaces backend function.
 // Discovers real places within a destination using OpenStreetMap.
 
-import { base44 } from "@/api/base44Client";
+import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 // Hard client-side ceiling. Kept above the function's own network budget
 // (~8s geocode + 2×8s Overpass) so we abort only when the function is truly
@@ -38,6 +38,12 @@ export async function discoverPlaces(destination, limit = 60, phase = "landmarks
     };
   }
 
+  if (!isSupabaseConfigured || !supabase) {
+    const err = new Error("Supabase is not configured for place discovery.");
+    err.kind = "configuration";
+    throw err;
+  }
+
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
@@ -48,7 +54,15 @@ export async function discoverPlaces(destination, limit = 60, phase = "landmarks
   });
 
   try {
-    const res = await Promise.race([base44.functions.invoke("discoverPlaces", payload), timeout]);
+    const res = await Promise.race([supabase.functions.invoke("discoverPlaces", { body: payload }), timeout]);
+    if (res.error) {
+      const status = res.error.context?.status || res.error.status;
+      if (status === 404) return { destination: null, places: [], subDestinations: [], notFound: true };
+      const err = new Error(res.error.message || "Place discovery request failed");
+      err.status = status;
+      err.kind = status === 502 || status >= 500 ? "provider" : "unknown";
+      throw err;
+    }
     return res.data;
   } catch (e) {
     const status = e?.response?.status || e?.status;
