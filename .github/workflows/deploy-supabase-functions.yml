@@ -28,7 +28,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
-          supabase functions deploy searchPlaces --yes --project-ref "$SUPABASE_PROJECT_ID"
-          supabase functions deploy discoverPlaces --yes --project-ref "$SUPABASE_PROJECT_ID"
-          supabase functions deploy resolvePlaceImage --yes --project-ref "$SUPABASE_PROJECT_ID"
-          supabase functions deploy generateItinerary --yes --project-ref "$SUPABASE_PROJECT_ID"
+          supabase functions deploy searchPlaces --project-ref "$SUPABASE_PROJECT_ID" --yes
+          supabase functions deploy discoverPlaces --project-ref "$SUPABASE_PROJECT_ID" --yes
+          supabase functions deploy resolvePlaceImage --project-ref "$SUPABASE_PROJECT_ID" --yes
+          supabase functions deploy generateItinerary --project-ref "$SUPABASE_PROJECT_ID" --yes
