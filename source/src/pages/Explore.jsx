@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle } from "lucide-react";
-import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG, DESTINATION_IMAGES, DESTINATION_TAGLINES } from "@/lib/travelImages";
+import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG, DESTINATION_IMAGES } from "@/lib/travelImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
 import PlaceCard from "@/components/explore/PlaceCard";
@@ -18,6 +18,12 @@ const PAGE_SIZE = 12;
 const CURATED_DESTINATIONS = [
   "Iceland", "Kyoto", "Lisbon", "Tokyo", "Bali", "Paris", "Rome", "New York", "Santorini", "Marrakech", "Cape Town", "Swiss Alps",
 ];
+const normalizeDestination = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const matchesDestination = (place, destination) => {
+  const placeDestination = normalizeDestination(place.destination || place.country);
+  const requested = normalizeDestination(destination);
+  return !!placeDestination && !!requested && (placeDestination === requested || placeDestination.startsWith(requested + ",") || requested.startsWith(placeDestination + ",") || placeDestination.includes(requested));
+};
 const PHASE2_TAB_KEYS = new Set(["restaurants", "hotels", "nightlife", "shopping"]);
 
 export default function Explore() {
@@ -347,14 +353,14 @@ export default function Explore() {
               {t("explore.backToExplore")}
             </button>
           </div>
-        ) : providerDown && dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).length > 0 ? (
+        ) : providerDown && dbPlaces.filter((p) => matchesDestination(p, destination)).length > 0 ? (
           <section>
             <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4">
               <p className="text-sm">{t("explore.degradedNotice")}</p>
               <p className="text-xs text-muted-foreground mt-1">Mostrando lugares del catálogo mientras el servicio de mapas no responde.</p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-              {dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).map((p) => (
+              {dbPlaces.filter((p) => matchesDestination(p, destination)).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
             </div>
@@ -369,11 +375,11 @@ export default function Explore() {
               <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
             </div>
           </section>
-        ) : fatalError && dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).length > 0 ? (
+        ) : fatalError && dbPlaces.filter((p) => matchesDestination(p, destination)).length > 0 ? (
           <section>
             <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {destination}.</p></div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-              {dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).map((p) => (
+              {dbPlaces.filter((p) => matchesDestination(p, destination)).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
             </div>
@@ -400,7 +406,7 @@ export default function Explore() {
               <section>
                 <h3 className="font-display text-xl font-medium mb-4">{t("explore.citiesAndTowns")}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {subDestinations.slice(0, 9).map((d) => (
+                  {subDestinations.map((d) => (
                     <SubDestinationCard key={d.place_id || d.name} dest={d} />
                   ))}
                 </div>
@@ -410,7 +416,7 @@ export default function Explore() {
               <section>
                 <h3 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h3>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filtered.slice(0, 9).map((p) => (
+                  {filtered.map((p) => (
                     <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
                   ))}
                 </div>
@@ -471,9 +477,10 @@ export default function Explore() {
 function DestinationExperience({ destination, destInfo, scope, count, subDestCount, onBack, tabs, tab, setTab }) {
   const { t } = useI18n();
   // Resolve a real destination image via Wikipedia
-  const [heroImg, setHeroImg] = useState(null);
+  const [heroImg, setHeroImg] = useState(() => DESTINATION_IMAGES[destination] || null);
   useEffect(() => {
     if (destInfo?.image) { setHeroImg(destInfo.image); return; }
+    setHeroImg(DESTINATION_IMAGES[destination] || null);
     // Lazy resolve via the resolvePlaceImage function
     let active = true;
     import("@/lib/placeImages").then(({ resolvePlaceImage }) => {
@@ -530,7 +537,7 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
 function OverviewGrid({ places, savedIds, onSave }) {
   const { t } = useI18n();
   const highlights = places.slice(0, 3);
-  const rest = places.slice(3, 9);
+  const rest = places.slice(3);
   return (
     <div className="space-y-8">
       <div>
