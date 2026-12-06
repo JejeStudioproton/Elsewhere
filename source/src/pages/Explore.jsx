@@ -18,6 +18,21 @@ const PAGE_SIZE = 12;
 const CURATED_DESTINATIONS = [
   "Iceland", "Kyoto", "Lisbon", "Tokyo", "Bali", "Paris", "Rome", "New York", "Santorini", "Marrakech", "Cape Town", "Swiss Alps",
 ];
+
+const DESTINATION_DESCRIPTIONS = {
+  Iceland: "Descubre paisajes volcánicos, glaciares, cascadas y aguas termales en una isla marcada por la naturaleza.",
+  Kyoto: "Templos históricos, jardines tradicionales, calles tranquilas y arquitectura japonesa conviven en la antigua capital imperial.",
+  Lisbon: "Barrios en colinas, tranvías, miradores y una larga tradición marítima junto a la desembocadura del Tajo.",
+  Tokyo: "Una metrópolis donde los barrios modernos, la gastronomía, los santuarios y las tradiciones japonesas se encuentran.",
+  Bali: "Paisajes tropicales, terrazas de arroz, templos y pueblos con una cultura local muy presente.",
+  Paris: "Arquitectura monumental, museos, cafés y paseos junto al Sena forman parte de la vida de la capital francesa.",
+  Rome: "Ruinas de la antigua Roma, plazas históricas, iglesias y gastronomía italiana en una ciudad con capas de historia.",
+  "New York": "Barrios muy distintos, museos, parques y arquitectura urbana en una de las grandes ciudades de Estados Unidos.",
+  Santorini: "Pueblos blancos sobre acantilados, vistas del mar Egeo y paisajes volcánicos en las islas griegas.",
+  Marrakech: "Zocos, patios, jardines y arquitectura tradicional alrededor de la medina histórica de Marruecos.",
+  "Cape Town": "Montañas, costa, jardines y barrios culturales se combinan entre el océano Atlántico y la península del Cabo.",
+  "Swiss Alps": "Valles alpinos, lagos, pueblos de montaña y rutas panorámicas entre algunos de los paisajes más conocidos de Suiza.",
+};
 const normalizeDestination = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const matchesDestination = (place, destination) => {
   const placeDestination = normalizeDestination(place.destination || place.country);
@@ -196,6 +211,8 @@ export default function Explore() {
           scope={scope}
           count={allPlaces.length}
           subDestCount={subDestinations.length}
+          loadingError={providerDown || fatalError}
+          onRetry={() => refetchLandmarks()}
           onBack={clearDestination}
           tabs={availableTabs}
           tab={tab}
@@ -366,15 +383,7 @@ export default function Explore() {
             </div>
           </section>
         ) : providerDown ? (
-          <section className="rounded-3xl border border-border bg-card p-8 text-center">
-            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
-            <p className="font-medium">{t("explore.noPlaces")}</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">Ahora mismo no hay lugares disponibles para este destino. Puedes volver a explorar o intentarlo de nuevo.</p>
-            <div className="flex items-center justify-center gap-3 mt-5">
-              <button onClick={clearDestination} className="px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">{t("explore.backToExplore")}</button>
-              <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
-            </div>
-          </section>
+          null
         ) : fatalError && dbPlaces.filter((p) => matchesDestination(p, destination)).length > 0 ? (
           <section>
             <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {destination}.</p></div>
@@ -385,15 +394,7 @@ export default function Explore() {
             </div>
           </section>
         ) : fatalError ? (
-          <section className="rounded-3xl border border-border bg-card p-8 text-center">
-            <Compass className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
-            <p className="font-medium">{t("explore.noPlaces")}</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">Ahora mismo no hay lugares disponibles para este destino. Puedes volver a explorar o intentarlo de nuevo.</p>
-            <div className="flex items-center justify-center gap-3 mt-5">
-              <button onClick={clearDestination} className="px-5 py-2.5 rounded-full border border-border text-sm font-medium hover:border-primary/40 transition">{t("explore.backToExplore")}</button>
-              <button onClick={() => refetchLandmarks()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("explore.retry")}</button>
-            </div>
-          </section>
+          null
         ) : tab === "cities" && subDestinations.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {subDestinations.map((d) => (
@@ -474,7 +475,7 @@ export default function Explore() {
   );
 }
 
-function DestinationExperience({ destination, destInfo, scope, count, subDestCount, onBack, tabs, tab, setTab }) {
+function DestinationExperience({ destination, destInfo, scope, count, subDestCount, loadingError, onRetry, onBack, tabs, tab, setTab }) {
   const { t } = useI18n();
   // Resolve a real destination image via Wikipedia
   const [heroImg, setHeroImg] = useState(() => DESTINATION_IMAGES[destination] || null);
@@ -517,6 +518,27 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
           )}
         </div>
       </div>
+
+      <section className="rounded-3xl border border-border bg-card p-5 md:p-6 space-y-3">
+        <div>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Guía del destino</p>
+          <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
+          <p className="text-sm leading-6 text-muted-foreground mt-2">
+            {DESTINATION_DESCRIPTIONS[destination] || `Explora ${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.`}
+          </p>
+        </div>
+        {loadingError && (
+          <div className="rounded-2xl bg-secondary/30 border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1">
+              <p className="text-sm font-medium">No se han podido cargar los lugares ahora mismo.</p>
+              <p className="text-sm text-muted-foreground mt-1">La información del destino sigue disponible. Puedes volver a intentarlo sin salir de esta página.</p>
+            </div>
+            <button onClick={onRetry} className="shrink-0 rounded-full bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:opacity-90 transition">
+              {t("explore.retry")}
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Category menu — horizontally scrollable on mobile */}
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
