@@ -26,6 +26,7 @@ import Saved from '@/pages/Saved';
 import MapPage from '@/pages/Map';
 import OnTrip from '@/pages/OnTrip';
 import TravelCompanion from './pages/TravelCompanion';
+import TravelCenter from './pages/TravelCenter';
 import OAuthConsent from '@/pages/OAuthConsent';
 import Connect from '@/pages/Connect';
 import { Navigate } from 'react-router-dom';
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
           <Route path="/explore" element={<Explore />} />
           <Route path="/plan" element={<Plan />} />
           <Route path="/trips" element={<Trips />} />
+          <Route path="/travel-center" element={<TravelCenter />} />
           <Route path="/trip/:id" element={<TripOverview />} />
           <Route path="/place/:id" element={<PlaceDetail />} />
           <Route path="/saved" element={<Saved />} />
