@@ -26,7 +26,7 @@ export default function TravelCenter() {
     <div className="space-y-7 pt-2 pb-6">
       <div className="overflow-hidden rounded-3xl border border-border bg-card">
         <div className="p-6 md:p-8">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-secondary/35 text-secondary-foreground"><Compass className="h-6 w-6" /></div>
+          <Compass className="mb-4 h-6 w-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">ELSEWHERE · EN VIAJE</p>
           <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">Centro de viaje</h1>
           <p className="mt-2 max-w-xl text-muted-foreground">Abre el panel de cada viaje para consultar lugares, mapa, herramientas, agenda, vuelos, alojamiento y reservas en un mismo sitio.</p>
