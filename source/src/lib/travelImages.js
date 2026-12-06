@@ -12,6 +12,12 @@ export const DESTINATION_IMAGES = {
   Bali: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/9fc325e8f_generated_image.png",
   Rome: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/245131ec6_generated_image.png",
   "New York": "https://media.base44.com/images/public/6a8f010b32532b322917cc66/8d461d714_generated_image.png",
+  Kyoto: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=85",
+  Iceland: "https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=1400&q=85",
+  Santorini: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1400&q=85",
+  Marrakech: "https://images.unsplash.com/photo-1539020140153-e479b8c22e70?auto=format&fit=crop&w=1400&q=85",
+  "Cape Town": "https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=1400&q=85",
+  "Swiss Alps": "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1400&q=85",
 };
 
 export const DESTINATION_TAGLINES = {
@@ -21,6 +27,12 @@ export const DESTINATION_TAGLINES = {
   Bali: "Emerald rice terraces, sacred temples and slow island mornings.",
   Rome: "A living museum where antiquity and la dolce vita intertwine.",
   "New York": "The city that never sleeps, seen from every skyline angle.",
+  Kyoto: "Quiet lanes, wooden machiya houses and gardens shaped by the seasons.",
+  Iceland: "Open horizons, volcanic landscapes and waterfalls beneath vast skies.",
+  Santorini: "Whitewashed villages, blue domes and sunsets over the Aegean.",
+  Marrakech: "Hidden courtyards, tiled riads and the colours of the medina.",
+  "Cape Town": "Ocean horizons, mountain trails and a lively waterfront.",
+  "Swiss Alps": "Alpine lakes, mountain villages and trails above the clouds.",
 };
 
 export const destinationImage = (name) => DESTINATION_IMAGES[name];
