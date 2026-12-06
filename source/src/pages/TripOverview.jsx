@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Plane, BedDouble, CalendarClock, ListChecks, Wand2 } from "lucide-react";
+import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2 } from "lucide-react";
 import { img } from "@/lib/constants";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
