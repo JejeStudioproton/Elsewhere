@@ -84,8 +84,8 @@ export default function CommunityChat({ friends = [], statuses = [] }) {
           {visibleFriends.length ? visibleFriends.map((friend) => {
             const status = statuses.find((s) => s.user_id === friend.id);
             return <button key={friend.id} onClick={() => setActiveFriend(friend)} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${activeFriend?.id === friend.id ? "bg-primary/10" : "hover:bg-secondary/40"}`}>
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold">{friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-full w-full object-cover"/> : initials(friend.full_name)}<span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-emerald-500"/></span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{friend.full_name}</span><span className="block truncate text-xs text-muted-foreground">{status?.status_text || "Conectad con tu viaje"}</span></span>
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold">{friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-full w-full object-cover"/> : initials(friend.full_name)}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{friend.full_name}</span><span className="block truncate text-xs text-muted-foreground">{status?.status_text || "Disponible para hablar"}</span></span>
             </button>;
           }) : <p className="px-3 py-8 text-center text-sm text-muted-foreground">Añade amigos para empezar a chatear.</p>}
         </div>
