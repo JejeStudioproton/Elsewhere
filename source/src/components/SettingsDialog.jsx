@@ -35,7 +35,7 @@ export function LanguageDialog({ open, onOpenChange, current, onSave }) {
               onClick={() => setSelected(lang)}
               className={`flex items-center justify-between px-4 py-3 rounded-xl border text-sm transition ${selected === lang ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"}`}
             >
-              {lang}
+              {languageLabel(lang, language)}
               {selected === lang && <Check className="w-4 h-4 text-primary" />}
             </button>
           ))}
