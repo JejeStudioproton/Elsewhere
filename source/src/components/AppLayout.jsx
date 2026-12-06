@@ -105,8 +105,10 @@ export default function AppLayout() {
               );
             }
             return (
-              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center justify-center gap-1 flex-1 py-1.5 rounded-2xl transition", active && "bg-primary/10")}>
-                <Icon className={cn("w-5 h-5", active ? "text-primary" : "text-muted-foreground")} />
+              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-1 flex-1 py-1.5 rounded-xl transition">
+                <span className={cn("w-9 h-9 rounded-xl flex items-center justify-center transition-colors", active ? "bg-secondary text-primary" : "text-muted-foreground")}>
+                  <Icon className="w-5 h-5" />
+                </span>
                 <span className={cn("text-[10px]", active ? "text-primary font-semibold" : "text-muted-foreground")}>{item.label}</span>
               </Link>
             );
