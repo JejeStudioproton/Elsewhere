@@ -197,7 +197,38 @@ Deno.serve(async (req: Request) => {
     if (Number.isFinite(Number(trip.destination_lat)) && Number.isFinite(Number(trip.destination_lng))) {
       geo = { name: trip.destination, type: trip.destination_type || "place", country: trip.destination_country || "", lat: Number(trip.destination_lat), lng: Number(trip.destination_lng), bbox: trip.destination_bbox || null };
     } else {
+      // Prefer the full destination, but also resolve the city/region portion.
+      // Saved trips often store "Paris, France" while the geocoder's most
+      // useful match is simply "Paris"; a failed full-string lookup must not
+      // prevent the itinerary generator from searching for real places.
       try { geo = await geocodeDestination(trip.destination); } catch { geo = null; }
+      const shortDestination = String(trip.destination || "").split(",")[0].trim();
+      if ((!geo || !geo.bbox) && shortDestination && shortDestination.toLowerCase() !== String(trip.destination || "").trim().toLowerCase()) {
+        try {
+          const shortGeo = await geocodeDestination(shortDestination);
+          if (shortGeo?.bbox) geo = shortGeo;
+        } catch { /* continue to maintained coordinates below */ }
+      }
+    }
+
+    // Maintained coordinates are a last-resort geocoding fallback for featured
+    // destinations. They let the normal live place providers run even when a
+    // geocoder intermittently fails; they do not fabricate place results.
+    if (!geo?.bbox) {
+      const key = String(trip.destination || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase();
+      const curatedGeo: Record<string, any> = {
+        paris: { name: "Paris", type: "city", country: "France", lat: 48.8566, lng: 2.3522, bbox: [48.80, 48.92, 2.22, 2.47] },
+        "paris, france": { name: "Paris", type: "city", country: "France", lat: 48.8566, lng: 2.3522, bbox: [48.80, 48.92, 2.22, 2.47] },
+        kyoto: { name: "Kyoto", type: "city", country: "Japan", lat: 35.0116, lng: 135.7681, bbox: [34.9, 35.1, 135.65, 135.85] },
+        "kyoto, japan": { name: "Kyoto", type: "city", country: "Japan", lat: 35.0116, lng: 135.7681, bbox: [34.9, 35.1, 135.65, 135.85] },
+        lisbon: { name: "Lisbon", type: "city", country: "Portugal", lat: 38.7223, lng: -9.1393, bbox: [38.68, 38.80, -9.23, -9.08] },
+        "lisbon, portugal": { name: "Lisbon", type: "city", country: "Portugal", lat: 38.7223, lng: -9.1393, bbox: [38.68, 38.80, -9.23, -9.08] },
+        tokyo: { name: "Tokyo", type: "city", country: "Japan", lat: 35.6762, lng: 139.6503, bbox: [35.52, 35.82, 139.55, 139.92] },
+        "tokyo, japan": { name: "Tokyo", type: "city", country: "Japan", lat: 35.6762, lng: 139.6503, bbox: [35.52, 35.82, 139.55, 139.92] },
+        rome: { name: "Rome", type: "city", country: "Italy", lat: 41.9028, lng: 12.4964, bbox: [41.80, 42.00, 12.35, 12.60] },
+        "rome, italy": { name: "Rome", type: "city", country: "Italy", lat: 41.9028, lng: 12.4964, bbox: [41.80, 42.00, 12.35, 12.60] },
+      };
+      geo = curatedGeo[key] || null;
     }
 
     let osmPlaces: any[] = [];
