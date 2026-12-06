@@ -29,6 +29,8 @@ export default function Home() {
 
   const name = preference?.name?.split(" ")[0] || t("home.defaultTraveler");
 
+  const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+
   const currentTrip = sorted.find((trip) => tripStatus(trip) === "ongoing") || null;
   const { data: activeTripDays = [] } = useQuery({
     queryKey: ["home-active-days", currentTrip?.id],
@@ -64,7 +66,6 @@ export default function Home() {
   const completedScheduledCount = orderedActiveActivities.filter((activity) => completedActivityIds.includes(activity.id)).length;
   const scheduleProgress = orderedActiveActivities.length ? Math.min(100, Math.round(completedScheduledCount / orderedActiveActivities.length * 100)) : 0;
 
-  const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
   const upcomingTrip = sorted.find((t) => {
     const s = tripStatus(t);
     return s === "upcoming" || s === "ongoing";
