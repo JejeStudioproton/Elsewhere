@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, LogOut, UserRound } from "lucide-react";
+import { Home, Compass, Plus, Luggage, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
@@ -17,8 +17,6 @@ export default function AppLayout() {
     queryFn: async () => (await base44.entities.Preference.list())[0],
   });
 
-  // Sync the language from the Preference entity to the I18n provider.
-  // This ensures the app uses the user's saved language on every load.
   useEffect(() => {
     if (pref?.language) setLanguage(pref.language);
   }, [pref?.language, setLanguage]);
@@ -45,72 +43,54 @@ export default function AppLayout() {
     { to: "/travel-center", label: "Centro de viaje", icon: Compass },
   ];
 
+  const profileImage = pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image;
+  const initials = (pref.name || user?.email || "?").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Desktop top navigation */}
-      <header className="hidden md:flex sticky top-0 z-40 bg-background/85 backdrop-blur-md border-b border-border">
-        <div className="max-w-6xl w-full mx-auto px-8 h-16 flex items-center justify-between">
-          <Link to="/home" className="font-display text-2xl font-medium tracking-tight">
-            Elsewhere
-          </Link>
-          <nav className="flex items-center gap-1">
-            {navItems.filter((i) => !i.center).map((item) => {
-              const active = location.pathname === item.to || (item.to !== "/home" && location.pathname.startsWith(item.to)) || (item.to === "/trips" && location.pathname.startsWith("/trip/"));
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={cn(
-                    "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition",
-                    active ? "bg-primary text-primary-foreground" : "text-foreground/70 hover:bg-secondary/50"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-            <Link to="/plan" className="ml-2 inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm bg-secondary text-primary font-medium hover:bg-secondary/80 transition">
-              <Plus className="w-4 h-4" /> {t("nav.planTrip")}
+      {/* Keep the same compact header on phones, tablets and desktop. */}
+      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
+          <Link to="/home" className="font-display text-xl font-medium tracking-tight">Elsewhere</Link>
+          <div className="flex items-center gap-2">
+            <Link to="/profile" aria-label="Perfil" title="Perfil" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
+              {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
             </Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link to="/profile" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><UserRound className="w-4 h-4" /><span className="hidden lg:block">{pref.name || user?.email}</span></Link>
-            <button onClick={handleLogout} className="p-2 rounded-full hover:bg-secondary/50 text-muted-foreground" aria-label={t("profile.logout")}>
-              <LogOut className="w-4 h-4" />
+            <button onClick={handleLogout} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary/50" aria-label={t("profile.logout")} title={t("profile.logout")}>
+              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
       </header>
 
-      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background/90"><Link to="/home" className="font-display text-xl font-medium">Elsewhere</Link><Link to="/profile" aria-label="Perfil" title="Perfil" className="w-10 h-10 rounded-full border border-border overflow-hidden flex items-center justify-center text-primary bg-card shrink-0">{(pref?.photo || pref?.avatar_url || pref?.avatar || pref?.profile_image || pref?.image) ? <img src={pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image} alt="" className="w-full h-full object-cover" /> : <span className="text-sm font-medium">{(pref?.name || user?.email || "?").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}</Link></div>
-      <main className="max-w-6xl w-full mx-auto px-4 md:px-8 pt-4 pb-28 md:pb-12">
+      <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4">
         <Outlet context={{ preference: pref, refreshPref: () => qc.invalidateQueries({ queryKey: ["my-preference"] }) }} />
       </main>
 
-      {/* Mobile bottom navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur-md border-t border-border">
-        <div className="flex items-end justify-around h-16 px-2">
+      {/* The primary navigation stays at the bottom at every screen width. */}
+      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-end justify-around px-2">
           {navItems.map((item) => {
-            const active = location.pathname === item.to || (item.to !== "/home" && location.pathname.startsWith(item.to));
+            const active = location.pathname === item.to ||
+              (item.to !== "/home" && location.pathname.startsWith(item.to)) ||
+              (item.to === "/trips" && location.pathname.startsWith("/trip/"));
             const Icon = item.icon;
             if (item.center) {
               return (
-                <Link key={item.to} to={item.to} className="flex flex-col items-center -mt-6">
-                  <span className="w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg">
-                    <Icon className="w-6 h-6" />
+                <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center -mt-6">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
+                    <Icon className="h-6 w-6" />
                   </span>
-                  <span className="text-[10px] mt-1 text-primary font-medium">{item.label}</span>
+                  <span className="mt-1 text-[10px] font-medium text-primary">{item.label}</span>
                 </Link>
               );
             }
             return (
-              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-1 flex-1 py-1.5 rounded-xl transition">
-                <span className={cn("w-9 h-9 rounded-xl flex items-center justify-center transition-colors", active ? "bg-secondary text-primary" : "text-muted-foreground")}>
-                  <Icon className="w-5 h-5" />
+              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition">
+                <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl transition-colors", active ? "bg-secondary text-primary" : "text-muted-foreground")}>
+                  <Icon className="h-5 w-5" />
                 </span>
-                <span className={cn("text-[10px]", active ? "text-primary font-semibold" : "text-muted-foreground")}>{item.label}</span>
+                <span className={cn("max-w-full truncate text-[10px]", active ? "font-semibold text-primary" : "text-muted-foreground")}>{item.label}</span>
               </Link>
             );
           })}
