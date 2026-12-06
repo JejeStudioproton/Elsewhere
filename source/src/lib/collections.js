@@ -38,7 +38,7 @@ export async function addToCollection(collectionId, place) {
     place_address: place.address || place.place_address || "",
     place_lat: place.latitude ?? place.lat ?? place.place_lat ?? null,
     place_lng: place.longitude ?? place.lng ?? place.place_lng ?? null,
-    external_place: place.source !== "database",
+    external_place: place.external_place === true || place.source === "osm" || String(place.id || "").startsWith("osm_"),
   });
 }
 
