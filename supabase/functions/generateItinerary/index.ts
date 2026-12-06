@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { geocodeDestination, queryLandmarks, queryAmenities, queryWikipediaGeosearch } from "../_shared/geo.ts";
+import { searchPhoton } from "../_shared/photon.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -230,6 +231,33 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Independent global geocoder fallback. Unlike the curated coordinates below,
+    // Photon is not restricted to a hand-picked list of destinations.
+    if (!geo?.bbox) {
+      try {
+        const photonResults = await searchPhoton(trip.destination, 8);
+        const normalizedQuery = String(trip.destination || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+        const match = photonResults.find((p: any) => {
+          const type = String(p.type || "").toLowerCase();
+          const isGeographic = ["country", "region", "state", "county", "city", "town", "village", "municipality", "neighbourhood", "island", "archipelago"].includes(type);
+          const name = String(p.name || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+          return isGeographic && (name === normalizedQuery || normalizedQuery.startsWith(name + ",") || name.startsWith(normalizedQuery));
+        }) || photonResults.find((p: any) => p.bbox && ["country", "region", "state", "city", "town", "village", "municipality", "island", "archipelago"].includes(String(p.type || "").toLowerCase()));
+        if (match) {
+          geo = {
+            name: match.name,
+            type: match.type || "place",
+            country: match.country || "",
+            lat: Number(match.latitude),
+            lng: Number(match.longitude),
+            bbox: Array.isArray(match.bbox) && match.bbox.length === 4 ? match.bbox : null,
+          };
+        }
+      } catch (error) {
+        console.warn("Photon destination fallback failed during itinerary generation:", error);
+      }
+    }
+
     // Maintained coordinates are a last-resort geocoding fallback for featured
     // destinations. They let the normal live place providers run even when a
     // geocoder intermittently fails; they do not fabricate place results.
@@ -261,7 +289,7 @@ Deno.serve(async (req: Request) => {
     }
     const candidates = [
       ...(dbPlaces || []).map((p: any) => cleanPlace(p, "database")),
-      ...osmPlaces.map((p: any) => cleanPlace(p, "osm")),
+      ...osmPlaces.map((p: any) => cleanPlace(p, p.source || "osm")),
     ];
     const seen = new Set<string>();
     let realPlaces = candidates.filter((p) => {
@@ -275,6 +303,38 @@ Deno.serve(async (req: Request) => {
     // real landmarks for featured destinations. These entries are explicit
     // fallback data, not AI-generated places; the itinerary still labels hours
     // and travel times as unverified.
+    if (!realPlaces.length && geo?.bbox) {
+      // Global, provider-independent fallback: search Wikipedia around several
+      // points inside the selected destination. This works for islands and
+      // regions as well as cities, without adding one-off coordinates per country.
+      const [south, north, west, east] = geo.bbox.map(Number);
+      if ([south, north, west, east].every(Number.isFinite) && south < north && west < east) {
+        const latSpan = north - south;
+        const lngSpan = east - west;
+        const centres = [
+          { lat: geo.lat, lng: geo.lng },
+          { lat: south + latSpan * 0.25, lng: west + lngSpan * 0.25 },
+          { lat: south + latSpan * 0.25, lng: west + lngSpan * 0.75 },
+          { lat: south + latSpan * 0.75, lng: west + lngSpan * 0.25 },
+          { lat: south + latSpan * 0.75, lng: west + lngSpan * 0.75 },
+        ].filter((p) => p.lat >= south && p.lat <= north && p.lng >= west && p.lng <= east);
+        const batches = await Promise.all(centres.map((center) =>
+          queryWikipediaGeosearch(geo.bbox, 30, center).catch((error) => {
+            console.warn("Wikipedia multi-centre fallback failed:", error);
+            return [];
+          })
+        ));
+        const seenFallback = new Set<string>();
+        const fallbackPlaces = batches.flat().filter((place: any) => {
+          const key = String(place.name || "").trim().toLowerCase();
+          if (!key || seenFallback.has(key)) return false;
+          seenFallback.add(key);
+          return Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng));
+        });
+        if (fallbackPlaces.length) realPlaces = fallbackPlaces.slice(0, 100);
+      }
+    }
+
     if (!realPlaces.length) {
       // Resolve the destination independently of accents, country suffixes,
       // and punctuation. The first segment is the city in values such as
@@ -287,7 +347,7 @@ Deno.serve(async (req: Request) => {
         .replace(/[^a-zA-Z0-9 ]/g, " ")
         .trim()
         .toLowerCase()
-        .replace(/\\s+/g, " ");
+        .replace(/\s+/g, " ");
       const curatedPlaces: Record<string, any[]> = {
         paris: [
           { name: "Eiffel Tower", category: "Landmark", lat: 48.8584, lng: 2.2945 },

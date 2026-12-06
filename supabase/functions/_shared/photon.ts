@@ -34,12 +34,13 @@ export async function searchPhoton(query: string, limit = 8): Promise<any[]> {
     const rawType = String(props.type || props.osm_value || "").toLowerCase();
     const rawValue = String(props.osm_value || "").toLowerCase();
     const geographicTypes = new Set([
-      "country", "state", "region", "county", "city", "town", "village",
+      "country", "state", "region", "county", "city", "town", "village", "island", "archipelago", "islet",
       "municipality", "borough", "suburb", "district", "locality",
     ]);
     const isGeographic = geographicTypes.has(rawType) || geographicTypes.has(rawValue);
+    const normalizedType = geographicTypes.has(rawType) ? rawType : rawValue;
     const type = isGeographic
-      ? (geographicTypes.has(rawType) ? rawType : rawValue)
+      ? (normalizedType === "islet" ? "island" : normalizedType)
       : "place";
     const destination = isGeographic
       ? (country && name !== country ? `${name}, ${country}` : name)

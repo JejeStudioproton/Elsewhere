@@ -119,6 +119,7 @@ function mapNominatimType(type: string, cls: string, addresstype: string, addr: 
   // result IS, not what it's near. A landmark in Paris has addresstype like
   // "amenity" or "building", NOT "city" — even though addr.city is "Paris".
   if (at === 'country') return 'country';
+  if (at === 'island' || at === 'archipelago' || at === 'islet') return at === 'islet' ? 'island' : at;
   if (at === 'region' || at === 'state' || at === 'county' || at === 'state_district') return 'region';
   if (at === 'city') return 'city';
   if (at === 'town') return 'town';
@@ -128,7 +129,7 @@ function mapNominatimType(type: string, cls: string, addresstype: string, addr: 
 
   // 2. If addresstype is set but is NOT a geographic type, this is a POI
   // (landmark, restaurant, etc.) within a city — not the city itself.
-  const GEO_TYPES = ['country', 'region', 'state', 'county', 'state_district',
+  const GEO_TYPES = ['country', 'region', 'state', 'county', 'state_district', 'island', 'archipelago',
     'city', 'town', 'village', 'hamlet', 'municipality',
     'neighbourhood', 'quarter', 'suburb', 'city_district', 'borough'];
   if (at && !GEO_TYPES.includes(at)) return 'place';
@@ -143,6 +144,7 @@ function mapNominatimType(type: string, cls: string, addresstype: string, addr: 
 
   // 4. Fall back to class/type
   if (c === 'place') {
+    if (t === 'island' || t === 'archipelago' || t === 'islet') return t === 'islet' ? 'island' : t;
     if (t === 'city') return 'city';
     if (t === 'town') return 'town';
     if (t === 'village' || t === 'hamlet') return 'village';
@@ -624,7 +626,7 @@ export async function searchNominatim(query: string, limit = 8) {
     const destCity = addr.city || addr.town || addr.village || addr.municipality;
     const country = addr.country || '';
     const type = mapNominatimType(item.type, item.class, item.addresstype, addr);
-    const isGeographic = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood'].includes(type);
+    const isGeographic = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'island', 'archipelago'].includes(type);
 
     // For geographic entities, destination is the full name for context.
     // For POIs, destination is the city they're in (for PlaceDetail linking).
