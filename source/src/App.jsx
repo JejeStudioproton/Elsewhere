@@ -30,6 +30,9 @@ import TravelCenter from './pages/TravelCenter';
 import OAuthConsent from '@/pages/OAuthConsent';
 import Connect from '@/pages/Connect';
 import Community from '@/pages/Community';
+import FriendsPage from '@/pages/Friends';
+import AccountSettings from '@/pages/AccountSettings';
+import PrivacySettings from '@/pages/PrivacySettings';
 import { Navigate } from 'react-router-dom';
 import { I18nProvider } from '@/lib/I18nContext';
 
@@ -82,6 +85,9 @@ const AuthenticatedApp = () => {
           <Route path="/trip/:id/on-trip" element={<OnTrip />} />
           <Route path="/trip/:id/companion" element={<TravelCompanion />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/account-settings" element={<AccountSettings />} />
+          <Route path="/privacy-settings" element={<PrivacySettings />} />
           <Route path="/community" element={<Community />} />
           <Route path="/preferences" element={<Preferences />} />
           <Route path="/connect" element={<Connect />} />
