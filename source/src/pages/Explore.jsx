@@ -39,10 +39,9 @@ export default function Explore() {
   // Fetch curated database places for the landing view (featured destinations)
   const { data: dbPlaces = [] } = useQuery({
     queryKey: ["places", "all"],
-    queryFn: () => base44.entities.Place.list("-created_date", 200),
-    // Only the landing view needs the curated catalogue; a destination view
-    // already gets it merged into the discovery response.
-    enabled: !destination,
+    queryFn: () => base44.entities.Place.list("-created_date", 500),
+    // Keep the curated catalogue available as a fallback if live map discovery fails.
+    enabled: true,
   });
   const destinations = useMemo(() => [...new Set(dbPlaces.map((p) => p.destination))], [dbPlaces]);
 
@@ -211,6 +210,18 @@ export default function Explore() {
               </div>
       )}
 
+      {/* Featured places — all catalogue entries, immediately below search */}
+      {!destination && dbPlaces.length > 0 && (
+        <section>
+          <h2 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            {dbPlaces.map((place) => (
+              <PlaceCard key={place.id} place={place} saved={savedPlaceIds.has(place.id)} onSave={setSavePlace} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Featured destinations (landing view only) */}
       {!destination && destinations.length > 0 && (
         <section>
@@ -330,6 +341,18 @@ export default function Explore() {
               {t("explore.backToExplore")}
             </button>
           </div>
+        ) : providerDown && dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).length > 0 ? (
+          <section>
+            <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4">
+              <p className="text-sm">{t("explore.degradedNotice")}</p>
+              <p className="text-xs text-muted-foreground mt-1">Mostrando lugares del catálogo mientras el servicio de mapas no responde.</p>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {dbPlaces.filter((p) => String(p.destination || "").toLowerCase() === destination.toLowerCase()).map((p) => (
+                <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
+              ))}
+            </div>
+          </section>
         ) : providerDown ? (
           <div className="rounded-3xl border border-border bg-card p-8 text-center">
             <AlertCircle className="w-8 h-8 text-primary mx-auto mb-3" strokeWidth={1.5} />
