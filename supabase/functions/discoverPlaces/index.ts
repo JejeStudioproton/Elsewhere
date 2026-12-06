@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestinations, queryAttractions, queryWikidataCities, queryWikidataAttractions, clipBbox } from '../_shared/geo.ts';
+import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestinations, queryAttractions, queryWikidataCities, queryWikidataAttractions, queryWikipediaGeosearch, clipBbox } from '../_shared/geo.ts';
 
 // Discovers real places within a destination using OpenStreetMap.
 // Given a destination name (e.g. "Paris", "Tokyo", "a small town in Portugal"),
@@ -293,6 +293,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
               osmPlaces = [...osmPlaces, ...wd.filter((p: any) => !knownNames.has(String(p.name || '').trim().toLowerCase()))];
               degraded = true;
             }
+
+            // Third independent source: Wikipedia's geo-search API. This avoids
+            // returning an empty list when both Overpass and Wikidata are down.
+            if (osmPlaces.length === 0) {
+              const wiki = await queryWikipediaGeosearch(geo.bbox, limit || 40).catch((error) => {
+                console.warn('Wikipedia geosearch fallback failed:', error);
+                return [];
+              });
+              if (wiki.length > 0) {
+                osmPlaces = wiki;
+                // Live article-backed places are usable live results, not catalogue-only fallback.
+                serviceError = false;
+                degraded = false;
+              }
+            }
           }
         }
       }
@@ -301,6 +316,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // instead of returning an empty result as if the place had nothing.
       degraded = true;
       serviceError = true;
+    }
+
+    // A successful live place source should not leave the UI claiming that
+    // only catalogue results are available merely because geocoding needed
+    // maintained coordinates or a primary provider failed.
+    if (osmPlaces.length > 0) {
+      serviceError = false;
+      degraded = false;
     }
 
     // 3. Include curated database places for this destination — matched under
