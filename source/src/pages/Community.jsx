@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Compass, Sparkles } from "lucide-react";
 
 async function normalizeImage(file) {
   if (!file) return null;
@@ -138,14 +138,18 @@ export default function Community() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 pb-8 pt-2">
-      <header className="flex items-start justify-between gap-4">
-        <div><h1 className="font-display text-3xl md:text-4xl font-medium">Comunidad</h1><p className="mt-2 text-sm text-muted-foreground">Comparte fotos y momentos de tus viajes con tus amigos.</p></div>
-        <Link to="/profile" className="shrink-0 rounded-full border border-border px-4 py-2 text-sm hover:bg-secondary/30">Amigos</Link>
+      <header className="relative overflow-hidden rounded-[2rem] border border-border bg-card p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-primary/10 blur-2xl" />
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="max-w-xl"><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5" />Tu círculo de viaje</div><h1 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">Comunidad<span className="text-primary">.</span></h1><p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground sm:text-base">Momentos, lugares y recuerdos compartidos con las personas con las que viajas.</p></div>
+          <Link to="/friends" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background/80 px-3 py-2 text-sm transition hover:bg-secondary/40 sm:px-4"><Users className="h-4 w-4" /><span className="hidden sm:inline">Amigos</span><span className="sm:hidden">Ver</span></Link>
+        </div>
+        <div className="relative mt-6 flex flex-wrap gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/40 px-3 py-2"><Compass className="h-3.5 w-3.5" />Historias de viaje</span><span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/40 px-3 py-2"><Users className="h-3.5 w-3.5" />Solo amistades aceptadas</span></div>
       </header>
 
-      <form onSubmit={publish} className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-5">
-        <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary"><Users className="h-5 w-5" /></div><div><h2 className="font-medium">Crear publicación</h2><p className="text-xs text-muted-foreground">Visible para ti y tus amigos aceptados</p></div></div>
-        <textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={3} placeholder="¿Qué momento de tu viaje quieres compartir?" className="w-full resize-y rounded-xl border border-input bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+      <form onSubmit={publish} className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10"><ImagePlus className="h-5 w-5 text-primary" /></div><div><h2 className="font-display text-xl font-medium">Comparte un momento</h2><p className="text-xs text-muted-foreground">Visible para ti y tus amigos aceptados</p></div></div>
+        <textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={3} placeholder="¿Qué momento de tu viaje quieres compartir?" className="w-full resize-y rounded-2xl border border-input bg-background p-4 text-sm leading-6 outline-none transition focus:ring-2 focus:ring-ring" />
         {preview && <div className="relative overflow-hidden rounded-2xl bg-secondary/20"><img src={preview} alt="Vista previa de la publicación" className="max-h-[420px] w-full object-contain" /><button type="button" onClick={() => setFile(null)} className="absolute right-3 top-3 rounded-full bg-background/90 px-3 py-1.5 text-xs">Quitar foto</button></div>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -168,7 +172,7 @@ export default function Community() {
       })}</section>}
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between"><h2 className="font-display text-xl">Publicaciones</h2><span className="text-xs text-muted-foreground">{posts.length} recientes</span></div>
+        <div className="flex items-center justify-between"><h2 className="font-display text-2xl">Últimos momentos</h2><span className="text-xs text-muted-foreground">{posts.length} recientes</span></div>
         {loading ? <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="rounded-3xl border border-dashed border-border p-8 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h3 className="mt-3 font-medium">Tu comunidad empieza aquí</h3><p className="mt-1 text-sm text-muted-foreground">Publica una foto o añade amigos desde Perfil para ver sus momentos de viaje.</p><Link to="/profile" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm hover:bg-secondary/30">Buscar amigos</Link></div> : posts.map((post) => <article key={post.id} className="overflow-hidden rounded-3xl border border-border bg-card">
           <div className="flex items-center gap-3 p-4">
             {post.avatar_url ? <img src={post.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-sm font-medium">{(post.author_name || "?").slice(0,1).toUpperCase()}</div>}
@@ -176,7 +180,7 @@ export default function Community() {
             {post.author_id === user.id && <button onClick={() => deletePost(post)} aria-label="Eliminar publicación" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>}
           </div>
           {post.imageUrl && <img src={post.imageUrl} alt="Foto compartida" className="max-h-[620px] w-full bg-secondary/10 object-contain" />}
-          {post.caption && <p className="whitespace-pre-wrap px-4 py-4 text-sm leading-6">{post.caption}</p>}
+          {post.caption && <p className="whitespace-pre-wrap px-5 py-4 text-sm leading-7">{post.caption}</p>}
         </article>)}
       </section>
       <p className="text-xs text-muted-foreground">Las publicaciones y las fotos están limitadas a tu cuenta y a las amistades aceptadas. Los viajes compartidos muestran solo un resumen, no las reservas ni los datos privados.</p>
