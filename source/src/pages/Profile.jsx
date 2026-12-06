@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useOutletContext } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
 import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug } from "lucide-react";
-import PreferenceForm from "@/components/PreferenceForm";
+
 import { LanguageDialog, NotificationsDialog } from "@/components/SettingsDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { tripStatus } from "@/components/trip/TripCard";
@@ -16,7 +16,6 @@ export default function Profile() {
   const { preference, refreshPref } = useOutletContext();
   const { user, logout } = useAuth();
   const { t, setLanguage } = useI18n();
-  const qc = useQueryClient();
   const { toast } = useToast();
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -50,14 +49,6 @@ export default function Profile() {
     } finally {
       setUploading(false);
     }
-  };
-
-  const handleSave = async (form) => {
-    await base44.entities.Preference.update(preference.id, form);
-    try { await base44.auth.updateMe({ full_name: form.name }); } catch {}
-    await refreshPref();
-    qc.invalidateQueries({ queryKey: ["my-trips"] });
-    toast({ title: t("profile.prefsSaved") });
   };
 
   const handleLogout = () => { logout(false); window.location.href = "/login"; };
@@ -127,11 +118,12 @@ export default function Profile() {
         </Link>
       </div>
 
-      {/* Travel preferences */}
-      <div className="rounded-3xl bg-card border border-border p-6 md:p-8 shadow-sm">
-        <h3 className="font-display text-xl font-medium mb-6">{t("profile.travelPrefs")}</h3>
-        <PreferenceForm initial={preference} onSubmit={handleSave} submitLabel={t("profile.savePrefs")} includeAccount />
-      </div>
+      {/* Preferences live on a separate screen to keep this profile concise. */}
+      <Link to="/preferences" className="rounded-2xl bg-card border border-border p-5 flex items-center gap-4 hover:border-primary/40 transition">
+        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center"><Settings className="w-5 h-5 text-primary" /></div>
+        <div className="flex-1 min-w-0"><p className="font-medium">{t("profile.travelPrefs")}</p><p className="text-sm text-muted-foreground mt-1">Edita tus intereses y preferencias de viaje</p></div>
+        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+      </Link>
 
       {/* Quick links */}
       <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
