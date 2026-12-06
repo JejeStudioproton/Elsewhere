@@ -59,12 +59,18 @@ export default function Profile() {
       let bitmap;
       try {
         if (typeof createImageBitmap === "function") {
-          bitmap = await createImageBitmap(file);
-        } else {
+          try {
+            bitmap = await createImageBitmap(file);
+          } catch {
+            // Some browsers can decode a format through <img> even when
+            // createImageBitmap does not support it.
+          }
+        }
+        if (!bitmap) {
           bitmap = await new Promise((resolve, reject) => {
             const image = new Image();
             image.onload = () => resolve(image);
-            image.onerror = () => reject(new Error("Este formato de imagen no se puede abrir en el navegador. Prueba a exportarla como JPG."));
+            image.onerror = () => reject(new Error("Este formato de imagen no se puede abrir en el navegador. Prueba a exportarla como JPG o PNG."));
             image.src = imageUrl;
           });
         }
