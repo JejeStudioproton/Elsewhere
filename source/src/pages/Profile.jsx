@@ -22,6 +22,7 @@ export default function Profile() {
   const [uploading, setUploading] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
 
