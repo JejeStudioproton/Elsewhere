@@ -67,9 +67,14 @@ export default function Saved() {
 
   return (
     <div className="space-y-8 pt-2 pb-6">
-      <div>
-        <h1 className="font-display text-3xl md:text-4xl font-medium">{t("saved.title")}</h1>
-        <p className="text-muted-foreground mt-2">{t("saved.subtitle")}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-medium">{t("saved.title")}</h1>
+          <p className="text-muted-foreground mt-2">{t("saved.subtitle")}</p>
+        </div>
+        <Link to="/explore" className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
+          <FolderPlus className="w-4 h-4" /> Añadir lugares
+        </Link>
       </div>
 
       {/* Create new collection */}
