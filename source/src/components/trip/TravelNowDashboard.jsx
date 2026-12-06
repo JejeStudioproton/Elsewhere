@@ -3,12 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import {
   Activity, Clock3, MapPin, Plane, Hotel, CalendarClock, Navigation,
-  ArrowRight, RefreshCw, CircleCheck, AlertCircle, Compass,
+  ArrowRight, RefreshCw, CircleCheck, Compass,
 } from "lucide-react";
 
 function validDate(value) {
   if (!value) return null;
-  const date = new Date(value);
+  const date = typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+    ? new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
+    : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
