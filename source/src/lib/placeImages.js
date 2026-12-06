@@ -150,7 +150,8 @@ export async function resolvePlaceImage(name, destination = "") {
 export async function resolveImageForPlace(place) {
   const source = expectedImageSource(place);
   // "stored" ya tiene foto y "none" no tiene fuente legítima: no se busca nada.
-  if (source === "stored" || source === "none") return null;
+  if (source === "stored") return null;
+  if (source === "none") return resolveWikipediaPhoto(place.name, place.destination || "");
   const wikidata = place.wikidata || place.tags?.wikidata || "";
   const wikipedia = place.wikipedia || place.tags?.wikipedia || "";
   const payload = { name: place.name, destination: place.destination || "", strict: true };
