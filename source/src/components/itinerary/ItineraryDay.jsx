@@ -12,6 +12,7 @@ export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete,
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long" }) : ""}</p>
           <h3 className="font-display text-xl font-medium">{day.title || `${t("trip.day")} ${day.day_number}`}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { month: "long", day: "numeric" }) : ""}</p>
+          {activities.length > 0 && <div className="mt-3 max-w-xs"><div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length}/{activities.length} {t("itinerary.progress")}</span><span>{Math.round(completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100)}%</span></div><div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100}%` }} /></div></div>}
         </div>
         <button onClick={onAdd} className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:border-primary/40 transition">
           <Plus className="w-4 h-4" /> {t("itinerary.add")}
