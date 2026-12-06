@@ -22,6 +22,10 @@ export default function Profile() {
   const [uploading, setUploading] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [accountName, setAccountName] = useState("");
+  const [savingAccount, setSavingAccount] = useState(false);
 
   const { data: trips = [] } = useQuery({
     queryKey: ["my-trips"],
@@ -130,6 +134,51 @@ export default function Profile() {
     toast({ title: t("profile.notifSaved") });
   };
 
+  const saveAccount = async (e) => {
+    e.preventDefault();
+    const cleanName = accountName.trim();
+    if (!cleanName) {
+      toast({ title: "Falta el nombre", description: "Escribe el nombre que quieres mostrar.", variant: "destructive" });
+      return;
+    }
+    setSavingAccount(true);
+    try {
+      await base44.entities.Preference.update(preference.id, { name: cleanName });
+      try { await base44.auth.updateMe({ full_name: cleanName }); } catch {}
+      await refreshPref();
+      toast({ title: "Cuenta actualizada", description: "El nombre del perfil se ha guardado." });
+      setAccountOpen(false);
+    } catch (error) {
+      toast({ title: "No se pudo guardar la cuenta", description: error?.message || "Inténtalo de nuevo.", variant: "destructive" });
+    } finally {
+      setSavingAccount(false);
+    }
+  };
+
+  const sendPasswordReset = async () => {
+    if (!supabase || !user?.email) {
+      toast({ title: "No se pudo enviar el correo", description: "No hay una sesión de cuenta compatible activa.", variant: "destructive" });
+      return;
+    }
+    try {
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}reset-password`;
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, { redirectTo });
+      if (error) throw error;
+      toast({ title: "Correo solicitado", description: `Si la cuenta permite recuperar la contraseña, recibirás instrucciones en ${user.email}.` });
+    } catch (error) {
+      toast({ title: "No se pudo solicitar el cambio", description: error?.message || "Inténtalo de nuevo.", variant: "destructive" });
+    }
+  };
+
+  const clearRecentlyViewed = () => {
+    try {
+      localStorage.removeItem("elsewhere_recently_viewed");
+      toast({ title: "Historial reciente borrado", description: "Se ha eliminado el historial local de lugares vistos en este navegador. Tus viajes y guardados no se han borrado." });
+    } catch {
+      toast({ title: "No se pudo borrar el historial", description: "El navegador no permite modificar el almacenamiento local.", variant: "destructive" });
+    }
+  };
+
   const initials = (preference?.name || user?.email || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const photo = preference?.photo;
 
@@ -235,21 +284,60 @@ export default function Profile() {
           <span className="text-sm text-muted-foreground">{t("settings.manage")}</span>
           <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>
-        <div className="flex items-center gap-4 p-4 opacity-60">
+        <button onClick={() => setPrivacyOpen((open) => !open)} aria-expanded={privacyOpen} className="w-full flex items-center gap-4 p-4 text-left hover:bg-secondary/30 transition">
           <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
             <Shield className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
           </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.privacy")}</p></div>
-          <span className="text-xs text-muted-foreground">{t("common.comingSoon")}</span>
-        </div>
-        <div className="flex items-center gap-4 p-4 opacity-60">
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.privacy")}</p><p className="text-xs text-muted-foreground mt-1">Datos guardados y control del historial local</p></div>
+          <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${privacyOpen ? "rotate-90" : ""}`} />
+        </button>
+        <button onClick={() => { setAccountName(preference?.name || ""); setAccountOpen((open) => !open); }} aria-expanded={accountOpen} className="w-full flex items-center gap-4 p-4 text-left hover:bg-secondary/30 transition">
           <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
             <Settings className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
           </div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.account")}</p></div>
-          <span className="text-xs text-muted-foreground">{t("common.comingSoon")}</span>
-        </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.account")}</p><p className="text-xs text-muted-foreground mt-1">Nombre, correo y contraseña</p></div>
+          <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${accountOpen ? "rotate-90" : ""}`} />
+        </button>
       </div>
+
+      {privacyOpen && (
+        <section className="rounded-2xl border border-border bg-card p-5 space-y-4" aria-label="Privacidad">
+          <div>
+            <h3 className="font-medium">Tus datos en Elsewhere</h3>
+            <p className="text-sm text-muted-foreground mt-1">Tus viajes, colecciones y preferencias están asociados a tu cuenta. Esta opción no cambia la visibilidad de esos datos en el servidor.</p>
+          </div>
+          <div className="rounded-xl bg-secondary/25 p-4">
+            <p className="text-sm font-medium">Historial local de lugares vistos</p>
+            <p className="text-sm text-muted-foreground mt-1">Elsewhere guarda en este navegador una lista breve de lugares vistos para mostrarlos en Inicio. Puedes borrarla sin eliminar viajes ni lugares guardados.</p>
+          </div>
+          <button type="button" onClick={clearRecentlyViewed} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm hover:border-destructive/40 hover:text-destructive transition">
+            Borrar historial local
+          </button>
+          <p className="text-xs text-muted-foreground">Los datos del navegador y los datos de tu cuenta son distintos. Este botón solo borra el historial local de lugares vistos.</p>
+        </section>
+      )}
+
+      {accountOpen && (
+        <section className="rounded-2xl border border-border bg-card p-5 space-y-5" aria-label="Configuración de cuenta">
+          <form onSubmit={saveAccount} className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="account-display-name" className="text-sm font-medium">Nombre del perfil</label>
+              <input id="account-display-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} maxLength={80} required className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Correo de acceso</label>
+              <div className="rounded-xl border border-border bg-secondary/20 px-3 py-3 text-sm text-muted-foreground break-all">{user?.email || "No disponible"}</div>
+              <p className="text-xs text-muted-foreground">El correo se muestra aquí; cambiarlo requiere un flujo de verificación y no se modifica desde este formulario.</p>
+            </div>
+            <button type="submit" disabled={savingAccount} className="rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{savingAccount ? "Guardando…" : "Guardar nombre"}</button>
+          </form>
+          <div className="border-t border-border pt-4">
+            <h3 className="text-sm font-medium">Contraseña</h3>
+            <p className="text-sm text-muted-foreground mt-1">Solicita un correo para restablecer la contraseña de esta cuenta.</p>
+            <button type="button" onClick={sendPasswordReset} className="mt-3 rounded-full border border-border px-4 py-2.5 text-sm hover:bg-secondary/30 transition">Enviar instrucciones de recuperación</button>
+          </div>
+        </section>
+      )}
 
       <div className="rounded-3xl bg-card border border-border overflow-hidden"><Link to="/connect" className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left" aria-label={t("connect.title")}>
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
