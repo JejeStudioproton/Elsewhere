@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useOutletContext } from "react-router-dom";
-import { Plus, Compass, Bookmark, ArrowRight, Luggage, MapPin, Sparkles, TrendingUp, Clock, Heart, History, Navigation } from "lucide-react";
+import { Plus, Compass, Bookmark, ArrowRight, Luggage, MapPin, Sparkles, TrendingUp, Clock, Heart, History } from "lucide-react";
 import { img } from "@/lib/constants";
 import { HOME_HERO, DESTINATION_IMAGES, DESTINATION_TAGLINES, placeImage } from "@/lib/travelImages";
 import { getRecentlyViewed } from "@/lib/recentlyViewed";
@@ -28,43 +29,15 @@ export default function Home() {
   });
 
   const name = preference?.name?.split(" ")[0] || t("home.defaultTraveler");
+  const [weatherPlace, setWeatherPlace] = useState(() => localStorage.getItem("elsewhere_weather_place") || "Santa Cruz de Tenerife");
+  const handleWeatherPlaceChange = (value) => {
+    const clean = value.trim();
+    if (!clean) return;
+    setWeatherPlace(clean);
+    localStorage.setItem("elsewhere_weather_place", clean);
+  };
 
   const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
-
-  const currentTrip = sorted.find((trip) => tripStatus(trip) === "ongoing") || null;
-  const { data: activeTripDays = [] } = useQuery({
-    queryKey: ["home-active-days", currentTrip?.id],
-    queryFn: () => base44.entities.TripDay.filter({ trip_id: currentTrip.id }, "day_number", 100),
-    enabled: !!currentTrip,
-  });
-  const localToday = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
-  const activeDay = activeTripDays.find((day) => day.date === localToday) || activeTripDays[0];
-  const { data: activeTripActivities = [] } = useQuery({
-    queryKey: ["home-active-activities", currentTrip?.id, activeDay?.id],
-    queryFn: () => base44.entities.Activity.filter({ trip_id: currentTrip.id, trip_day_id: activeDay.id }, "order", 200),
-    enabled: !!currentTrip && !!activeDay,
-  });
-  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
-  const orderedActiveActivities = [...activeTripActivities].sort((a, b) => (a.start_time || "").localeCompare(b.start_time || ""));
-  const activeNow = orderedActiveActivities.find((activity) => {
-    if (!activity.start_time || activeDay?.date !== localToday) return false;
-    const [sh, sm] = activity.start_time.split(":").map(Number);
-    const [eh, em] = (activity.end_time || activity.start_time).split(":").map(Number);
-    return nowMinutes >= sh * 60 + sm && nowMinutes < (activity.end_time ? eh * 60 + em : 24 * 60);
-  });
-  const activeNext = orderedActiveActivities.find((activity) => {
-    if (!activity.start_time) return false;
-    const [sh, sm] = activity.start_time.split(":").map(Number);
-    return activeDay?.date === localToday ? sh * 60 + sm > nowMinutes : true;
-  });
-  const completedActivityIds = (() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(`elsewhere_trip_completed_${currentTrip?.id}`) || "[]");
-      return Array.isArray(saved) ? saved : [];
-    } catch { return []; }
-  })();
-  const completedScheduledCount = orderedActiveActivities.filter((activity) => completedActivityIds.includes(activity.id)).length;
-  const scheduleProgress = orderedActiveActivities.length ? Math.min(100, Math.round(completedScheduledCount / orderedActiveActivities.length * 100)) : 0;
 
   const upcomingTrip = sorted.find((t) => {
     const s = tripStatus(t);
@@ -91,7 +64,10 @@ export default function Home() {
   return (
     <div className="space-y-14 pt-2 pb-6">
       {/* Welcome — centered, premium */}
-      <div className="text-center pt-2">
+      <div className="text-center pt-2 relative">
+        <Link to="/profile" aria-label={t("nav.profile")} className="absolute right-0 top-0 w-11 h-11 rounded-full border border-border bg-card shadow-sm overflow-hidden flex items-center justify-center text-sm font-medium text-primary hover:border-primary/50 transition">
+          {preference?.photo ? <img src={preference.photo} alt="" className="w-full h-full object-cover" /> : (preference?.name || "?").split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+        </Link>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Elsewhere</p>
         <h1 className="font-display text-4xl md:text-5xl font-medium mt-3 text-balance">
           {t("home.greeting")}, {name}
@@ -116,45 +92,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Active trip tools are added below the original hero; original home sections stay intact. */}
-      {currentTrip && (
-        <section className="space-y-4" aria-labelledby="home-now-heading">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-primary">{t("home.currentTrips")}</p>
-              <h2 id="home-now-heading" className="font-display text-2xl font-medium mt-1">{currentTrip.destination}</h2>
-              <p className="text-sm text-muted-foreground mt-1">{currentTrip.name}</p>
-            </div>
-            <Link to={`/trip/${currentTrip.id}/on-trip`} className="shrink-0 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium inline-flex items-center gap-2">
-              <Navigation className="w-4 h-4" />{t("home.openTrip")}
-            </Link>
-          </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="rounded-3xl bg-primary text-primary-foreground p-5 md:p-6 space-y-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] opacity-75">{t("home.now")}</p>
-                <h3 className="font-display text-xl mt-1">{activeNow?.title || t("home.noCurrentActivity")}</h3>
-                {activeNow?.start_time && <p className="text-sm opacity-80 mt-1">{activeNow.start_time}{activeNow.end_time ? ` – ${activeNow.end_time}` : ""}</p>}
-              </div>
-              <div className="border-t border-white/20 pt-4">
-                <p className="text-xs uppercase tracking-[0.2em] opacity-75">{t("home.next")}</p>
-                <h3 className="font-display text-lg mt-1">{activeNext?.title || t("home.noNextActivity")}</h3>
-                {activeNext?.start_time && <p className="text-sm opacity-80 mt-1">{activeNext.start_time}</p>}
-              </div>
-              <div className="pt-1">
-                <div className="flex justify-between text-xs opacity-80 mb-1"><span>{t("home.dayProgress")}</span><span>{completedScheduledCount}/{orderedActiveActivities.length}</span></div>
-                <div className="h-1.5 rounded-full bg-white/20 overflow-hidden"><div className="h-full bg-white/90" style={{ width: `${scheduleProgress}%` }} /></div>
-              </div>
-              <Link to={`/trip/${currentTrip.id}/on-trip`} className="inline-flex items-center gap-2 text-sm font-medium underline underline-offset-4">
-                <Navigation className="w-4 h-4" />{t("home.directionsAndTimeline")}
-              </Link>
-            </div>
-            <WeatherCard place={currentTrip.destination} compact />
-          </div>
-        </section>
-      )}
-
-      {/* Quick actions — rectangular cards */}
+      {/* Quick actions — restored directly beneath the main hero */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { to: "/plan", icon: Plus, label: t("nav.planTrip"), sub: t("home.newItinerary") },
@@ -173,6 +111,10 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      <section aria-label={t("weather.title")} className="max-w-3xl mx-auto w-full">
+        <WeatherCard place={weatherPlace} editable onPlaceChange={handleWeatherPlaceChange} />
+      </section>
 
       {/* Upcoming trip — separate section */}
       {upcomingTrip && (
