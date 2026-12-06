@@ -6,7 +6,8 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { useI18n } from "@/lib/I18nContext";
-import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug } from "lucide-react";
+import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug, Users, Images } from "lucide-react";
+import FriendsPanel from "@/components/FriendsPanel";
 
 import { LanguageDialog, NotificationsDialog } from "@/components/SettingsDialog";
 import { useToast } from "@/components/ui/use-toast";
@@ -26,6 +27,7 @@ export default function Profile() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
 
   const { data: trips = [] } = useQuery({
     queryKey: ["my-trips"],
@@ -244,6 +246,7 @@ export default function Profile() {
           { to: "/trips", icon: Luggage, label: t("nav.trips"), sub: `${upcoming} ${t("profile.upcoming").toLowerCase()} · ${past} ${t("profile.past").toLowerCase()}` },
           { to: "/saved", icon: Heart, label: t("saved.title"), sub: `${collections.length} ${t("profile.collections").toLowerCase()}` },
           { to: "/map", icon: Globe, label: t("explore.map"), sub: t("explore.subtitle") },
+          { to: "/community", icon: Images, label: "Comunidad", sub: "Publica fotos y momentos de viaje con tus amigos" },
         ].map((item) => (
           <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
             <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center shrink-0">
@@ -257,6 +260,16 @@ export default function Profile() {
           </Link>
         ))}
       </div>
+
+      {/* Friends and social sharing */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card">
+        <button type="button" onClick={() => setFriendsOpen((open) => !open)} aria-expanded={friendsOpen} className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-secondary/25">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary/40"><Users className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} /></div>
+          <div className="min-w-0 flex-1"><h2 className="font-medium">Amigos</h2><p className="mt-1 text-sm text-muted-foreground">Busca usuarios, acepta solicitudes y comparte viajes</p></div>
+          <ChevronRight className={`h-5 w-5 text-muted-foreground transition-transform ${friendsOpen ? "rotate-90" : ""}`} />
+        </button>
+        {friendsOpen && <div className="border-t border-border p-4 sm:p-5"><FriendsPanel trips={trips} displayName={preference?.name} avatarUrl={photo} /></div>}
+      </section>
 
       {/* Settings */}
       <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
