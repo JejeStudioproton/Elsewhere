@@ -138,9 +138,13 @@ export default function Community() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 pb-8 pt-2">
-      <header className="flex items-start justify-between gap-4">
-        <div><h1 className="font-display text-3xl md:text-4xl font-medium">Comunidad</h1><p className="mt-2 text-sm text-muted-foreground">Comparte fotos y momentos de tus viajes con tus amigos.</p></div>
-        <Link to="/profile" className="shrink-0 rounded-full border border-border px-4 py-2 text-sm hover:bg-secondary/30">Amigos</Link>
+      <header className="relative overflow-hidden rounded-[2rem] border border-border bg-card p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-primary/10 blur-2xl" />
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="max-w-xl"><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5" />Tu círculo de viaje</div><h1 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">Comunidad<span className="text-primary">.</span></h1><p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground sm:text-base">Momentos, lugares y recuerdos compartidos con las personas con las que viajas.</p></div>
+          <Link to="/friends" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background/80 px-3 py-2 text-sm transition hover:bg-secondary/40 sm:px-4"><Users className="h-4 w-4" /><span className="hidden sm:inline">Amigos</span><span className="sm:hidden">Ver</span></Link>
+        </div>
+        <div className="relative mt-6 flex flex-wrap gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/40 px-3 py-2"><Compass className="h-3.5 w-3.5" />Historias de viaje</span><span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/40 px-3 py-2"><Users className="h-3.5 w-3.5" />Solo amistades aceptadas</span></div>
       </header>
 
       <form onSubmit={publish} className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
