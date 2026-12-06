@@ -105,7 +105,7 @@ export default function Home() {
       {currentTrip && (
         <section className="space-y-4" aria-labelledby="home-now-heading">
           <div className="flex items-center justify-between gap-3">
-            <div><p className="text-xs uppercase tracking-[0.2em] text-primary">{t("home.currentTrip")}</p><h2 id="home-now-heading" className="font-display text-2xl font-medium mt-1">{currentTrip.destination}</h2><p className="text-sm text-muted-foreground mt-1">{currentTrip.name}</p></div>
+            <div><p className="text-xs uppercase tracking-[0.2em] text-primary">{t("home.currentTrips")}</p><h2 id="home-now-heading" className="font-display text-2xl font-medium mt-1">{currentTrip.destination}</h2><p className="text-sm text-muted-foreground mt-1">{currentTrip.name}</p></div>
             <Link to={`/trip/${currentTrip.id}/on-trip`} className="shrink-0 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium inline-flex items-center gap-2"><Navigation className="w-4 h-4" />{t("home.openTrip")}</Link>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
@@ -117,7 +117,7 @@ export default function Home() {
             </div>
             <WeatherCard place={currentTrip.destination} compact />
           </div>
-          {currentTrips.length > 1 && <div><SectionHeader title={t("home.currentTrips")} to="/trips" cta={t("home.viewAll")} /><div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">{currentTrips.map((trip) => <Link key={trip.id} to={`/trip/${trip.id}/on-trip`} className="shrink-0 rounded-2xl border border-border bg-card p-4 min-w-56"><p className="text-xs text-muted-foreground">{trip.destination}</p><p className="font-medium mt-1">{trip.name}</p><span className="text-xs text-primary mt-2 inline-flex items-center gap-1">{t("home.openTrip")} <ArrowRight className="w-3 h-3" /></span></Link>)}</div></div>}
+          {currentTrips.length > 0 && <div><SectionHeader title={t("home.currentTrips")} to="/trips" cta={t("home.viewAll")} /><div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">{currentTrips.map((trip) => <Link key={trip.id} to={`/trip/${trip.id}/on-trip`} className="shrink-0 rounded-2xl border border-border bg-card p-4 min-w-56"><p className="text-xs text-muted-foreground">{trip.destination}</p><p className="font-medium mt-1">{trip.name}</p><span className="text-xs text-primary mt-2 inline-flex items-center gap-1">{t("home.openTrip")} <ArrowRight className="w-3 h-3" /></span></Link>)}</div></div>}
         </section>
       )}
 
