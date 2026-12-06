@@ -47,7 +47,8 @@ export default function Community() {
   const [posting, setPosting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [posts, setPosts] = useState([]);
-  const [sharedTrips, setSharedTrips] = useState([]);\n  const [feedTab, setFeedTab] = useState("posts");
+  const [sharedTrips, setSharedTrips] = useState([]);
+  const [feedTab, setFeedTab] = useState("posts");
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
