@@ -5,12 +5,10 @@ import { resolveFromWikipedia, resolveFromWikidata, resolveFromWikipediaTag, res
 // Order of trust:
 //   1. Wikidata entity linked from the OSM element (verified)
 //   2. Wikipedia article linked from the OSM element (verified)
-//   3. Wikipedia search — strict title match for POIs, loose for destinations
+//   3. Wikipedia search — strict title match for POIs, loose for destinations.
 // Returns { image: null } rather than a photo of a different entity.
-//
-// If a place_id is provided and the place has no stored image, the resolved
-// image is persisted to the Place entity (via service role, since Place
-// updates are admin-restricted) so subsequent loads are instant.
+// Resolved metadata is returned to the caller; this endpoint never modifies
+// the shared public places catalogue.
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
