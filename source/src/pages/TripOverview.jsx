@@ -105,18 +105,21 @@ export default function TripOverview() {
     setError("");
     try {
       const { data: result, realPlaces } = await generateFullItinerary(id);
-      if (result?.days) {
-        await applyGeneratedItinerary(id, result.days, trip.destination, realPlaces);
-        if (result.overview) {
-          await base44.entities.Trip.update(id, { overview: result.overview });
-        }
-        qc.invalidateQueries({ queryKey: ["trip-activities", id] });
-        qc.invalidateQueries({ queryKey: ["trip", id] });
-        setGenResult(result);
-        setTab("itinerary");
+      if (!Array.isArray(result?.days) || result.days.length === 0) {
+        throw new Error(t("trip.generateError"));
       }
+      await applyGeneratedItinerary(id, result.days, trip.destination, realPlaces);
+      if (result.overview) {
+        await base44.entities.Trip.update(id, { overview: result.overview });
+      }
+      qc.invalidateQueries({ queryKey: ["trip-activities", id] });
+      qc.invalidateQueries({ queryKey: ["trip", id] });
+      setGenResult(result);
+      setTab("itinerary");
     } catch (err) {
       setError(err.message || t("trip.generateError"));
+    } finally {
+      // Always re-enable the button, on success and on failure.
       setGenerating(false);
     }
   };
