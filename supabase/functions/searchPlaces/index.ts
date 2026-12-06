@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { searchNominatim } from "../_shared/geo.ts";
+import { searchPhoton } from "../_shared/photon.ts";
 import { resolveFromWikipedia } from "../_shared/wikipedia.ts";
 
 const corsHeaders = {
@@ -70,9 +71,17 @@ Deno.serve(async (req: Request) => {
     }
 
     let osmResults: any[] = [];
-    try { osmResults = await searchNominatim(query, 8); } catch (error) {
-      console.error("OpenStreetMap place search failed:", error);
-      if (dbMatches.length === 0) throw error;
+    try {
+      osmResults = await searchNominatim(query, 8);
+    } catch (nominatimError) {
+      console.error("Nominatim place search failed; trying Photon fallback:", nominatimError);
+      try {
+        osmResults = await searchPhoton(query, 8);
+        console.log(`Photon fallback returned ${osmResults.length} results for place search.`);
+      } catch (photonError) {
+        console.error("Photon place search fallback failed:", photonError);
+        if (dbMatches.length === 0) throw photonError;
+      }
     }
 
     const topOsm = osmResults.slice(0, 5);
