@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X } from "lucide-react";
+import SocialPostActions from "@/components/SocialPostActions";
 
 async function normalizeImage(file) {
   if (!file) return null;
@@ -49,6 +50,7 @@ export default function Community() {
   const [posts, setPosts] = useState([]);
   const [sharedTrips, setSharedTrips] = useState([]);
   const [feedTab, setFeedTab] = useState("posts");
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
@@ -138,10 +140,7 @@ export default function Community() {
   if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">Comunidad</h1><p className="mt-3 text-muted-foreground">Necesitas una sesión de Supabase para publicar y ver el contenido de tus amigos.</p></div>;
   
   const storyAuthors = [...new Map(posts.map((post) => [post.author_id, post])).values()];
-  const scrollToComposer = () => {
-    document.getElementById("community-composer")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => document.getElementById("community-caption")?.focus(), 250);
-  };
+  const scrollToComposer = () => setComposerOpen(true);
 
   return (
     <main className="mx-auto max-w-xl pb-28 pt-0 sm:pt-3">
@@ -169,22 +168,15 @@ export default function Community() {
         </div>
       </section>
 
-      <form id="community-composer" onSubmit={publish} className="mb-5 rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary"><Camera className="h-5 w-5 text-muted-foreground" /></div>
-          <button type="button" onClick={() => document.getElementById("community-caption")?.focus()} className="flex-1 rounded-full border border-border bg-background px-4 py-3 text-left text-sm text-muted-foreground">Comparte un momento de tu viaje…</button>
-        </div>
-        <textarea id="community-caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={2} placeholder="Escribe algo para tus amigos…" className="w-full resize-y rounded-xl border border-input bg-background px-3 py-3 text-sm leading-6 outline-none transition focus:ring-2 focus:ring-ring" />
-        {preview && <div className="relative mt-3 overflow-hidden rounded-xl bg-secondary/20"><img src={preview} alt="Vista previa de la publicación" className="max-h-[420px] w-full object-contain" /><button type="button" onClick={() => setFile(null)} className="absolute right-3 top-3 rounded-full bg-background/90 px-3 py-1.5 text-xs">Quitar foto</button></div>}
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"><ImagePlus className="h-4 w-4" />Foto</button>
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-            <span className="text-[11px] text-muted-foreground">{caption.length}/2200</span>
-          </div>
-          <button type="submit" disabled={posting || (!caption.trim() && !file)} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{posting ? "Publicando" : "Compartir"}</button>
-        </div>
-      </form>
+      {composerOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !posting) setComposerOpen(false); }}>
+        <form id="community-composer" onSubmit={publish} className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-border bg-background p-4 shadow-2xl sm:rounded-3xl sm:p-6">
+          <div className="mb-5 flex items-center justify-between border-b border-border pb-4"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Comunidad</p><h2 className="mt-1 font-display text-2xl">Nueva publicación</h2></div><button type="button" disabled={posting} onClick={() => setComposerOpen(false)} aria-label="Cerrar editor" className="rounded-full p-2 transition hover:bg-secondary disabled:opacity-50"><X className="h-5 w-5" /></button></div>
+          <div className="mb-4 flex items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Camera className="h-5 w-5 text-muted-foreground" /></div><div><p className="text-sm font-semibold">Comparte tu viaje</p><p className="text-xs text-muted-foreground">Solo lo verán tú y tus amigos aceptados</p></div></div>
+          <textarea id="community-caption" autoFocus value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={4} placeholder="¿Qué recuerdo quieres compartir?" className="mb-3 w-full resize-y rounded-2xl border border-input bg-card px-4 py-3 text-sm leading-6 outline-none transition focus:ring-2 focus:ring-ring" />
+          {preview && <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-secondary/20"><img src={preview} alt="Vista previa de la publicación" className="max-h-[45dvh] w-full object-contain" /><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-3 py-2 text-xs shadow"><X className="h-3.5 w-3.5" />Quitar foto</button></div>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><div className="flex items-center gap-2"><button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:bg-secondary"><ImagePlus className="h-4 w-4" />{file ? "Cambiar foto" : "Añadir foto"}</button><input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} /><span className="text-xs text-muted-foreground">{caption.length}/2200</span></div><button type="submit" disabled={posting || (!caption.trim() && !file)} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{posting ? "Publicando…" : "Compartir publicación"}</button></div>
+        </form>
+      </div>}
 
       <div className="mb-3 grid grid-cols-2 border-y border-border/70 bg-background">
         <button type="button" onClick={() => setFeedTab("posts")} className={`flex items-center justify-center gap-2 border-b-2 py-3 text-sm font-medium transition ${feedTab === "posts" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><Grid2X2 className="h-4 w-4" />Publicaciones</button>
@@ -211,7 +203,7 @@ export default function Community() {
             </div>
             {post.imageUrl ? <img src={post.imageUrl} alt="Foto compartida" loading="lazy" className="max-h-[680px] w-full bg-secondary/20 object-cover" /> : <div className="bg-secondary/20 px-5 py-8 sm:px-7"><p className="whitespace-pre-wrap font-display text-xl leading-relaxed sm:text-2xl">{post.caption}</p></div>}
             {post.imageUrl && post.caption && <div className="px-4 pb-2 pt-3 sm:px-5"><p className="whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || "Viajero"}</span>{post.caption}</p></div>}
-            {post.imageUrl && <div className="flex items-center justify-between px-4 pb-2 pt-1 text-xs text-muted-foreground"><span>Un recuerdo de viaje</span><span>{new Date(post.created_at).toLocaleDateString()}</span></div>}
+            <SocialPostActions key={post.id} post={post} user={user} />
           </article>)}
         </section>
       )}
