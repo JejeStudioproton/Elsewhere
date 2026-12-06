@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, LogOut, Bookmark } from "lucide-react";
+import { Home, Compass, Plus, Luggage, LogOut, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
@@ -42,7 +42,7 @@ export default function AppLayout() {
     { to: "/explore", label: t("nav.explore"), icon: Compass },
     { to: "/plan", label: t("nav.plan"), icon: Plus, center: true },
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
-    { to: "/saved", label: t("nav.saved"), icon: Bookmark },
+    { to: "/travel-center", label: "Centro de viaje", icon: Compass },
   ];
 
   return (
@@ -76,7 +76,7 @@ export default function AppLayout() {
             </Link>
           </nav>
           <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground hidden lg:block">{pref.name || user?.email}</span>
+            <Link to="/profile" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><UserRound className="w-4 h-4" /><span className="hidden lg:block">{pref.name || user?.email}</span></Link>
             <button onClick={handleLogout} className="p-2 rounded-full hover:bg-secondary/50 text-muted-foreground" aria-label={t("profile.logout")}>
               <LogOut className="w-4 h-4" />
             </button>
@@ -84,6 +84,7 @@ export default function AppLayout() {
         </div>
       </header>
 
+      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background/90"><Link to="/home" className="font-display text-xl font-medium">Elsewhere</Link><Link to="/profile" aria-label="Perfil" className="w-10 h-10 rounded-full border border-border flex items-center justify-center text-primary"><UserRound className="w-5 h-5" /></Link></div>
       <main className="max-w-6xl w-full mx-auto px-4 md:px-8 pt-4 pb-28 md:pb-12">
         <Outlet context={{ preference: pref, refreshPref: () => qc.invalidateQueries({ queryKey: ["my-preference"] }) }} />
       </main>

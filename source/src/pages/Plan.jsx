@@ -57,7 +57,8 @@ export default function Plan() {
   // metadata — not just a string. This is what ensures the itinerary
   // generator knows the exact scope (Paris the city ≠ France the country).
   const selectDestination = (r) => {
-    const destName = r.destination || r.name;
+    const isIsland = ["island", "archipelago", "islet"].includes(String(r.type || "").toLowerCase());
+    const destName = isIsland ? r.name : (r.destination || r.name);
     set("destination", destName);
     set("destination_type", r.type || "");
     set("destination_country", r.country || "");
