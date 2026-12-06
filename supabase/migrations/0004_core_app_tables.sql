@@ -232,6 +232,7 @@ create index if not exists collection_items_collection_id_idx on public.collecti
 create index if not exists places_destination_idx on public.places(destination);
 create index if not exists preferences_created_by_id_idx on public.preferences(created_by_id);
 
+alter table public.profiles enable row level security;
 alter table public.places enable row level security;
 alter table public.trips enable row level security;
 alter table public.trip_days enable row level security;
@@ -244,6 +245,13 @@ alter table public.collections enable row level security;
 alter table public.collection_items enable row level security;
 alter table public.saved_places enable row level security;
 alter table public.preferences enable row level security;
+
+drop policy if exists "Users can read own profile" on public.profiles;
+create policy "Users can read own profile" on public.profiles
+  for select to authenticated using (id = (select auth.uid()));
+drop policy if exists "Users can update own profile" on public.profiles;
+create policy "Users can update own profile" on public.profiles
+  for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 drop policy if exists "Public can read places" on public.places;
 create policy "Public can read places" on public.places for select to anon, authenticated using (true);
@@ -270,6 +278,7 @@ end $$;
 
 grant usage on schema public to anon, authenticated;
 grant select on public.places to anon, authenticated;
+grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.trips, public.trip_days, public.activities,
   public.accommodations, public.flights, public.reservations, public.expenses,
   public.collections, public.collection_items, public.saved_places, public.preferences
