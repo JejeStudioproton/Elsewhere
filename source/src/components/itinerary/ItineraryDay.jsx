@@ -41,7 +41,7 @@ export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete,
                         {a.duration && <span>· {a.duration}</span>}
                       </div>
                       <p className={`font-medium mt-1 ${completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{a.title}</p>
-                      {current && <span className="inline-flex mt-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">{t("itinerary.current")}</span>
+                      {current && <span className="inline-flex mt-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">{t("itinerary.current")}</span>}
                       {a.place_name && <p className="text-sm text-muted-foreground inline-flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3" />{a.place_name}</p>}
                       {a.notes && <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{a.notes}</p>}
                     </div>
