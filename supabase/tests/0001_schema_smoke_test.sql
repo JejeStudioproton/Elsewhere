@@ -1,4 +1,4 @@
--- Run in the Supabase SQL Editor AFTER applying migrations/0001_initial_schema.sql.
+-- Run in the Supabase SQL Editor AFTER applying migrations/0004_complete_supabase_data_layer.sql and 0005_profile_storage.sql.
 -- This is a read-only smoke test: it raises an error if required tables or RLS are missing.
 do $$
 declare
@@ -51,7 +51,20 @@ begin
     raise exception 'Missing user read policy for trips';
   end if;
 
-  raise notice 'Elsewhere schema smoke test passed: 13 tables exist, RLS is enabled, and basic policies are present.';
+  if not has_table_privilege('authenticated', 'public.trips', 'SELECT')
+     or not has_table_privilege('authenticated', 'public.trips', 'INSERT')
+     or not has_table_privilege('authenticated', 'public.trips', 'UPDATE')
+     or not has_table_privilege('authenticated', 'public.trips', 'DELETE') then
+    raise exception 'Missing authenticated SQL privileges for trips';
+  end if;
+
+  if not exists (
+    select 1 from storage.buckets where id = 'avatars' and public = true
+  ) then
+    raise exception 'Missing public avatars storage bucket';
+  end if;
+
+  raise notice 'Elsewhere schema smoke test passed: 13 tables exist, RLS is enabled, basic policies and data grants are present.';
 end $$;
 
 -- Review the policy inventory manually after the smoke test:
