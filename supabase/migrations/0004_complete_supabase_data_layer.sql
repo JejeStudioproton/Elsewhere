@@ -160,6 +160,70 @@ begin
   end loop;
 end $$;
 
+-- Enforce ownership of parent records as well as ownership of the child row.
+-- This prevents creating a day/activity/reservation against another user's trip.
+drop policy if exists "Users insert own trip_days" on public.trip_days;
+create policy "Users insert own trip_days" on public.trip_days for insert to authenticated
+with check (
+  created_by_id = (select auth.uid()) and
+  exists (select 1 from public.trips t where t.id = trip_days.trip_id and t.created_by_id = (select auth.uid()))
+);
+drop policy if exists "Users update own trip_days" on public.trip_days;
+create policy "Users update own trip_days" on public.trip_days for update to authenticated
+using (created_by_id = (select auth.uid()))
+with check (
+  created_by_id = (select auth.uid()) and
+  exists (select 1 from public.trips t where t.id = trip_days.trip_id and t.created_by_id = (select auth.uid()))
+);
+
+drop policy if exists "Users insert own activities" on public.activities;
+create policy "Users insert own activities" on public.activities for insert to authenticated
+with check (
+  created_by_id = (select auth.uid()) and
+  exists (select 1 from public.trips t where t.id = activities.trip_id and t.created_by_id = (select auth.uid())) and
+  exists (select 1 from public.trip_days d where d.id = activities.trip_day_id and d.trip_id = activities.trip_id and d.created_by_id = (select auth.uid()))
+);
+drop policy if exists "Users update own activities" on public.activities;
+create policy "Users update own activities" on public.activities for update to authenticated
+using (created_by_id = (select auth.uid()))
+with check (
+  created_by_id = (select auth.uid()) and
+  exists (select 1 from public.trips t where t.id = activities.trip_id and t.created_by_id = (select auth.uid())) and
+  exists (select 1 from public.trip_days d where d.id = activities.trip_day_id and d.trip_id = activities.trip_id and d.created_by_id = (select auth.uid()))
+);
+
+do $
+declare t text;
+begin
+  foreach t in array array['accommodations','flights','reservations','expenses']
+  loop
+    execute format('drop policy if exists %I on public.%I', 'Users insert own ' || t, t);
+    execute format(
+      'create policy %I on public.%I for insert to authenticated with check (created_by_id = (select auth.uid()) and exists (select 1 from public.trips p where p.id = %I.trip_id and p.created_by_id = (select auth.uid())))',
+      'Users insert own ' || t, t, t
+    );
+    execute format('drop policy if exists %I on public.%I', 'Users update own ' || t, t);
+    execute format(
+      'create policy %I on public.%I for update to authenticated using (created_by_id = (select auth.uid())) with check (created_by_id = (select auth.uid()) and exists (select 1 from public.trips p where p.id = %I.trip_id and p.created_by_id = (select auth.uid())))',
+      'Users update own ' || t, t, t
+    );
+  end loop;
+end $;
+
+drop policy if exists "Users insert own collection_items" on public.collection_items;
+create policy "Users insert own collection_items" on public.collection_items for insert to authenticated
+with check (
+  created_by_id = (select auth.uid()) and
+  exists (select 1 from public.collections c where c.id = collection_items.collection_id and c.created_by_id = (select auth.uid()))
+);
+drop policy if exists "Users update own collection_items" on public.collection_items;
+create policy "Users update own collection_items" on public.collection_items for update to authenticated
+using (created_by_id = (select auth.uid()))
+with check (
+  created_by_id = (select auth.uid()) and
+  exists (select 1 from public.collections c where c.id = collection_items.collection_id and c.created_by_id = (select auth.uid()))
+);
+
 -- SQL privileges and RLS are separate layers: grants allow queries to reach
 -- the tables, while RLS still restricts private rows to their owner.
 grant usage on schema public to anon, authenticated;
