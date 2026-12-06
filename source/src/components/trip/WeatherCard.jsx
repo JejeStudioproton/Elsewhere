@@ -1,78 +1,57 @@
 import { useEffect, useState } from "react";
-import { Cloud, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, Thermometer, RefreshCw, Check } from "lucide-react";
+import { Cloud, CloudLightning, CloudRain, CloudSnow, Sun, CloudSun, Wind, Droplets, Thermometer, RefreshCw, Check } from "lucide-react";
 import { getWeatherForPlace, weatherCodeLabel, weatherCodeIcon } from "@/lib/weather";
 import { useI18n } from "@/lib/I18nContext";
 
 const ICONS = { sun: Sun, cloud: Cloud, "cloud-rain": CloudRain, "cloud-snow": CloudSnow, "cloud-lightning": CloudLightning };
-
+function weatherStyle(code) {
+  const n = Number(code);
+  if (n === 0) return { Icon: Sun, icon: "text-amber-500", glow: "from-amber-100/90 via-orange-50/70 to-transparent dark:from-amber-950/50 dark:via-orange-950/20", tile: "bg-amber-50 dark:bg-amber-950/30", symbol: "text-amber-500" };
+  if ([1, 2].includes(n)) return { Icon: CloudSun, icon: "text-amber-500", glow: "from-sky-100/90 via-amber-50/60 to-transparent dark:from-sky-950/50 dark:via-amber-950/20", tile: "bg-sky-50 dark:bg-sky-950/30", symbol: "text-amber-500" };
+  if ([3, 45, 48].includes(n)) return { Icon: Cloud, icon: "text-slate-500", glow: "from-slate-100/90 via-sky-50/60 to-transparent dark:from-slate-800/70 dark:via-sky-950/20", tile: "bg-slate-100 dark:bg-slate-800/60", symbol: "text-slate-500" };
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(n)) return { Icon: CloudRain, icon: "text-sky-600", glow: "from-sky-100/90 via-blue-50/60 to-transparent dark:from-sky-950/50 dark:via-blue-950/20", tile: "bg-sky-50 dark:bg-sky-950/30", symbol: "text-sky-600" };
+  if ([71, 73, 75, 77, 85, 86].includes(n)) return { Icon: CloudSnow, icon: "text-cyan-600", glow: "from-cyan-100/90 via-sky-50/60 to-transparent dark:from-cyan-950/50 dark:via-sky-950/20", tile: "bg-cyan-50 dark:bg-cyan-950/30", symbol: "text-cyan-600" };
+  if ([95, 96, 99].includes(n)) return { Icon: CloudLightning, icon: "text-violet-600", glow: "from-violet-100/90 via-indigo-50/60 to-transparent dark:from-violet-950/50 dark:via-indigo-950/20", tile: "bg-violet-50 dark:bg-violet-950/30", symbol: "text-violet-600" };
+  return { Icon: Cloud, icon: "text-slate-500", glow: "from-slate-100/80 to-transparent dark:from-slate-800/50", tile: "bg-slate-100 dark:bg-slate-800/60", symbol: "text-slate-500" };
+}
 export default function WeatherCard({ place, compact = false, editable = false, onPlaceChange }) {
   const { t, language } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [draftPlace, setDraftPlace] = useState(place || "");
-
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(false);
-    getWeatherForPlace(place).then((value) => {
-      if (active) setData(value);
-    }).catch(() => {
-      if (active) setError(true);
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
+    setLoading(true); setError(false);
+    getWeatherForPlace(place).then((value) => { if (active) setData(value); }).catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [place]);
-
   const current = data?.forecast?.current;
   const daily = data?.forecast?.daily;
   const code = current?.weather_code ?? daily?.weather_code?.[0];
-  const WeatherIcon = ICONS[weatherCodeIcon(code)] || Cloud;
+  const currentStyle = weatherStyle(code);
+  const WeatherIcon = currentStyle.Icon || ICONS[weatherCodeIcon(code)] || Cloud;
   const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
-
   return (
-    <section className={`rounded-3xl border border-border bg-card ${compact ? "p-4" : "p-5 md:p-6"}`} aria-label={t("weather.title")}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("weather.title")}</p>
-          <h3 className="font-display text-xl font-medium mt-1 truncate">{data?.location ? [data.location.name, data.location.country].filter(Boolean).join(", ") : place}</h3>
+    <section className={`relative isolate overflow-hidden rounded-3xl border border-border bg-card ${compact ? "p-4" : "p-5 md:p-6"}`} aria-label={t("weather.title")}>
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-br ${currentStyle.glow}`} />
+      <div className="relative">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1"><p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("weather.title")}</p><h3 className="mt-1 truncate font-display text-xl font-medium">{data?.location ? [data.location.name, data.location.country].filter(Boolean).join(", ") : place}</h3></div>
+          <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${currentStyle.tile} shadow-sm`}><WeatherIcon className={`h-9 w-9 ${currentStyle.icon}`} strokeWidth={1.8} aria-hidden="true" /></div>
         </div>
-        <WeatherIcon className="w-8 h-8 text-primary shrink-0" strokeWidth={1.5} aria-hidden="true" />
+        {editable && <form onSubmit={(e) => { e.preventDefault(); if (draftPlace.trim()) onPlaceChange?.(draftPlace.trim()); }} className="mt-4 flex gap-2"><label className="sr-only" htmlFor="weather-place-input">Cambiar lugar del tiempo</label><input id="weather-place-input" value={draftPlace} onChange={(e) => setDraftPlace(e.target.value)} placeholder="Ciudad o destino" className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm" /><button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"><Check className="h-4 w-4" />Cambiar</button></form>}
+        {loading ? <p className="mt-4 text-sm text-muted-foreground">{t("weather.loading")}</p> : error ? <div className="mt-4 flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{t("weather.unavailable")}</p><button type="button" onClick={() => { setData(null); setLoading(true); setError(false); getWeatherForPlace(place).then(setData).catch(() => setError(true)).finally(() => setLoading(false)); }} className="rounded-full p-2 hover:bg-secondary" aria-label={t("weather.retry")}><RefreshCw className="h-4 w-4" /></button></div> : current && daily ? <>
+          <div className="mt-4 flex items-center gap-4"><p className="text-5xl font-light tracking-tight tabular-nums md:text-6xl">{Math.round(current.temperature_2m)}°</p><div className="min-w-0 pb-1"><p className="font-medium">{weatherCodeLabel(code, t)}</p><p className="mt-1 text-xs text-muted-foreground">{t("weather.feelsLike")} {Math.round(current.apparent_temperature)}°</p></div></div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-2xl border border-amber-200/60 bg-amber-50/80 p-3 dark:border-amber-900/50 dark:bg-amber-950/25"><Thermometer className="mb-2 h-4 w-4 text-amber-600" /><p className="text-xs text-muted-foreground">{t("weather.highLow")}</p><p className="text-sm font-medium tabular-nums">{Math.round(daily.temperature_2m_max[0])}° / {Math.round(daily.temperature_2m_min[0])}°</p></div>
+            <div className="rounded-2xl border border-sky-200/60 bg-sky-50/80 p-3 dark:border-sky-900/50 dark:bg-sky-950/25"><Droplets className="mb-2 h-4 w-4 text-sky-600" /><p className="text-xs text-muted-foreground">{t("weather.rainChance")}</p><p className="text-sm font-medium tabular-nums">{daily.precipitation_probability_max?.[0] ?? 0}%</p></div>
+            <div className="rounded-2xl border border-teal-200/60 bg-teal-50/80 p-3 dark:border-teal-900/50 dark:bg-teal-950/25"><Wind className="mb-2 h-4 w-4 text-teal-600" /><p className="text-xs text-muted-foreground">{t("weather.wind")}</p><p className="text-sm font-medium tabular-nums">{Math.round(current.wind_speed_10m)} km/h</p></div>
+          </div>
+          <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">{(daily.time || []).slice(0, 7).map((day, i) => { const style = weatherStyle(daily.weather_code[i]); const DayIcon = style.Icon || Cloud; return <div key={day} className={`rounded-xl border border-border/70 p-2 text-center transition-colors ${style.tile}`}><p className="text-[11px] text-muted-foreground">{new Date(day + "T12:00:00").toLocaleDateString(locale, { weekday: "short" })}</p><DayIcon className={`mx-auto my-2 h-5 w-5 ${style.symbol}`} strokeWidth={1.9} aria-hidden="true" /><p className="text-xs font-semibold">{Math.round(daily.temperature_2m_max[i])}°</p><p className="text-[11px] text-muted-foreground">{Math.round(daily.temperature_2m_min[i])}°</p></div>; })}</div>
+          <p className="mt-3 text-[11px] text-muted-foreground">{t("weather.attribution")} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2">Open-Meteo</a></p>
+        </> : null}
       </div>
-      {editable && (
-        <form onSubmit={(e) => { e.preventDefault(); if (draftPlace.trim()) onPlaceChange?.(draftPlace.trim()); }} className="flex gap-2 mt-4">
-          <label className="sr-only" htmlFor="weather-place-input">Cambiar lugar del tiempo</label>
-          <input id="weather-place-input" value={draftPlace} onChange={(e) => setDraftPlace(e.target.value)} placeholder="Ciudad o destino" className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm" />
-          <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"><Check className="w-4 h-4" />Cambiar</button>
-        </form>
-      )}
-      {loading ? <p className="text-sm text-muted-foreground mt-4">{t("weather.loading")}</p> : error ? (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{t("weather.unavailable")}</p>
-          <button type="button" onClick={() => { setData(null); setLoading(true); setError(false); getWeatherForPlace(place).then(setData).catch(() => setError(true)).finally(() => setLoading(false)); }} className="p-2 rounded-full hover:bg-secondary" aria-label={t("weather.retry")}><RefreshCw className="w-4 h-4" /></button>
-        </div>
-      ) : current && daily ? (
-        <>
-          <div className="flex items-end gap-3 mt-4">
-            <p className="text-4xl font-light tabular-nums">{Math.round(current.temperature_2m)}°</p>
-            <div className="pb-1"><p className="text-sm">{weatherCodeLabel(code, t)}</p><p className="text-xs text-muted-foreground">{t("weather.feelsLike")} {Math.round(current.apparent_temperature)}°</p></div>
-          </div>
-          <div className="grid grid-cols-3 gap-2 mt-4">
-            <div className="rounded-2xl bg-secondary/30 p-3"><Thermometer className="w-4 h-4 mb-2 text-muted-foreground" /><p className="text-xs text-muted-foreground">{t("weather.highLow")}</p><p className="text-sm font-medium">{Math.round(daily.temperature_2m_max[0])}° / {Math.round(daily.temperature_2m_min[0])}°</p></div>
-            <div className="rounded-2xl bg-secondary/30 p-3"><Droplets className="w-4 h-4 mb-2 text-muted-foreground" /><p className="text-xs text-muted-foreground">{t("weather.rainChance")}</p><p className="text-sm font-medium">{daily.precipitation_probability_max?.[0] ?? 0}%</p></div>
-            <div className="rounded-2xl bg-secondary/30 p-3"><Wind className="w-4 h-4 mb-2 text-muted-foreground" /><p className="text-xs text-muted-foreground">{t("weather.wind")}</p><p className="text-sm font-medium">{Math.round(current.wind_speed_10m)} km/h</p></div>
-          </div>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 mt-4">
-            {(daily.time || []).slice(0, 7).map((day, i) => {
-              const DayIcon = ICONS[weatherCodeIcon(daily.weather_code[i])] || Cloud;
-              return <div key={day} className="text-center rounded-xl bg-background/70 p-2"><p className="text-[11px] text-muted-foreground">{new Date(day + "T12:00:00").toLocaleDateString(locale, { weekday: "short" })}</p><DayIcon className="w-4 h-4 mx-auto my-2 text-primary" /><p className="text-xs font-medium">{Math.round(daily.temperature_2m_max[i])}°</p><p className="text-[11px] text-muted-foreground">{Math.round(daily.temperature_2m_min[i])}°</p></div>;
-            })}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-3">{t("weather.attribution")} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2">Open-Meteo</a></p>
-        </>
-      ) : null}
     </section>
   );
 }
