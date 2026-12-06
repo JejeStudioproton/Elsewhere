@@ -56,7 +56,7 @@ export default function AppLayout() {
           </Link>
           <nav className="flex items-center gap-1">
             {navItems.filter((i) => !i.center).map((item) => {
-              const active = location.pathname === item.to || (item.to !== "/home" && location.pathname.startsWith(item.to));
+              const active = location.pathname === item.to || (item.to !== "/home" && location.pathname.startsWith(item.to)) || (item.to === "/trips" && location.pathname.startsWith("/trip/"));
               const Icon = item.icon;
               return (
                 <Link
@@ -106,9 +106,9 @@ export default function AppLayout() {
               );
             }
             return (
-              <Link key={item.to} to={item.to} className="flex flex-col items-center justify-center gap-1 flex-1 py-1.5">
+              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center justify-center gap-1 flex-1 py-1.5 rounded-2xl transition", active && "bg-primary/10")}>
                 <Icon className={cn("w-5 h-5", active ? "text-primary" : "text-muted-foreground")} />
-                <span className={cn("text-[10px]", active ? "text-primary font-medium" : "text-muted-foreground")}>{item.label}</span>
+                <span className={cn("text-[10px]", active ? "text-primary font-semibold" : "text-muted-foreground")}>{item.label}</span>
               </Link>
             );
           })}
