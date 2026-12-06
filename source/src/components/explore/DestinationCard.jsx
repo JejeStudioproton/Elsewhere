@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { destinationImage, DESTINATION_TAGLINES } from "@/lib/travelImages";
+import { destinationImage, DESTINATION_TAGLINES, PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { img } from "@/lib/constants";
 
 export default function DestinationCard({ name, places, seed }) {
-  const hero = destinationImage(name) || img(seed || name, 800, 600);
+  const hero = destinationImage(name) || img(seed || name, 800, 600) || PLACEHOLDER_IMG;
   return (
     <Link
       to={`/explore?destination=${encodeURIComponent(name)}`}
