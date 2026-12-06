@@ -1,0 +1,97 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { resolveFromWikipedia, resolveFromWikidata, resolveFromWikipediaTag, resolveStrictFromWikipedia } from '../_shared/wikipedia.ts';
+
+// Resolves a real image and description for a place.
+// Order of trust:
+//   1. Wikidata entity linked from the OSM element (verified)
+//   2. Wikipedia article linked from the OSM element (verified)
+//   3. Wikipedia search — strict title match for POIs, loose for destinations.
+// Returns { image: null } rather than a photo of a different entity.
+// Resolved metadata is returned to the caller; this endpoint never modifies
+// the shared public places catalogue.
+
+const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+// Great-circle distance in km, used to confirm an article describes the place
+// standing at these coordinates.
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+function json(body: unknown, init: ResponseInit = {}) {
+  return new Response(JSON.stringify(body), { ...init, headers: { ...corsHeaders, ...(init.headers || {}), 'Content-Type': 'application/json' } });
+}
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, { status: 405 });
+  try {
+    const url = Deno.env.get('SUPABASE_URL');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const authorization = req.headers.get('Authorization');
+    if (!url || !anonKey || !authorization) return json({ error: 'Supabase function is not configured' }, { status: 500 });
+    const supabase = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: userData, error: authError } = await supabase.auth.getUser();
+    if (authError || !userData.user) return json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json().catch(() => ({}));
+    const name = str(body.name);
+    const destination = str(body.destination);
+    const wikidata = str(body.wikidata, 20);
+    const wikipedia = str(body.wikipedia);
+    const strict = body.strict === true;
+    const lat = typeof body.lat === 'number' ? body.lat : null;
+    const lng = typeof body.lng === 'number' ? body.lng : null;
+
+    if (!name && !wikidata && !wikipedia) return json({ error: 'Name is required' }, { status: 400 });
+
+    let result = null;
+    if (wikidata) result = await resolveFromWikidata(wikidata).catch(() => null);
+    if (!result?.image && wikipedia) result = await resolveFromWikipediaTag(wikipedia).catch(() => null);
+    if (!result?.image && name) {
+      result = strict
+        ? await resolveStrictFromWikipedia(name, destination).catch(() => null)
+        : await resolveFromWikipedia(name, destination).catch(() => null);
+    }
+
+    if (!result) {
+      return json({ image: null, description: null, wikipedia_url: null });
+    }
+
+    // An exact title match is not identity either: "Central Park" exists in
+    // several cities. When both the place and the article carry coordinates,
+    // they must be within 25 km of each other.
+    if (strict && lat !== null && lng !== null && result.coordinates) {
+      const km = distanceKm(lat, lng, result.coordinates.lat, result.coordinates.lon);
+      if (km > 25) {
+        return json({ image: null, description: null, wikipedia_url: null });
+      }
+    }
+
+    // A strict request exists only to get the photo of one specific place, and
+    // an exact title match is not proof of identity: the New York bar
+    // "Employees Only" matches the exact article of a 1958 documentary, which
+    // returns a synopsis and a link belonging to another entity. If no photo
+    // came back, return nothing at all instead of that borrowed metadata.
+    if (strict && !result.image) {
+      return json({ image: null, description: null, wikipedia_url: null });
+    }
+
+    // Do not write to the shared places catalogue from a user-facing lookup.
+    // Image resolution is returned to the caller without privileged DB writes.
+
+    return json(result);
+  } catch (error) {
+    console.error('resolvePlaceImage failed', error);
+    return json({ error: 'Image lookup failed' }, { status: 500 });
+  }
+});

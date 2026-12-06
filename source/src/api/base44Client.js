@@ -1,14 +1,3 @@
-import { createClient } from '@base44/sdk';
-import { appParams } from '@/lib/app-params';
-
-const { appId, token, functionsVersion, appBaseUrl } = appParams;
-
-//Create a client with authentication required
-export const base44 = createClient({
-  appId,
-  token,
-  functionsVersion,
-  serverUrl: '',
-  requiresAuth: false,
-  appBaseUrl
-});
+// Compatibility import retained so existing UI modules can migrate incrementally.
+// All entity CRUD now goes through Supabase; no Base44 SDK is initialized.
+export { base44 } from "@/api/supabaseCompat";

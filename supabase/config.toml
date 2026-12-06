@@ -1,0 +1,13 @@
+project_id = "hntpynrixaswmsxfpjvb"
+
+[functions.searchPlaces]
+verify_jwt = true
+
+[functions.discoverPlaces]
+verify_jwt = true
+
+[functions.resolvePlaceImage]
+verify_jwt = true
+
+[functions.generateItinerary]
+verify_jwt = true
