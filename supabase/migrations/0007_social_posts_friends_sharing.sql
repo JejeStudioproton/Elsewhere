@@ -40,6 +40,7 @@ create policy "Recipients respond to friend requests" on public.friend_requests
 drop policy if exists "Senders cancel pending requests" on public.friend_requests;
 create policy "Senders cancel pending requests" on public.friend_requests
   for delete to authenticated using (sender_id = (select auth.uid()) and status = 'pending');
+grant select, insert, delete on public.friend_requests to authenticated;
 revoke update on public.friend_requests from authenticated;
 grant update (status, updated_at) on public.friend_requests to authenticated;
 grant execute on function public.elsewhere_are_friends(uuid, uuid) to authenticated;
@@ -112,7 +113,7 @@ create policy "Read own and friends posts" on public.social_posts for select to 
   using (author_id = (select auth.uid()) or public.elsewhere_are_friends(author_id, (select auth.uid())));
 drop policy if exists "Create own social posts" on public.social_posts;
 create policy "Create own social posts" on public.social_posts for insert to authenticated
-  with check (author_id = (select auth.uid()));
+  with check (author_id = (select auth.uid()) and (image_path is null or (storage.foldername(image_path))[1] = (select auth.uid())::text));
 drop policy if exists "Delete own social posts" on public.social_posts;
 create policy "Delete own social posts" on public.social_posts for delete to authenticated
   using (author_id = (select auth.uid()));
