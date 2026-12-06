@@ -77,6 +77,12 @@ export default function Home() {
   ];
   const savedPlaces = items.slice(0, 8);
   const recentlyViewed = getRecentlyViewed().filter((v) => !items.some((i) => i.place_id === v.id)).slice(0, 6);
+  const completedScheduledCount = orderedActiveActivities.filter((a) => {
+    if (!a.start_time || activeDay?.date !== localToday) return false;
+    const [hour, minute] = a.start_time.split(":").map(Number);
+    return hour * 60 + minute < nowMinutes;
+  }).length;
+  const scheduleProgress = orderedActiveActivities.length ? Math.min(100, Math.round(completedScheduledCount / orderedActiveActivities.length * 100)) : 0;
 
   // Personalized: match places to user interests
   const userInterests = preference?.interests || [];
@@ -112,7 +118,7 @@ export default function Home() {
             <div className="rounded-3xl bg-primary text-primary-foreground p-5 md:p-6 space-y-4">
               <div><p className="text-xs uppercase tracking-[0.2em] opacity-75">{t("home.now")}</p><h3 className="font-display text-xl mt-1">{activeNow?.title || t("home.noCurrentActivity")}</h3>{activeNow?.start_time && <p className="text-sm opacity-80 mt-1">{activeNow.start_time}{activeNow.end_time ? ` – ${activeNow.end_time}` : ""}</p>}</div>
               <div className="border-t border-white/20 pt-4"><p className="text-xs uppercase tracking-[0.2em] opacity-75">{t("home.next")}</p><h3 className="font-display text-lg mt-1">{activeNext?.title || t("home.noNextActivity")}</h3>{activeNext?.start_time && <p className="text-sm opacity-80 mt-1">{activeNext.start_time}</p>}</div>
-              <div className="pt-1"><div className="flex justify-between text-xs opacity-80 mb-1"><span>{t("home.dayProgress")}</span><span>{orderedActiveActivities.filter((a) => a.start_time && activeDay?.date === localToday && (() => { const [h,m] = a.start_time.split(":").map(Number); return h*60+m < nowMinutes; })()).length}/{orderedActiveActivities.length}</span></div><div className="h-1.5 rounded-full bg-white/20 overflow-hidden"><div className="h-full bg-white/90" style={{width: `${orderedActiveActivities.length ? Math.min(100, orderedActiveActivities.filter((a) => a.start_time && activeDay?.date === localToday && (() => { const [h,m] = a.start_time.split(":").map(Number); return h*60+m < nowMinutes; })()).length / orderedActiveActivities.length * 100 : 0}%`}} /></div></div>
+              <div className="pt-1"><div className="flex justify-between text-xs opacity-80 mb-1"><span>{t("home.dayProgress")}</span><span>{completedScheduledCount}/{orderedActiveActivities.length}</span></div><div className="h-1.5 rounded-full bg-white/20 overflow-hidden"><div className="h-full bg-white/90" style={{ width: `${scheduleProgress}%` }} /></div></div>
               <Link to={`/trip/${currentTrip.id}/on-trip`} className="inline-flex items-center gap-2 text-sm font-medium underline underline-offset-4"><Navigation className="w-4 h-4" />{t("home.directionsAndTimeline")}</Link>
             </div>
             <WeatherCard place={currentTrip.destination} compact />
