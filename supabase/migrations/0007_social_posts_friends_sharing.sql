@@ -139,9 +139,10 @@ create table if not exists public.shared_trips (
   friend_id uuid not null references auth.users(id) on delete cascade,
   trip_snapshot jsonb not null,
   created_at timestamptz not null default now(),
-  check (owner_id <> friend_id),
-  unique(owner_id, friend_id, (trip_snapshot->>'source_trip_id'))
+  check (owner_id <> friend_id)
 );
+create unique index if not exists shared_trips_source_trip_idx
+  on public.shared_trips(owner_id, friend_id, (trip_snapshot->>'source_trip_id'));
 create index if not exists shared_trips_friend_created_idx on public.shared_trips(friend_id, created_at desc);
 alter table public.shared_trips enable row level security;
 drop policy if exists "Owners and recipients read shared trip snapshots" on public.shared_trips;
