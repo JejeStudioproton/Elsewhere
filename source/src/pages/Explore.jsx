@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle } from "lucide-react";
-import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG } from "@/lib/travelImages";
+import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG, DESTINATION_IMAGES, DESTINATION_TAGLINES } from "@/lib/travelImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
 import PlaceCard from "@/components/explore/PlaceCard";
@@ -15,6 +15,9 @@ import EmptyState from "@/components/EmptyState";
 import { useI18n } from "@/lib/I18nContext";
 
 const PAGE_SIZE = 12;
+const CURATED_DESTINATIONS = [
+  "Iceland", "Kyoto", "Lisbon", "Tokyo", "Bali", "Paris", "Rome", "New York", "Santorini", "Marrakech", "Cape Town", "Swiss Alps",
+];
 const PHASE2_TAB_KEYS = new Set(["restaurants", "hotels", "nightlife", "shopping"]);
 
 export default function Explore() {
@@ -210,25 +213,28 @@ export default function Explore() {
               </div>
       )}
 
-      {/* Featured places — all catalogue entries, immediately below search */}
-      {!destination && dbPlaces.length > 0 && (
-        <section>
-          <h2 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {dbPlaces.map((place) => (
-              <PlaceCard key={place.id} place={place} saved={savedPlaceIds.has(place.id)} onSave={setSavePlace} />
+      {/* Featured destinations — always visible directly below the search */}
+      {!destination && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-display text-xl font-medium">{t("explore.highlights")}</h2>
+            <p className="text-sm text-muted-foreground mt-1">Ideas para empezar a explorar, con fotografías y acceso directo a cada destino.</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {[...new Set([...CURATED_DESTINATIONS, ...destinations])].map((name) => (
+              <DestinationCard key={name} name={name} places={dbPlaces.filter((p) => p.destination === name).length || undefined} />
             ))}
           </div>
         </section>
       )}
 
-      {/* Featured destinations (landing view only) */}
-      {!destination && destinations.length > 0 && (
+      {/* Full catalogue — no fixed slice; every available place is shown */}
+      {!destination && dbPlaces.length > 0 && (
         <section>
           <h2 className="font-display text-xl font-medium mb-4">{t("explore.featured")}</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {destinations.map((d) => (
-              <DestinationCard key={d} name={d} places={dbPlaces.filter((p) => p.destination === d).length} />
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            {dbPlaces.map((place) => (
+              <PlaceCard key={place.id} place={place} saved={savedPlaceIds.has(place.id)} onSave={setSavePlace} />
             ))}
           </div>
         </section>
