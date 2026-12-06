@@ -4,6 +4,7 @@ import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { supabase } from "@/lib/supabaseClient";
 import { useI18n } from "@/lib/I18nContext";
 import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug } from "lucide-react";
 
@@ -36,16 +37,49 @@ export default function Profile() {
   });
 
   const handlePhoto = async (e) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
+
+    // Allow another attempt with the same image after a failed upload.
+    input.value = "";
+    if (!supabase || !user?.id) {
+      toast({ title: t("profile.photoError"), description: "No hay una sesión de Supabase activa.", variant: "destructive" });
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      toast({ title: t("profile.photoError"), description: "Usa una imagen JPG, PNG, WebP o GIF.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: t("profile.photoError"), description: "La imagen debe ocupar 5 MB o menos.", variant: "destructive" });
+      return;
+    }
+
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.entities.Preference.update(preference.id, { photo: file_url });
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${user.id}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      if (!data?.publicUrl) throw new Error("No se pudo obtener la URL pública de la foto.");
+
+      await base44.entities.Preference.update(preference.id, { photo: data.publicUrl });
       await refreshPref();
       toast({ title: t("profile.photoUpdated") });
-    } catch {
-      toast({ title: t("profile.photoError"), variant: "destructive" });
+    } catch (error) {
+      console.error("Profile photo upload failed:", error);
+      const detail = error?.message || "Error desconocido";
+      const description = /bucket.*not found/i.test(detail)
+        ? "Falta configurar el bucket avatars en Supabase."
+        : /row-level security|policy|permission|unauthorized|forbidden/i.test(detail)
+          ? "Supabase ha rechazado la subida por permisos. Hay que aplicar la migración de almacenamiento de avatares."
+          : detail;
+      toast({ title: t("profile.photoError"), description, variant: "destructive" });
     } finally {
       setUploading(false);
     }
