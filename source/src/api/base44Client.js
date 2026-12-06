@@ -82,6 +82,13 @@ function entity(table) {
       fail(error, table, 'crear el registro');
       return data;
     },
+    async createMany(values) {
+      if (!Array.isArray(values) || values.length === 0) return [];
+      const client = requireClient();
+      const { data, error } = await client.from(table).insert(values).select('*');
+      fail(error, table, 'crear los registros');
+      return data || [];
+    },
     async update(id, values) {
       const client = requireClient();
       const payload = { ...values, updated_at: new Date().toISOString() };
