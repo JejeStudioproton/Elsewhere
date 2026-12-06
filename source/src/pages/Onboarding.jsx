@@ -1,30 +1,105 @@
 import { useNavigate, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
 import PreferenceForm from "@/components/PreferenceForm";
 import { img } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 export default function Onboarding() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { t } = useI18n();
-  const { data: pref, isLoading } = useQuery({
+  const {
+    data: pref,
+    isLoading,
+    error: preferenceError,
+  } = useQuery({
     queryKey: ["my-preference"],
-    queryFn: async () => (await base44.entities.Preference.list())[0],
+    queryFn: async () => {
+      if (!isSupabaseConfigured || !supabase) {
+        throw new Error("The database connection is not configured.");
+      }
+
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) return null;
+
+      const { data, error } = await supabase
+        .from("preferences")
+        .select("*")
+        .eq("created_by_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
   });
 
   if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" /></div>;
   }
+
   if (pref) return <Navigate to="/home" replace />;
 
   const handleSubmit = async (form) => {
-    await base44.entities.Preference.create(form);
-    try { await base44.auth.updateMe({ full_name: form.name }); } catch {}
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("The database connection is not configured.");
+    }
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Your session has expired. Please sign in again.");
+
+    // Save the onboarding answers to Supabase, not the Base44 API.
+    const { error: saveError } = await supabase.from("preferences").insert({
+      name: form.name.trim(),
+      interests: form.interests,
+      pace: form.pace,
+      budget: form.budget,
+      transportation: form.transportation,
+      walking: form.walking,
+      daily_start: form.daily_start,
+      daily_end: form.daily_end,
+      language: form.language,
+      currency: form.currency,
+    });
+    if (saveError) throw saveError;
+
+    // Keep the user's display name in Supabase Auth metadata as well.
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { full_name: form.name.trim(), name: form.name.trim() },
+      });
+      if (updateError) console.error("Could not update auth profile metadata:", updateError);
+    } catch (error) {
+      console.error("Could not update auth profile metadata:", error);
+    }
+
     await qc.invalidateQueries({ queryKey: ["my-preference"] });
     navigate("/home");
   };
+
+  if (preferenceError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-5">
+        <div className="max-w-md rounded-3xl bg-card border border-border p-6 text-center">
+          <h1 className="font-display text-xl font-medium mb-3">{t("common.error")}</h1>
+          <p className="text-sm text-muted-foreground mb-5">
+            We couldn't load your travel preferences. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => qc.invalidateQueries({ queryKey: ["my-preference"] })}
+            className="rounded-full bg-primary text-primary-foreground px-5 py-2.5 text-sm"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
