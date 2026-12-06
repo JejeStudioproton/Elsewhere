@@ -16,7 +16,7 @@ export default function DestinationCard({ name, places, seed }) {
         {DESTINATION_TAGLINES[name] && (
           <p className="text-xs opacity-80 mt-1 leading-snug line-clamp-2">{DESTINATION_TAGLINES[name]}</p>
         )}
-        {places != null && <p className="text-xs opacity-70 mt-2">{places} places</p>}
+        {places > 0 && <p className="text-xs opacity-70 mt-2">{places} places in your saved catalogue</p>}
       </div>
     </Link>
   );

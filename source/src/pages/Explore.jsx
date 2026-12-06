@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle } from "lucide-react";
-import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG } from "@/lib/travelImages";
+import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG, DESTINATION_IMAGES } from "@/lib/travelImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
 import PlaceCard from "@/components/explore/PlaceCard";
@@ -42,7 +42,7 @@ export default function Explore() {
     // already gets it merged into the discovery response.
     enabled: !destination,
   });
-  const destinations = useMemo(() => [...new Set(dbPlaces.map((p) => p.destination))], [dbPlaces]);
+  const destinations = useMemo(() => [...new Set([...dbPlaces.map((p) => p.destination), ...Object.keys(DESTINATION_IMAGES)])], [dbPlaces]);
 
   // REAL PLACE DISCOVERY — two-phase loading.
   // Phase 1 (landmarks): fast, returns "things to do" so the user sees

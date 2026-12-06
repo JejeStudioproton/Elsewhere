@@ -60,7 +60,7 @@ export default function Profile() {
     toast({ title: t("profile.prefsSaved") });
   };
 
-  const handleLogout = () => { logout(false); window.location.href = "/login"; };
+  const handleLogout = () => { logout(true); };
 
   const saveLanguage = async (lang) => {
     await base44.entities.Preference.update(preference.id, { language: lang });

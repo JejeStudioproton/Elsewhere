@@ -35,7 +35,7 @@ export default function Home() {
   });
   const planningTrips = sorted.filter((t) => { const s = tripStatus(t); return s === "planning" || s === "upcoming"; }).slice(0, 6);
   const recentTrips = trips.filter((t) => tripStatus(t) === "completed").slice(0, 4);
-  const destinations = [...new Set(places.map((p) => p.destination))].slice(0, 6);
+  const destinations = [...new Set([...places.map((p) => p.destination), ...Object.keys(DESTINATION_IMAGES)])].slice(0, 6);
   const trending = places.slice(0, 10);
   const savedPlaces = items.slice(0, 8);
   const recentlyViewed = getRecentlyViewed().filter((v) => !items.some((i) => i.place_id === v.id)).slice(0, 6);
