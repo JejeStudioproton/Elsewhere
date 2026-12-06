@@ -171,12 +171,11 @@ export const base44 = {
       const { data, error } = await supabase.auth.updateUser({ data: metadata });
       throwIfError(error);
       if (fullName !== undefined) {
-        const { error: profileError } = await supabase.from("profiles").upsert({
-          id: userData.user.id,
+        const { error: profileError } = await supabase.from("profiles").update({
           email: userData.user.email,
           full_name: fullName,
           updated_at: new Date().toISOString(),
-        }, { onConflict: "id" });
+        }).eq("id", userData.user.id);
         throwIfError(profileError);
       }
       return data.user;
