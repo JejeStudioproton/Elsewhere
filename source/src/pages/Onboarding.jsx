@@ -103,15 +103,15 @@ export default function Onboarding() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-xl mx-auto px-5 md:px-8 py-10 md:py-16">
-        <div className="text-center mb-10">
+      <div className="max-w-2xl mx-auto px-5 md:px-8 py-8 md:py-12">
+        <div className="text-center mb-8 rounded-[2rem] bg-primary/[0.04] border border-primary/10 px-5 py-8 md:px-10">
           <div className="w-16 h-16 mx-auto rounded-2xl cover-img mb-6" style={{ backgroundImage: `url(${img("elsewhere-mark", 200, 200)})` }} />
           <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">{t("onboarding.welcome")}</p>
           <h1 className="font-display text-3xl md:text-4xl font-medium text-balance">{t("onboarding.title")}</h1>
           <p className="text-muted-foreground mt-3 leading-relaxed">{t("onboarding.subtitle")}</p>
         </div>
         <div className="rounded-3xl bg-card border border-border p-6 md:p-8 shadow-sm">
-          <PreferenceForm onSubmit={handleSubmit} submitLabel={t("onboarding.finish")} />
+          <PreferenceForm onSubmit={handleSubmit} submitLabel={t("onboarding.finish")} compactOnboarding />
         </div>
       </div>
     </div>
