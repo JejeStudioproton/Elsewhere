@@ -203,6 +203,14 @@ export default function Explore() {
       {/* Real search with autocomplete */}
       <SearchAutocomplete autoFocus={!destination} />
 
+      {destination && (
+              <div className="grid grid-cols-2 md:flex md:items-center gap-3 rounded-2xl border border-border bg-card p-3" aria-label={t("explore.filterHint")}>
+                <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.distance")}</span><select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.distance")}><option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option></select></label>
+                <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.maxBudget")}</span><select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.maxBudget")}><option value={0}>{t("explore.anyBudget")}</option><option value={1}>$</option><option value={2}>$</option><option value={3}>$</option></select></label>
+                <p className="col-span-2 md:col-span-1 text-xs text-muted-foreground md:ml-auto">{t("explore.filterHint")}</p>
+              </div>
+      )}
+
       {/* Featured destinations (landing view only) */}
       {!destination && destinations.length > 0 && (
         <section>
@@ -461,12 +469,6 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
             </p>
           )}
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:flex md:items-center gap-3 rounded-2xl border border-border bg-card p-3" aria-label={t("explore.filterHint")}>
-        <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.distance")}</span><select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.distance")}><option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option></select></label>
-        <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.maxBudget")}</span><select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.maxBudget")}><option value={0}>{t("explore.anyBudget")}</option><option value={1}>$</option><option value={2}>$</option><option value={3}>$$</option></select></label>
-        <p className="col-span-2 md:col-span-1 text-xs text-muted-foreground md:ml-auto">{t("explore.filterHint")}</p>
       </div>
 
       {/* Category menu — horizontally scrollable on mobile */}
