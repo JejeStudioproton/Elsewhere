@@ -33,7 +33,7 @@ export default function Preferences() {
       </Link>
       <div>
         <h1 className="font-display text-3xl md:text-4xl font-medium">{t("profile.travelPrefs")}</h1>
-        <p className="text-muted-foreground mt-2">Personaliza los destinos y experiencias que Elsewhere te recomienda.</p>
+        <p className="text-muted-foreground mt-2">{t("preferences.description")}</p>
       </div>
       <div className="rounded-3xl bg-card border border-border p-5 md:p-8 shadow-sm">
         <PreferenceForm initial={preference} onSubmit={handleSave} submitLabel={t("profile.savePrefs")} includeAccount />
