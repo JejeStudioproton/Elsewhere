@@ -73,7 +73,7 @@ const GEOGRAPHIC_TYPES = new Set([
   "district", "island", "archipelago",
 ]);
 function normalizePlaceName(value: unknown) {
-  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim().replace(/\\s+/g, " ");
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 }
 function placeCoordinates(place: any) {
   const lat = Number(place?.latitude ?? place?.lat);
