@@ -24,6 +24,8 @@ walk(root);
 const candidates = [];
 const textPattern = />\s*([^<>{}\n][^<>{}]*?)\s*</g;
 const attributePattern = /\b(placeholder|title|aria-label|alt|label|description|emptyMessage|loadingText|confirmText|cancelText)\s*=\s*(["'])(.*?)\2/g;
+const objectMessagePattern = /\b(title|description)\s*:\s*(["'])(.*?)\2/g;
+const feedbackCallPattern = /\b(?:new\s+Error|alert|confirm|setError|setCurrencyError|setTranslationError|setVoiceError|setPositionError|setShareMessage|setPlaceMessage)\s*\(\s*(["'])(.*?)\1/g;
 function isLikelyUiText(value) {
   const text = value.replace(/\s+/g, " ").trim();
   if (!text || text.length < 2 || !/[A-Za-zÀ-ž\u3040-\u30ff\u3400-\u9fff]/.test(text)) return false;
@@ -43,6 +45,12 @@ for (const file of files) {
     const value = match[3].trim();
     if (isLikelyUiText(value)) candidates.push({ file: relative, kind: match[1], line: source.slice(0, match.index).split("\n").length, text: value.slice(0, 120) });
   }
+  for (const [pattern, kind] of [[objectMessagePattern, "message-property"], [feedbackCallPattern, "feedback-message"]]) {
+    for (const match of source.matchAll(pattern)) {
+      const value = (kind === "message-property" ? match[3] : match[2]).trim();
+      if (isLikelyUiText(value)) candidates.push({ file: relative, kind, line: source.slice(0, match.index).split("\n").length, text: value.slice(0, 120) });
+    }
+  }
 }
 const unique = [...new Map(candidates.map((item) => [item.file + ":" + item.line + ":" + item.kind + ":" + item.text, item])).values()];
 const byFile = unique.reduce((acc, item) => { (acc[item.file] ||= []).push(item); return acc; }, {});
@@ -50,7 +58,7 @@ const report = {
   scannedFiles: files.length,
   candidateLiterals: unique.length,
   filesWithCandidates: Object.keys(byFile).length,
-  note: "Heuristic audit only; candidates require human review. Dynamic user content and strings assembled in JavaScript may not be detected.",
+  note: "Heuristic audit only; candidates require human review. It checks JSX text, common attributes, toast/message properties and common feedback calls. Dynamic user content and strings assembled in JavaScript may not be detected.",
   files: byFile,
 };
 if (process.argv.includes("--json")) {
