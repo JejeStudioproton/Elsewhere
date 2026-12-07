@@ -197,6 +197,7 @@ const translations = {
     // Settings
     "settings.language": "Language",
     "settings.languageDesc": "Choose your preferred language for the app interface.",
+    "settings.currencyDesc": "Choose your preferred currency for travel budgets and expenses.",
     "settings.notifications": "Notification preferences",
     "settings.notificationsDesc": "Choose what you'd like to be notified about.",
     "settings.tripReminders": "Trip reminders",
@@ -791,6 +792,7 @@ const translations = {
 
     "settings.language": "Idioma",
     "settings.languageDesc": "Elige tu idioma preferido para la interfaz de la app.",
+    "settings.currencyDesc": "Elige la moneda que prefieres para presupuestos y gastos de viaje.",
     "settings.notifications": "Preferencias de notificaciones",
     "settings.notificationsDesc": "Elige sobre qué quieres que te notifiquemos.",
     "settings.tripReminders": "Recordatorios de viaje",
