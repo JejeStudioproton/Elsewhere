@@ -615,6 +615,13 @@ const translations = {
     "common.profile": "Profile",
     "common.primaryNavigation": "Primary navigation",
     "weather.openDetailedForecast": "Open detailed weather forecast",
+    "home.activityNow": "Your activity now",
+    "home.nextInItinerary": "Next in your itinerary",
+    "home.scheduledActivity": "Scheduled activity",
+    "home.inProgress": "In progress",
+    "home.inProgressEndsAt": "In progress · ends at {time}",
+    "home.startsAt": "Starts at {time}",
+
     "account.backToProfile": "Back to profile",
     "account.title": "Account settings",
     "account.description": "Manage your basic information and account access.",
@@ -1200,6 +1207,13 @@ const translations = {
     "common.profile": "Perfil",
     "common.primaryNavigation": "Navegación principal",
     "weather.openDetailedForecast": "Abrir previsión meteorológica detallada",
+    "home.activityNow": "Tu actividad ahora",
+    "home.nextInItinerary": "Lo siguiente en tu itinerario",
+    "home.scheduledActivity": "Actividad programada",
+    "home.inProgress": "En curso",
+    "home.inProgressEndsAt": "En curso · termina a las {time}",
+    "home.startsAt": "Empieza a las {time}",
+
     "account.backToProfile": "Volver al perfil",
     "account.title": "Configuración de cuenta",
     "account.description": "Administra la información básica y el acceso a tu cuenta.",
@@ -1352,6 +1366,7 @@ export async function preloadLanguage(langName, onProgress) {
       for (const item of results) if (item) { cached[item[0]] = item[1]; runtimeTranslations[code][item[0]] = item[1]; }
       cache[code] = cached;
       saveRuntimeCache(cache);
+      onProgress?.();
     }
   })().finally(() => pendingLanguages.delete(code));
   pendingLanguages.set(code, job);
