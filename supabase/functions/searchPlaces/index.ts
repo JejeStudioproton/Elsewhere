@@ -16,6 +16,57 @@ function json(body: unknown, status = 200) {
   });
 }
 
+
+async function searchFoursquare(query: string) {
+  const apiKey = Deno.env.get("FOURSQUARE_API_KEY");
+  if (!apiKey) return [];
+  const params = new URLSearchParams({
+    query,
+    limit: "6",
+    fields: "fsq_id,name,categories,location,geocodes,photos,price,rating,website,tel",
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(`https://api.foursquare.com/v3/places/search?${params.toString()}`, {
+      headers: { Accept: "application/json", Authorization: apiKey },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Foursquare Places returned HTTP ${response.status}`);
+    const data = await response.json();
+    return (Array.isArray(data?.results) ? data.results : []).map((p: any) => {
+      const cats = Array.isArray(p.categories) ? p.categories : [];
+      const categoryNames = cats.map((c: any) => String(c.name || "").toLowerCase()).join(" ");
+      const category = /hotel|hostel|lodging|accommodation|guest house|resort/.test(categoryNames) ? "Accommodation"
+        : /restaurant|food|dining|pizza|burger|sushi/.test(categoryNames) ? "Restaurant"
+        : /cafe|coffee|tea house|bakery/.test(categoryNames) ? "Café"
+        : /museum/.test(categoryNames) ? "Museum"
+        : /park|garden|outdoor|nature/.test(categoryNames) ? "Nature"
+        : /shopping|store|market|mall/.test(categoryNames) ? "Shopping"
+        : /bar|nightlife|pub|night club/.test(categoryNames) ? "Nightlife"
+        : "Place";
+      const point = p.geocodes?.main || p.geocodes?.roof || {};
+      const photo = Array.isArray(p.photos) ? p.photos.find((item: any) => item?.prefix && item?.suffix) : null;
+      const lat = Number(point.latitude), lng = Number(point.longitude);
+      return {
+        id: `fsq_${p.fsq_id}`, place_id: `fsq_${p.fsq_id}`, fsq_id: p.fsq_id,
+        name: String(p.name || "").trim(),
+        full_name: [p.name, p.location?.formatted_address || p.location?.locality, p.location?.region, p.location?.country].filter(Boolean).join(", "),
+        type: "place", category,
+        destination: [p.location?.locality, p.location?.region, p.location?.country].filter(Boolean).join(", "),
+        country: p.location?.country || "",
+        latitude: Number.isFinite(lat) ? lat : null, longitude: Number.isFinite(lng) ? lng : null, bbox: null,
+        address: p.location?.formatted_address || p.location?.address || null,
+        image: photo ? `${photo.prefix}600x400${photo.suffix}` : null,
+        image_source: photo ? "Foursquare" : null,
+        price_level: Number(p.price) || null, rating: Number(p.rating) || null,
+        website: p.website || null, phone: p.tel || null,
+        source: "foursquare",
+      };
+    }).filter((p: any) => p.name && Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+  } finally { clearTimeout(timer); }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -84,7 +135,12 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const topOsm = osmResults.slice(0, 5);
+    let fsqResults: any[] = [];
+    try { fsqResults = await searchFoursquare(query); }
+    catch (error) { console.warn("Foursquare search failed; returning other providers:", error); }
+    const fsqNames = new Set(fsqResults.map((p: any) => String(p.name || "").toLowerCase()));
+    const osmWithoutDuplicates = osmResults.filter((p: any) => !fsqNames.has(String(p.name || "").toLowerCase()));
+    const topOsm = osmWithoutDuplicates.slice(0, 5);
     const wikiResults = await Promise.all(topOsm.map(async (place: any) => {
       try {
         const wiki = await resolveFromWikipedia(place.name, place.destination || place.country || "");
@@ -93,7 +149,7 @@ Deno.serve(async (req: Request) => {
     }));
     const allOsm = [...wikiResults, ...osmResults.slice(5).map((p: any) => ({ ...p }))];
     const seen = new Set(dbMatches.map((p) => p.name.toLowerCase()));
-    const merged = [...dbMatches, ...allOsm.filter((p: any) => !seen.has(String(p.name || "").toLowerCase()))].slice(0, 12);
+    const merged = [...dbMatches, ...fsqResults, ...allOsm.filter((p: any) => !seen.has(String(p.name || "").toLowerCase()))].slice(0, 12);
     return json({ results: merged });
   } catch (error) {
     console.error("searchPlaces failed", error);
