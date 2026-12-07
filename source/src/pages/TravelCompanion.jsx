@@ -245,19 +245,19 @@ export default function TravelCompanion() {
 
   const shareTrip = async () => {
     const url = window.location.origin + window.location.pathname.replace(/\/trip\/[^/]+\/companion$/, `/trip/${id}`);
-    const shareData = { title: trip?.name || "Mi viaje en Elsewhere", text: `Viaje a ${destination}. Compartir el enlace no concede permisos automáticamente.`, url };
+    const shareData = { title: trip?.name || t("travelCenter.myTripTitle"), text: t("travelCenter.shareText", { destination }), url };
     try {
       if (navigator.share) {
         await navigator.share(shareData);
-        setShareMessage("Se ha abierto el menú de compartir del dispositivo. El enlace no concede permisos por sí solo.");
+        setShareMessage(t("travelCenter.shareOpened"));
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
-        setShareMessage("Enlace copiado. Compartirlo no concede acceso automáticamente.");
+        setShareMessage(t("travelCenter.linkCopied"));
       } else {
-        setShareMessage("Este navegador no permite compartir o copiar automáticamente.");
+        setShareMessage(t("travelCenter.shareUnsupported"));
       }
     } catch (error) {
-      if (error?.name !== "AbortError") setShareMessage("No se pudo compartir desde este dispositivo.");
+      if (error?.name !== "AbortError") setShareMessage(t("travelCenter.shareFailed"));
     }
   };
 
@@ -275,19 +275,19 @@ export default function TravelCompanion() {
         if (key && !seen.has(key)) { merged.push({ name: place.name, category: place.category, address: place.address, image: place.image || place.image_url, description: place.description, id: place.id, source: "catalog" }); seen.add(key); }
       }
       setPlaceResults(merged.slice(0, 30));
-      if (result?.serviceError) setPlaceMessage("Algunos proveedores no responden. Mostramos los resultados disponibles del catálogo y del servicio de lugares.");
-      else if (merged.length === 0) setPlaceMessage("No se encontraron lugares esta vez. Puedes volver a intentarlo.");
-      else setPlaceMessage(`${merged.length} lugares disponibles en Elsewhere.`);
+      if (result?.serviceError) setPlaceMessage(t("travelCenter.partialPlaces"));
+      else if (merged.length === 0) setPlaceMessage(t("travelCenter.noPlacesRetry"));
+      else setPlaceMessage(t("travelCenter.placesAvailable", { count: merged.length }));
     } catch {
       setPlaceResults(tripPlaces.map((place) => ({ name: place.name, category: place.category, address: place.address, image: place.image || place.image_url, description: place.description, id: place.id, source: "catalog" })));
-      setPlaceMessage(tripPlaces.length ? "La búsqueda en directo no está disponible. Se muestran los lugares guardados en el catálogo." : "La búsqueda de lugares no está disponible ahora mismo. Inténtalo de nuevo más tarde.");
+      setPlaceMessage(tripPlaces.length ? t("travelCenter.catalogFallback") : t("travelCenter.placesUnavailable"));
     } finally {
       setSearchingPlaces(false);
     }
   };
 
   if (isLoading) return <div className="flex items-center justify-center py-20 text-muted-foreground"><LoaderCircle className="mr-2 h-5 w-5 animate-spin" /> Cargando tu viaje…</div>;
-  if (isError || !trip) return <div className="space-y-3 py-16 text-center"><p>No se ha podido cargar este viaje.</p><Link to="/trips" className="text-primary underline">Volver a mis viajes</Link></div>;
+  if (isError || !trip) return <div className="space-y-3 py-16 text-center"><p>{t("travelCenter.tripLoadFailed")}</p><Link to="/trips" className="text-primary underline">Volver a mis viajes</Link></div>;
 
   return (
     <div className="space-y-5 pb-8 pt-2">
@@ -324,7 +324,7 @@ export default function TravelCompanion() {
           <TravelNowDashboard trip={trip} tripId={id} position={position} onLocate={locateMe} locating={locating} onOpenTab={setTab} />
           <Panel icon={CloudSun} title={t("travelCenter.weatherTitle")} description={t("travelCenter.weatherDesc")}>
             <WeatherCard place={destination} />
-            <div className="flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Para cierres, emergencias o alertas oficiales, consulta los canales locales. Elsewhere no monitoriza riesgos en segundo plano.</div>
+            <div className="flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("travelCenter.safetyNote")}</div>
           </Panel>
           <div className="grid gap-4 md:grid-cols-2">
             <Panel icon={MapIcon} title={t("travelCenter.mapTitle")} description={t("travelCenter.mapDesc")}>
@@ -338,7 +338,7 @@ export default function TravelCompanion() {
               <p className="text-xs text-muted-foreground">{t("travelCenter.mapPrivacy")}</p>
             </Panel>
             <Panel icon={Compass} title={t("travelCenter.findSomething")} description={t("travelCenter.findSomethingDesc")}>
-              <button type="button" onClick={() => { setTab("places"); if (!placeResults.length) searchPlaces(); }} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">Explorar lugares de {destination}</button>
+              <button type="button" onClick={() => { setTab("places"); if (!placeResults.length) searchPlaces(); }} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">{t("travelCenter.exploreDestination", { destination })}</button>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onClick={() => setTab("tools")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><Wallet className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.currencyAndTranslation")}</button>
                 <button type="button" onClick={() => setTab("bookings")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><CalendarClock className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.flightsAndBookings")}</button>
@@ -422,7 +422,7 @@ export default function TravelCompanion() {
                   <p className="whitespace-pre-wrap break-words text-sm">{voiceTranslation || "La traducción aparecerá aquí a medida que se reconozcan frases."}</p>
                 </div>
               </div>
-              {voiceListening && <p className="text-xs text-primary" role="status">Escuchando… La traducción aparece por fragmentos, con un pequeño retraso.</p>}
+              {voiceListening && <p className="text-xs text-primary" role="status">{t("travelCenter.listening")}</p>}
               {voiceError && <p className="text-sm text-destructive" role="alert">{voiceError}</p>}
             </div>
           </Panel>
@@ -431,14 +431,14 @@ export default function TravelCompanion() {
             <button type="button" onClick={() => setTab("bookings")} className="w-full rounded-full border border-border px-4 py-3 text-sm font-medium hover:bg-secondary/40">Abrir mis vuelos en Elsewhere</button>
           </Panel>
           <Panel icon={ShieldCheck} title={t("travelCenter.privacyReliability")} description={t("travelCenter.privacyReliabilityDesc")}>
-            <ul className="space-y-2 text-sm text-muted-foreground"><li className="flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" />La ubicación solo se obtiene tras pulsar el botón.</li><li className="flex gap-2"><RefreshCw className="h-4 w-4 shrink-0 text-primary" />Divisas, traducción y búsqueda de lugares necesitan conexión.</li><li className="flex gap-2"><AlertTriangle className="h-4 w-4 shrink-0 text-primary" />No hay alertas automáticas ni reservas comerciales directas configuradas todavía.</li></ul>
+            <ul className="space-y-2 text-sm text-muted-foreground"><li className="flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" />{t("travelCenter.locationOnlyOnRequest")}</li><li className="flex gap-2"><RefreshCw className="h-4 w-4 shrink-0 text-primary" />{t("travelCenter.onlineServices")}</li><li className="flex gap-2"><AlertTriangle className="h-4 w-4 shrink-0 text-primary" />{t("travelCenter.notConfiguredYet")}</li></ul>
           </Panel>
         </div>
       )}
 
       {tab === "bookings" && (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mr-2 inline h-4 w-4 text-primary" />Gestiona aquí los datos y confirmaciones que ya tengas. Guardar una reserva en Elsewhere no compra ni reserva automáticamente con un proveedor.</div>
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mr-2 inline h-4 w-4 text-primary" />{t("travelCenter.bookingNote")}</div>
           <TripTravelAgenda tripId={id} />
           <Panel icon={Plane} title={t("travelCenter.myFlights")} description={t("travelCenter.myFlightsDesc")}><TripFlights tripId={id} currency={trip.currency || "EUR"} /></Panel>
           <Panel icon={Hotel} title={t("travelCenter.accommodation")} description={t("travelCenter.accommodationDesc")}><TripAccommodation tripId={id} currency={trip.currency || "EUR"} /></Panel>
@@ -446,7 +446,7 @@ export default function TravelCompanion() {
         </div>
       )}
 
-      <footer className="rounded-2xl border border-border bg-secondary/20 p-4 text-xs leading-5 text-muted-foreground">Los servicios conectados necesitan Internet. Elsewhere no abre proveedores externos desde este centro. El seguimiento de vuelos en directo, las alertas preventivas automáticas y las reservas/pagos integrados no están disponibles hasta conectar y verificar proveedores compatibles.</footer>
+      <footer className="rounded-2xl border border-border bg-secondary/20 p-4 text-xs leading-5 text-muted-foreground">{t("travelCenter.footerNote")}</footer>
     </div>
   );
 }
