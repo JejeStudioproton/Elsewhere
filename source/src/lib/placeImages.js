@@ -3,6 +3,7 @@
 // function to get a verified photograph. Results are cached in memory.
 
 import { base44 } from "@/api/base44Client";
+import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 
 const cache = new Map();
@@ -178,3 +179,21 @@ export async function batchResolvePlaceImages(items) {
 }
 
 export { PLACEHOLDER };
+/**
+ * Resolve an editorial destination cover through the Unsplash API.
+ * The API key remains on the Supabase Edge Function; static imagery is the fallback.
+ */
+export async function resolveDestinationImage(name) {
+  const cleanName = String(name || "").trim().slice(0, 120);
+  if (!cleanName || !isSupabaseConfigured || !supabase) return null;
+  try {
+    const { data, error } = await supabase.functions.invoke("resolvePlaceImage", {
+      body: { name: cleanName, destination: cleanName, type: "destination" },
+    });
+    if (error) throw error;
+    return data?.image ? data : null;
+  } catch (error) {
+    console.warn("Unsplash destination image lookup failed; using existing image fallback.", error);
+    return null;
+  }
+}
