@@ -39,6 +39,7 @@ export default function OnTrip() {
   const [generating, setGenerating] = useState(false);
   const [genPlan, setGenPlan] = useState(null);
   const [, setSelectedReason] = useState(null);
+  const [routeOptimized, setRouteOptimized] = useState(false);
 
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem(`elsewhere_trip_completed_${id}`) || "[]"); setCompletedIds(Array.isArray(saved) ? saved : []); }
@@ -77,20 +78,52 @@ export default function OnTrip() {
     () => activities.filter((a) => a.trip_day_id === todayDay?.id).sort((a, b) => (a.order || 0) - (b.order || 0) || (a.start_time || "").localeCompare(b.start_time || "")),
     [activities, todayDay]
   );
-  // Build a directions link from the stops already ordered in the itinerary.
-  // This does not claim to optimize the route; Google Maps handles live routing.
-  const dayRouteUrl = useMemo(() => {
-    if (!trip || todayActivities.length < 2) return null;
-    const stops = todayActivities
-      .map((activity) => {
-        const lat = Number(activity.place_lat);
-        const lng = Number(activity.place_lng);
-        if (activity.place_lat !== null && activity.place_lat !== undefined && activity.place_lng !== null && activity.place_lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng)) {
-          return `${lat},${lng}`;
+  // Approximate nearest-neighbour ordering is offered only when every stop has
+  // coordinates and no fixed start time. It never writes to the saved itinerary.
+  const canOptimizeRoute = todayActivities.length >= 2 && todayActivities.every((activity) =>
+    !activity.start_time &&
+    activity.place_lat !== null && activity.place_lat !== undefined &&
+    activity.place_lng !== null && activity.place_lng !== undefined &&
+    Number.isFinite(Number(activity.place_lat)) && Number.isFinite(Number(activity.place_lng))
+  );
+  const routeActivities = useMemo(() => {
+    if (!routeOptimized || !canOptimizeRoute) return todayActivities;
+    const remaining = [...todayActivities];
+    const ordered = [remaining.shift()];
+    const distance = (a, b) => {
+      const rad = (value) => value * Math.PI / 180;
+      const lat1 = rad(Number(a.place_lat));
+      const lat2 = rad(Number(b.place_lat));
+      const dLat = lat2 - lat1;
+      const dLng = rad(Number(b.place_lng) - Number(a.place_lng));
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+    };
+    while (remaining.length) {
+      const current = ordered[ordered.length - 1];
+      let nearestIndex = 0;
+      let nearestDistance = distance(current, remaining[0]);
+      for (let index = 1; index < remaining.length; index += 1) {
+        const candidateDistance = distance(current, remaining[index]);
+        if (candidateDistance < nearestDistance) {
+          nearestDistance = candidateDistance;
+          nearestIndex = index;
         }
-        return (activity.place_name || `${activity.title || ""} ${trip.destination || ""}`).trim();
-      })
-      .filter(Boolean);
+      }
+      ordered.push(remaining.splice(nearestIndex, 1)[0]);
+    }
+    return ordered;
+  }, [todayActivities, routeOptimized, canOptimizeRoute]);
+  const dayRouteUrl = useMemo(() => {
+    if (!trip || routeActivities.length < 2) return null;
+    const stops = routeActivities.map((activity) => {
+      const lat = Number(activity.place_lat);
+      const lng = Number(activity.place_lng);
+      if (activity.place_lat !== null && activity.place_lat !== undefined && activity.place_lng !== null && activity.place_lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng)) {
+        return `${lat},${lng}`;
+      }
+      return (activity.place_name || `${activity.title || ""} ${trip.destination || ""}`).trim();
+    }).filter(Boolean);
     if (stops.length < 2) return null;
     const params = new URLSearchParams({
       api: "1",
@@ -100,7 +133,7 @@ export default function OnTrip() {
     });
     if (stops.length > 2) params.set("waypoints", stops.slice(1, -1).join("|"));
     return `https://www.google.com/maps/dir/?${params.toString()}`;
-  }, [todayActivities, trip]);
+  }, [routeActivities, trip]);
 
   // Current / next activity based on time
   const now = new Date();
@@ -279,6 +312,17 @@ export default function OnTrip() {
             <p className="text-sm text-muted-foreground mt-0.5">{todayDay ? new Date(todayDay.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }) : t("ontrip.noDaySelected")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {canOptimizeRoute && (
+              <button
+                type="button"
+                onClick={() => setRouteOptimized((current) => !current)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full border text-sm font-medium transition ${routeOptimized ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground hover:border-primary/40"}`}
+                aria-pressed={routeOptimized}
+                title={t("ontrip.optimizeRouteNote")}
+              >
+                <Navigation className="w-4 h-4" /> {routeOptimized ? t("ontrip.originalOrder") : t("ontrip.optimizeRoute")}
+              </button>
+            )}
             {dayRouteUrl && (
               <a href={dayRouteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-border bg-background text-foreground text-sm font-medium hover:border-primary/40 transition">
                 <Navigation className="w-4 h-4" /> {t("ontrip.openDayRoute")}
