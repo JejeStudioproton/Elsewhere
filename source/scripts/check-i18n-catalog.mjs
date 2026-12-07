@@ -60,7 +60,7 @@ for (const file of translationFiles) {
   for (const match of text.matchAll(/^\s*"([^"]+)":/gm)) allKnownKeys.add(match[1]);
 }
 const targetFiles = [
-  "pages/Community.jsx", "components/FriendsPanel.jsx", "pages/Friends.jsx",
+  "pages/Community.jsx", "components/CommunityChat.jsx", "components/SocialPostActions.jsx", "components/FriendsPanel.jsx", "pages/Friends.jsx",
   "pages/Map.jsx", "pages/Mfa.jsx", "pages/Onboarding.jsx", "pages/Preferences.jsx",
   "pages/PrivacySettings.jsx", "pages/Saved.jsx", "pages/TravelCenter.jsx",
   "pages/TripOverview.jsx", "pages/Welcome.jsx", "pages/Login.jsx",
