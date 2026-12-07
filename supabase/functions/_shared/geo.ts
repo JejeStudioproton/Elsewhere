@@ -120,12 +120,13 @@ export async function geocodeWikidata(query: string) {
   const typeText = typeIds.map((id) => labels[id] || '').join(' ').toLowerCase() + ' ' + String(candidate.description || '').toLowerCase();
   const isCountry = /country|sovereign state/.test(typeText);
   const isIsland = /island|archipelago/.test(typeText);
-  const isRegion = /region|province|state|county|territory/.test(typeText);
+  const isRegion = /region|province|state|county|territory|mountain range|range of mountains|mountain system|alpine region|peninsula/.test(typeText);
   const isVillage = /village|hamlet/.test(typeText);
-  const isTown = /town/.test(typeText);
+  const isTown = /town|township/.test(typeText);
   const isPlace = /building|church|museum|landmark|monument|restaurant|hotel|bridge|cathedral|airport|station|mountain|waterfall|park|temple|basilica|archaeological site|tourist attraction|protected area/.test(typeText);
-  const isCity = /city|capital|municipality|human settlement/.test(typeText) || (!isCountry && !isIsland && !isRegion && !isVillage && !isTown && !isPlace);
-  const type = isCountry ? 'country' : isIsland ? 'island' : isRegion ? 'region' : isVillage ? 'village' : isTown ? 'town' : isPlace ? 'place' : isCity ? 'city' : 'place';
+  const isCity = /city|capital|municipality|metropolis|human settlement/.test(typeText);
+  // Prefer an explicit city signal over a secondary "town" instance-of label.
+  const type = isCountry ? 'country' : isIsland ? 'island' : isRegion ? 'region' : isCity ? 'city' : isVillage ? 'village' : isTown ? 'town' : isPlace ? 'place' : 'city';
   const radius = type === 'country' ? 3 : type === 'region' ? 1.2 : type === 'island' ? 0.45 : type === 'city' ? 0.12 : type === 'town' ? 0.06 : 0.035;
   const country = countryId ? labels[countryId] || '' : '';
   return { name: candidate.label || clean, type, country, country_code: '', region: '', lat, lng,
