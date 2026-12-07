@@ -69,7 +69,7 @@ const targetFiles = [
   "pages/AccountSettings.jsx", "pages/TravelCompanion.jsx", "components/AppLayout.jsx", "components/trip/WeatherCard.jsx",
 ];
 const missingReferences = [];
-const requiredNamespaces = /^(community|friends|privacy|travelCenter|onboarding|preferences|account|auth|welcome)\./;
+const requiredNamespaces = /^(community|friends|privacy|travelCenter|onboarding|preferences|account|auth|welcome|chat|social)\./;
 for (const relative of targetFiles) {
   const file = path.join(sourceRoot, relative);
   if (!fs.existsSync(file)) continue;
