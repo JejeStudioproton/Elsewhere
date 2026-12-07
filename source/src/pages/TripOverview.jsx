@@ -138,6 +138,7 @@ export default function TripOverview() {
   const cover = trip.cover_image || DESTINATION_IMAGES[trip.destination] || img(trip.destination, 1400, 800);
   const sortedDays = [...days].sort((a, b) => a.day_number - b.day_number);
   const status = tripStatus(trip);
+  const statusLabel = status === "ongoing" ? t("trip.statusOngoing") : status === "completed" ? t("trip.statusCompleted") : status === "planning" ? t("trip.statusPlanning") : t("trip.statusUpcoming");
   const totalTravelers = (trip.adults || 1) + (trip.children || 0);
   const savedItems = items.filter((i) => i.place_destination === trip.destination);
 
@@ -157,7 +158,7 @@ export default function TripOverview() {
         <div className="absolute bottom-5 left-5 right-5 text-white flex items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/90 text-primary capitalize">{status}</span>
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/90 text-primary capitalize">{statusLabel}</span>
               {status === "ongoing" && (
                 <Link to={`/trip/${id}/on-trip`} onClick={(e) => e.stopPropagation()} className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary text-primary-foreground">
                   {t("trip.onTrip")} →
