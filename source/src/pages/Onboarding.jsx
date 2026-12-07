@@ -17,7 +17,7 @@ export default function Onboarding() {
     queryKey: ["my-preference"],
     queryFn: async () => {
       if (!isSupabaseConfigured || !supabase) {
-        throw new Error("The database connection is not configured.");
+        throw new Error(t("onboarding.dbNotConfigured"));
       }
 
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -50,7 +50,7 @@ export default function Onboarding() {
 
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
-    if (!user) throw new Error("Your session has expired. Please sign in again.");
+    if (!user) throw new Error(t("onboarding.sessionExpired"));
 
     // Save the onboarding answers to Supabase, not the Base44 API.
     const { error: saveError } = await supabase.from("preferences").insert({
@@ -87,7 +87,7 @@ export default function Onboarding() {
         <div className="max-w-md rounded-3xl bg-card border border-border p-6 text-center">
           <h1 className="font-display text-xl font-medium mb-3">{t("common.error")}</h1>
           <p className="text-sm text-muted-foreground mb-5">
-            We couldn't load your travel preferences. Check your connection and try again.
+            {t("onboarding.loadPreferencesFailed")}
           </p>
           <button
             type="button"
