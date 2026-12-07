@@ -66,10 +66,10 @@ const targetFiles = [
   "pages/TripOverview.jsx", "pages/Welcome.jsx", "pages/Login.jsx",
   "pages/Register.jsx", "pages/ForgotPassword.jsx", "pages/ResetPassword.jsx",
   "pages/Home.jsx", "pages/Explore.jsx", "pages/Plan.jsx", "pages/WeatherDetails.jsx",
-  "pages/AccountSettings.jsx", "pages/TravelCompanion.jsx", "components/AppLayout.jsx", "components/trip/WeatherCard.jsx",
+  "pages/AccountSettings.jsx", "pages/TravelCompanion.jsx", "components/trip/TravelNowDashboard.jsx", "components/AppLayout.jsx", "components/trip/WeatherCard.jsx",
 ];
 const missingReferences = [];
-const requiredNamespaces = /^(community|friends|privacy|travelCenter|onboarding|preferences|account|auth|welcome|chat|social)\./;
+const requiredNamespaces = /^(community|friends|privacy|travelCenter|onboarding|preferences|account|auth|welcome|chat|social|travelNow)\./;
 for (const relative of targetFiles) {
   const file = path.join(sourceRoot, relative);
   if (!fs.existsSync(file)) continue;
