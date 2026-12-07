@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { useI18n } from "@/lib/I18nContext";
+import { languageLabel } from "@/lib/translations";
 import { Camera, LogOut, Bookmark, Luggage, Settings, Bell, Globe, Coins, Shield, ChevronRight, Heart, Folder, Bot, Plug, Users, Images } from "lucide-react";
 
 import { LanguageDialog, NotificationsDialog } from "@/components/SettingsDialog";
@@ -227,12 +228,12 @@ export default function Profile() {
         ))}
         <button onClick={() => setLangOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
           <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Globe className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.language")}</p><p className="text-xs text-muted-foreground mt-1">Idioma de la aplicación</p></div>
-          <span className="text-sm text-muted-foreground">{preference?.language || "English"}</span><ChevronRight className="w-4 h-4 text-muted-foreground" />
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.language")}</p><p className="text-xs text-muted-foreground mt-1">{t("settings.languageDesc")}</p></div>
+          <span className="text-sm text-muted-foreground">{languageLabel(preference?.language || "English", language)}</span><ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>
         <Link to="/preferences" className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
           <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Coins className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.currency")}</p><p className="text-xs text-muted-foreground mt-1">Preferencias de viaje y moneda</p></div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.currency")}</p><p className="text-xs text-muted-foreground mt-1">{t("settings.currencyDesc")}</p></div>
           <span className="text-sm text-muted-foreground">{preference?.currency || "USD"}</span><ChevronRight className="w-4 h-4 text-muted-foreground" />
         </Link>
         <button onClick={() => setNotifOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
