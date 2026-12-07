@@ -136,9 +136,9 @@ export default function MapPage() {
                   <p className="font-medium text-sm">{m.name}</p>
                   {m.destination && <p className="text-xs text-muted-foreground">{m.destination}</p>}
                   {m.isTrip && <p className="text-xs text-primary font-medium mt-1">{m.start_date ? `${m.start_date} – ${m.end_date || ""}` : "Trip"}</p>}
-                  {m.isActivity && m.tripName && <p className="text-xs text-muted-foreground mt-0.5">From: {m.tripName}</p>}
+                  {m.isActivity && m.tripName && <p className="text-xs text-muted-foreground mt-0.5">{t("map.fromTrip", { name: m.tripName })}</p>}
                   {m.category && !m.isTrip && <span className="text-xs text-muted-foreground">{m.category}</span>}
-                  {m.link && <Link to={m.link} className="text-xs text-primary font-medium mt-2 inline-block">View details →</Link>}
+                  {m.link && <Link to={m.link} className="text-xs text-primary font-medium mt-2 inline-block">{t("common.viewDetails")} →</Link>}
                 </div>
               </Popup>
             </Marker>
