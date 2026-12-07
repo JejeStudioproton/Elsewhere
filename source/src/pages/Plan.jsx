@@ -182,7 +182,7 @@ export default function Plan() {
                   </div>
                   <button onClick={() => {
                     set("destination", ""); set("destination_type", ""); set("destination_country", "");
-                    set("destination_lat", null); set("destination_lng", null); set("destination_bbox", null);
+                    set("destination_lat", null); set("destination_lng", null); set("destination_bbox", null); set("destination_place_id", ""); setDestImage("");
                   }} className="text-xs text-muted-foreground hover:text-foreground">{t("plan.change")}</button>
                 </div>
               )}
