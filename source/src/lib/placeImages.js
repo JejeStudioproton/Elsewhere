@@ -183,17 +183,31 @@ export { PLACEHOLDER };
  * Resolve an editorial destination cover through the Unsplash API.
  * The API key remains on the Supabase Edge Function; static imagery is the fallback.
  */
+const destinationImageCache = new Map();
+const destinationImageInflight = new Map();
+
 export async function resolveDestinationImage(name) {
   const cleanName = String(name || "").trim().slice(0, 120);
+  const cacheKey = cleanName.toLocaleLowerCase();
   if (!cleanName || !isSupabaseConfigured || !supabase) return null;
-  try {
-    const { data, error } = await supabase.functions.invoke("resolvePlaceImage", {
-      body: { name: cleanName, destination: cleanName, type: "destination" },
-    });
-    if (error) throw error;
-    return data?.image ? data : null;
-  } catch (error) {
-    console.warn("Unsplash destination image lookup failed; using existing image fallback.", error);
-    return null;
-  }
+  if (destinationImageCache.has(cacheKey)) return destinationImageCache.get(cacheKey);
+  if (destinationImageInflight.has(cacheKey)) return destinationImageInflight.get(cacheKey);
+  const request = (async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("resolvePlaceImage", {
+        body: { name: cleanName, destination: cleanName, type: "destination" },
+      });
+      if (error) throw error;
+      const result = data?.image ? data : null;
+      if (result) destinationImageCache.set(cacheKey, result);
+      return result;
+    } catch (error) {
+      console.warn("Unsplash destination image lookup failed; using existing image fallback.", error);
+      return null;
+    } finally {
+      destinationImageInflight.delete(cacheKey);
+    }
+  })();
+  destinationImageInflight.set(cacheKey, request);
+  return request;
 }
