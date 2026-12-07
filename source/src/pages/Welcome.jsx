@@ -41,7 +41,7 @@ export default function Welcome() {
                {t("welcome.cta")}
             </Link>
             <Link to="/login" className="px-6 py-3.5 rounded-full border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition text-center">
-              I already have an account
+              {t("welcome.haveAccount")}
             </Link>
           </div>
         </div>
