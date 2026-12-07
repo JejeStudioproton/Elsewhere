@@ -704,6 +704,9 @@ const translations = {
     "trip.paceStyle": "{pace} pace",
 
     "common.close": "Close",
+    "common.share": "Share",
+    "common.from": "From",
+    "common.to": "To",
     "community.statusLength": "{count}/100 · 24 hours",
     "community.hours24": "24 h",
     "community.friendSingular": "Friend",
@@ -1575,6 +1578,9 @@ const translations = {
     "trip.paceStyle": "Ritmo {pace}",
 
     "common.close": "Cerrar",
+    "common.share": "Compartir",
+    "common.from": "De",
+    "common.to": "A",
     "community.statusLength": "{count}/100 · 24 horas",
     "community.hours24": "24 h",
     "community.friendSingular": "Amigo",
