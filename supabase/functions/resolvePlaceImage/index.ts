@@ -37,11 +37,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     const url = Deno.env.get('SUPABASE_URL');
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-    const authorization = req.headers.get('Authorization');
-    if (!url || !anonKey || !authorization) return json({ error: 'Supabase function is not configured' }, { status: 500 });
-    const supabase = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: userData, error: authError } = await supabase.auth.getUser();
-    if (authError || !userData.user) return json({ error: 'Unauthorized' }, { status: 401 });
+    if (!url || !anonKey) return json({ error: 'Supabase function is not configured' }, { status: 500 });
+    // This endpoint only reads public image/metadata sources and does not write
+    // user data. Keep it available for public destination exploration too.
+    const supabase = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     const body = await req.json().catch(() => ({}));
     const name = str(body.name);
@@ -106,8 +105,60 @@ Deno.serve(async (req: Request): Promise<Response> => {
         : await resolveFromWikipedia(name, destination).catch(() => null);
     }
 
-    if (!result) {
-      return json({ image: null, description: null, wikipedia_url: null });
+    // For ordinary businesses and lesser-known POIs, use Foursquare as an
+    // additional source. Only accept an exact normalized name and, when supplied,
+    // a nearby coordinate match; this avoids assigning a photo to a namesake.
+    if (!result?.image && name && lat !== null && lng !== null) {
+      const apiKey = Deno.env.get('FOURSQUARE_API_KEY');
+      if (apiKey) {
+        try {
+          const params = new URLSearchParams({
+            query: name,
+            ll: `${lat},${lng}`,
+            radius: '3000',
+            limit: '10',
+            fields: 'fsq_id,name,categories,location,geocodes,distance,photos,price,rating,website,tel',
+          });
+          const response = await fetch(`https://api.foursquare.com/v3/places/search?${params}`, {
+            headers: { Accept: 'application/json', Authorization: apiKey },
+            signal: AbortSignal.timeout(5000),
+          });
+          if (response.ok) {
+            const data = await response.json();
+            const normalizeName = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const candidate = (Array.isArray(data?.results) ? data.results : []).find((item: any) => {
+              if (normalizeName(String(item.name || '')) !== normalizeName(name)) return false;
+              const point = item.geocodes?.main || item.geocodes?.roof || {};
+              const candidateLat = Number(point.latitude), candidateLng = Number(point.longitude);
+              if (!Number.isFinite(candidateLat) || !Number.isFinite(candidateLng)) return false;
+              return distanceKm(lat, lng, candidateLat, candidateLng) <= 1.5;
+            });
+            const photo = Array.isArray(candidate?.photos) ? candidate.photos.find((item: any) => item?.prefix && item?.suffix) : null;
+            if (candidate && photo) {
+              const point = candidate.geocodes?.main || candidate.geocodes?.roof || {};
+              return json({
+                image: `${photo.prefix}800x600${photo.suffix}`,
+                image_source: 'Foursquare',
+                description: null,
+                address: candidate.location?.formatted_address || candidate.location?.address || null,
+                phone: candidate.tel || null,
+                website: candidate.website || null,
+                rating: Number(candidate.rating) || null,
+                price_level: Number(candidate.price) || null,
+                latitude: Number(point.latitude),
+                longitude: Number(point.longitude),
+                categories: (candidate.categories || []).map((item: any) => item.name).filter(Boolean),
+              });
+            }
+          }
+        } catch (error) {
+          console.warn('Foursquare photo lookup failed:', error);
+        }
+      }
+    }
+
+    if (!result?.image) {
+      return json({ image: null, description: result?.description || null, wikipedia_url: result?.wikipedia_url || null });
     }
 
     // An exact title match is not identity either: "Central Park" exists in
