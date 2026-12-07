@@ -19,6 +19,7 @@ import { img } from "@/lib/constants";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import TravelNowDashboard from "@/components/trip/TravelNowDashboard";
 import "leaflet/dist/leaflet.css";
+import { useI18n } from "@/lib/I18nContext";
 
 const LANGUAGES = [
   ["es", "Español"], ["en", "English"], ["fr", "Français"], ["de", "Deutsch"],
@@ -27,10 +28,10 @@ const LANGUAGES = [
 ];
 const CURRENCIES = ["EUR", "USD", "GBP", "JPY", "CHF", "CAD", "AUD", "THB", "TRY", "MXN", "ISK", "NOK", "SEK", "DKK", "PLN", "CZK"];
 const TABS = [
-  { id: "overview", label: "Resumen", icon: Compass },
-  { id: "places", label: "Lugares", icon: Search },
-  { id: "tools", label: "Herramientas", icon: Wallet },
-  { id: "bookings", label: "Mi viaje", icon: CalendarClock },
+  { id: "overview", labelKey: "travelCenter.tabOverview", icon: Compass },
+  { id: "places", labelKey: "travelCenter.tabPlaces", icon: Search },
+  { id: "tools", labelKey: "travelCenter.tabTools", icon: Wallet },
+  { id: "bookings", labelKey: "travelCenter.tabBookings", icon: CalendarClock },
 ];
 
 function Panel({ icon: Icon, title, description, children }) {
@@ -46,6 +47,7 @@ function Panel({ icon: Icon, title, description, children }) {
 }
 
 export default function TravelCompanion() {
+  const { t } = useI18n();
   const { id } = useParams();
   const [tab, setTab] = useState("overview");
   const [amount, setAmount] = useState("100");
@@ -102,7 +104,7 @@ export default function TravelCompanion() {
     event.preventDefault();
     const numericAmount = Number(String(amount).replace(",", "."));
     if (!Number.isFinite(numericAmount) || numericAmount < 0) {
-      setCurrencyError("Introduce una cantidad válida.");
+      setCurrencyError(t("travelCenter.invalidAmount"));
       return;
     }
     setConverting(true);
@@ -113,9 +115,9 @@ export default function TravelCompanion() {
         setConverted({ amount: numericAmount, rate: 1, date: new Date().toISOString().slice(0, 10) });
       } else {
         const response = await fetch(`https://api.frankfurter.dev/v2/rate/${encodeURIComponent(fromCurrency)}/${encodeURIComponent(toCurrency)}`);
-        if (!response.ok) throw new Error("No se pudo consultar la tasa de cambio.");
+        if (!response.ok) throw new Error(t("travelCenter.rateLookupFailed"));
         const data = await response.json();
-        if (!Number.isFinite(Number(data.rate))) throw new Error("La fuente no devolvió una tasa válida.");
+        if (!Number.isFinite(Number(data.rate))) throw new Error(t("travelCenter.invalidRate"));
         setConverted({ amount: numericAmount * Number(data.rate), rate: Number(data.rate), date: data.date || "sin fecha" });
       }
     } catch (error) {
@@ -139,10 +141,10 @@ export default function TravelCompanion() {
     try {
       const params = new URLSearchParams({ q: textToTranslate.trim(), langpair: `${sourceLanguage}|${targetLanguage}` });
       const response = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`);
-      if (!response.ok) throw new Error("El servicio de traducción no está disponible.");
+      if (!response.ok) throw new Error(t("travelCenter.translationServiceUnavailable"));
       const data = await response.json();
       const result = data?.responseData?.translatedText;
-      if (!result || data?.responseStatus >= 400) throw new Error("No se ha podido traducir el texto. Prueba con una frase más corta.");
+      if (!result || data?.responseStatus >= 400) throw new Error(t("travelCenter.translationFailedShorter"));
       setTranslated(result);
     } catch (error) {
       setTranslationError(error.message || "Traducción no disponible. Inténtalo de nuevo.");
@@ -162,11 +164,11 @@ export default function TravelCompanion() {
     setVoiceError("");
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setVoiceError("Este navegador no permite reconocer voz en directo. Prueba con un navegador compatible y actualizado.");
+      setVoiceError(t("travelCenter.voiceUnsupported"));
       return;
     }
     if (sourceLanguage === targetLanguage) {
-      setVoiceError("Elige dos idiomas distintos para traducir la conversación.");
+      setVoiceError(t("travelCenter.chooseDifferentLanguages"));
       return;
     }
     stopVoiceTranslation();
@@ -197,10 +199,10 @@ export default function TravelCompanion() {
         translationQueueRef.current = translationQueueRef.current.then(async () => {
           const params = new URLSearchParams({ q: chunk, langpair: sourceLanguage + "|" + targetLanguage });
           const response = await fetch("https://api.mymemory.translated.net/get?" + params.toString());
-          if (!response.ok) throw new Error("No se pudo traducir una parte de la conversación.");
+          if (!response.ok) throw new Error(t("travelCenter.voiceChunkFailed"));
           const data = await response.json();
           const result = data?.responseData?.translatedText;
-          if (!result || data?.responseStatus >= 400) throw new Error("La traducción en directo ha fallado. Puedes detenerla e intentarlo de nuevo.");
+          if (!result || data?.responseStatus >= 400) throw new Error(t("travelCenter.liveTranslationFailed"));
           setVoiceTranslation((current) => current + (current ? " " : "") + result);
         }).catch((error) => setVoiceError(error.message || "No se pudo traducir la voz reconocida."));
       }
@@ -236,7 +238,7 @@ export default function TravelCompanion() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => { setPosition({ lat: coords.latitude, lng: coords.longitude }); setLocating(false); },
-      () => { setPositionError("No se pudo obtener la ubicación. Revisa los permisos del navegador."); setLocating(false); },
+      () => { setPositionError(t("travelCenter.locationFailed")); setLocating(false); },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   };
@@ -295,13 +297,13 @@ export default function TravelCompanion() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
         <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-4 text-white sm:bottom-6 sm:left-7 sm:right-7">
           <div className="min-w-0">
-            <div className="text-xs uppercase tracking-[0.2em] opacity-80">Elsewhere · Centro de viaje</div>
-            <h1 className="mt-2 font-display text-3xl font-medium sm:text-4xl">{destination || "Tu viaje"}</h1>
+            <div className="text-xs uppercase tracking-[0.2em] opacity-80">{t("nav.travelCenter")}</div>
+            <h1 className="mt-2 font-display text-3xl font-medium sm:text-4xl">{destination || t("travelCenter.yourTrip")}</h1>
             <p className="mt-2 max-w-2xl text-sm opacity-90">Tu itinerario, tu ubicación y los detalles importantes del viaje, reunidos en un solo lugar.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <button type="button" onClick={locateMe} disabled={locating} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-white/90 disabled:opacity-60"><LocateFixed className="h-4 w-4" />{locating ? "Localizando…" : position ? "Actualizar ubicación" : "Mi ubicación"}</button>
-            <button type="button" onClick={shareTrip} className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/20 px-4 py-2.5 text-sm backdrop-blur transition hover:bg-black/35"><Share2 className="h-4 w-4" />Compartir</button>
+            <button type="button" onClick={locateMe} disabled={locating} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-white/90 disabled:opacity-60"><LocateFixed className="h-4 w-4" />{locating ? t("travelCenter.locating") : position ? t("travelCenter.updateLocation") : t("travelCenter.myLocation")}</button>
+            <button type="button" onClick={shareTrip} className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/20 px-4 py-2.5 text-sm backdrop-blur transition hover:bg-black/35"><Share2 className="h-4 w-4" />{t("common.share")}</button>
           </div>
         </div>
       </div>
@@ -309,8 +311,8 @@ export default function TravelCompanion() {
       {positionError && <p className="text-sm text-destructive" role="status">{positionError}</p>}
 
 
-      <nav className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:grid-cols-4" aria-label="Herramientas del viaje">
-        {TABS.map(({ id: tabId, label, icon: Icon }) => (
+      <nav className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:grid-cols-4" aria-label={t("travelCenter.toolsLabel")}>
+        {TABS.map(({ id: tabId, labelKey, icon: Icon }) => (
           <button key={tabId} type="button" onClick={() => setTab(tabId)} aria-pressed={tab === tabId} className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition ${tab === tabId ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
@@ -320,26 +322,26 @@ export default function TravelCompanion() {
       {tab === "overview" && (
         <div className="space-y-4">
           <TravelNowDashboard trip={trip} tripId={id} position={position} onLocate={locateMe} locating={locating} onOpenTab={setTab} />
-          <Panel icon={CloudSun} title="Tiempo y condiciones" description="Consulta la previsión meteorológica sin salir del centro de viaje. No son alertas de emergencia ni avisos automáticos.">
+          <Panel icon={CloudSun} title={t("travelCenter.weatherTitle")} description={t("travelCenter.weatherDesc")}>
             <WeatherCard place={destination} />
             <div className="flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Para cierres, emergencias o alertas oficiales, consulta los canales locales. Elsewhere no monitoriza riesgos en segundo plano.</div>
           </Panel>
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel icon={MapIcon} title="Mapa del viaje" description="Visualiza el destino o tu ubicación actual dentro de Elsewhere.">
+            <Panel icon={MapIcon} title={t("travelCenter.mapTitle")} description={t("travelCenter.mapDesc")}>
               <div className="h-64 overflow-hidden rounded-2xl border border-border">
                 <MapContainer key={mapCenter.join(",")} center={mapCenter} zoom={position ? 14 : 11} scrollWheelZoom={false} className="h-full w-full">
                   <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
                   {trip?.destination_lat && trip?.destination_lng && <Marker position={[Number(trip.destination_lat), Number(trip.destination_lng)]} icon={customIcon("#2d4a3e")}><Popup>{destination}</Popup></Marker>}
-                  {position && <Marker position={[position.lat, position.lng]} icon={customIcon("#b8860b")}><Popup>Tu ubicación actual</Popup></Marker>}
+                  {position && <Marker position={[position.lat, position.lng]} icon={customIcon("#b8860b")}><Popup>{t("travelCenter.currentLocation")}</Popup></Marker>}
                 </MapContainer>
               </div>
-              <p className="text-xs text-muted-foreground">El mapa utiliza cartografía online; la ubicación solo se solicita cuando tú lo pulsas.</p>
+              <p className="text-xs text-muted-foreground">{t("travelCenter.mapPrivacy")}</p>
             </Panel>
-            <Panel icon={Compass} title="Encuentra algo que hacer" description="Busca puntos de interés y consulta los resultados aquí mismo.">
+            <Panel icon={Compass} title={t("travelCenter.findSomething")} description={t("travelCenter.findSomethingDesc")}>
               <button type="button" onClick={() => { setTab("places"); if (!placeResults.length) searchPlaces(); }} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">Explorar lugares de {destination}</button>
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" onClick={() => setTab("tools")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><Wallet className="mb-2 h-4 w-4 text-primary" />Divisas y traducción</button>
-                <button type="button" onClick={() => setTab("bookings")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><CalendarClock className="mb-2 h-4 w-4 text-primary" />Vuelos y reservas</button>
+                <button type="button" onClick={() => setTab("tools")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><Wallet className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.currencyAndTranslation")}</button>
+                <button type="button" onClick={() => setTab("bookings")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><CalendarClock className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.flightsAndBookings")}</button>
               </div>
             </Panel>
           </div>
@@ -348,27 +350,27 @@ export default function TravelCompanion() {
 
       {tab === "places" && (
         <div className="space-y-4">
-          <Panel icon={Search} title="Explorar dentro de Elsewhere" description={`Descubre lugares de ${destination} sin abrir páginas de búsqueda externas.`}>
+          <Panel icon={Search} title={t("travelCenter.exploreWithin")} description={t("travelCenter.exploreWithinDesc", { destination })}>
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-              <label className="text-sm font-medium">Qué quieres encontrar
+              <label className="text-sm font-medium">{t("travelCenter.whatToFind")}
                 <select value={placeCategory} onChange={(e) => setPlaceCategory(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">
-                  <option value="landmarks">Lugares y puntos de interés</option><option value="amenities">Restaurantes, tiendas y servicios</option>
+                  <option value="landmarks">{t("travelCenter.landmarks")}</option><option value="amenities">{t("travelCenter.amenities")}</option>
                 </select>
               </label>
-              <button type="button" onClick={searchPlaces} disabled={searchingPlaces} className="self-end inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60"><Search className="h-4 w-4" />{searchingPlaces ? "Buscando…" : "Buscar lugares"}</button>
+              <button type="button" onClick={searchPlaces} disabled={searchingPlaces} className="self-end inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60"><Search className="h-4 w-4" />{searchingPlaces ? t("travelCenter.searching") : t("travelCenter.searchPlaces")}</button>
             </div>
             {placeMessage && <p className="text-sm text-muted-foreground" role="status">{placeMessage}</p>}
-            {searchingPlaces && <div className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Buscando lugares…</div>}
+            {searchingPlaces && <div className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />{t("travelCenter.searchingPlaces")}</div>}
             {placeResults.length > 0 && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {placeResults.map((place, index) => (
                 <article key={place.id || `${place.name}-${index}`} className="overflow-hidden rounded-2xl border border-border bg-background">
                   {place.image && <img src={place.image} alt="" loading="lazy" className="h-32 w-full object-cover" />}
                   <div className="space-y-1 p-3">
-                    <h3 className="font-medium">{place.name || "Lugar sin nombre"}</h3>
+                    <h3 className="font-medium">{place.name || t("travelCenter.unnamedPlace")}</h3>
                     {place.category && <p className="text-xs capitalize text-primary">{String(place.category).replaceAll("_", " ")}</p>}
                     {place.address && <p className="text-xs text-muted-foreground">{place.address}</p>}
                     {place.description && <p className="line-clamp-3 text-sm text-muted-foreground">{place.description}</p>}
-                    {place.id && <Link to={`/place/${place.id}`} className="inline-flex pt-2 text-sm font-medium text-primary underline underline-offset-2">Ver ficha en Elsewhere</Link>}
+                    {place.id && <Link to={`/place/${place.id}`} className="inline-flex pt-2 text-sm font-medium text-primary underline underline-offset-2">{t("travelCenter.viewPlace")}</Link>}
                   </div>
                 </article>
               ))}
@@ -379,32 +381,32 @@ export default function TravelCompanion() {
 
       {tab === "tools" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel icon={Wallet} title="Conversor de divisas" description="Tasa de referencia; tu banco o tarjeta puede aplicar comisiones.">
+          <Panel icon={Wallet} title={t("travelCenter.currencyConverter")} description={t("travelCenter.currencyDisclaimer")}>
             <form onSubmit={convertCurrency} className="space-y-3">
-              <label className="block text-sm font-medium">Cantidad<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 font-normal" placeholder="100" /></label>
+              <label className="block text-sm font-medium">{t("travelCenter.amount")}<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 font-normal" placeholder="100" /></label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="text-sm font-medium">De<select value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
-                <label className="text-sm font-medium">A<select value={toCurrency} onChange={(e) => setToCurrency(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
+                <label className="text-sm font-medium">{t("common.from")}<select value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
+                <label className="text-sm font-medium">{t("common.to")}<select value={toCurrency} onChange={(e) => setToCurrency(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
               </div>
-              <button disabled={converting} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{converting ? "Convirtiendo…" : "Convertir"}</button>
+              <button disabled={converting} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{converting ? t("travelCenter.converting") : t("travelCenter.convert")}</button>
             </form>
-            {converted && <div className="rounded-2xl bg-secondary/40 p-4" role="status"><p className="text-xs text-muted-foreground">Resultado aproximado</p><p className="mt-1 font-display text-3xl">{converted.amount.toLocaleString("es-ES", { maximumFractionDigits: 2 })} {toCurrency}</p><p className="mt-2 text-xs text-muted-foreground">1 {fromCurrency} = {converted.rate.toLocaleString("es-ES", { maximumFractionDigits: 6 })} {toCurrency} · Fecha de tasa: {converted.date}</p></div>}
+            {converted && <div className="rounded-2xl bg-secondary/40 p-4" role="status"><p className="text-xs text-muted-foreground">{t("travelCenter.approxResult")}</p><p className="mt-1 font-display text-3xl">{converted.amount.toLocaleString("es-ES", { maximumFractionDigits: 2 })} {toCurrency}</p><p className="mt-2 text-xs text-muted-foreground">1 {fromCurrency} = {converted.rate.toLocaleString("es-ES", { maximumFractionDigits: 6 })} {toCurrency} · {t("travelCenter.rateDate")}: {converted.date}</p></div>}
             {currencyError && <p className="text-sm text-destructive" role="alert">{currencyError}</p>}
           </Panel>
-          <Panel icon={Languages} title="Traductor" description="Traduce frases útiles aquí mismo. El texto se envía al proveedor de traducción para procesarlo.">
+          <Panel icon={Languages} title={t("travelCenter.translator")} description={t("travelCenter.translatorDisclaimer")}>
             <form onSubmit={translateText} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <label className="text-sm font-medium">De<select value={sourceLanguage} onChange={(e) => setSourceLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
-                <label className="text-sm font-medium">A<select value={targetLanguage} onChange={(e) => setTargetLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+                <label className="text-sm font-medium">{t("common.from")}<select value={sourceLanguage} onChange={(e) => setSourceLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+                <label className="text-sm font-medium">{t("common.to")}<select value={targetLanguage} onChange={(e) => setTargetLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm">{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
               </div>
-              <textarea value={textToTranslate} onChange={(e) => setTextToTranslate(e.target.value)} rows={4} maxLength={1500} placeholder="Escribe una frase para traducir…" className="w-full resize-y rounded-xl border border-input bg-background px-3 py-3 text-sm" />
-              <button disabled={translating || !textToTranslate.trim()} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{translating ? "Traduciendo…" : "Traducir"}</button>
+              <textarea value={textToTranslate} onChange={(e) => setTextToTranslate(e.target.value)} rows={4} maxLength={1500} placeholder={t("travelCenter.translatePlaceholder")} className="w-full resize-y rounded-xl border border-input bg-background px-3 py-3 text-sm" />
+              <button disabled={translating || !textToTranslate.trim()} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{translating ? t("travelCenter.translating") : t("travelCenter.translate")}</button>
             </form>
-            {translated && <div className="rounded-2xl bg-secondary/40 p-4"><p className="mb-1 text-xs text-muted-foreground">Traducción</p><p className="whitespace-pre-wrap text-sm">{translated}</p><button type="button" onClick={() => navigator.clipboard?.writeText(translated)} className="mt-3 text-xs font-medium text-primary underline">Copiar traducción</button></div>}
+            {translated && <div className="rounded-2xl bg-secondary/40 p-4"><p className="mb-1 text-xs text-muted-foreground">{t("travelCenter.translationResult")}</p><p className="whitespace-pre-wrap text-sm">{translated}</p><button type="button" onClick={() => navigator.clipboard?.writeText(translated)} className="mt-3 text-xs font-medium text-primary underline">{t("travelCenter.copyTranslation")}</button></div>}
             {translationError && <p className="text-sm text-destructive" role="alert">{translationError}</p>}
             <div className="mt-5 space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
               <div>
-                <h3 className="font-medium">Intérprete de voz en directo</h3>
+                <h3 className="font-medium">{t("travelCenter.liveInterpreter")}</h3>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">Habla o acerca el dispositivo a la persona. El reconocimiento puede depender del navegador y algunos servicios procesan el audio fuera del dispositivo. Pide permiso antes de captar la voz de otra persona.</p>
               </div>
               <button type="button" onClick={voiceListening ? stopVoiceTranslation : startVoiceTranslation} className={`w-full rounded-full px-4 py-3 text-sm font-medium transition ${voiceListening ? "border border-destructive/40 bg-background text-destructive" : "bg-primary text-primary-foreground"}`}>
@@ -424,11 +426,11 @@ export default function TravelCompanion() {
               {voiceError && <p className="text-sm text-destructive" role="alert">{voiceError}</p>}
             </div>
           </Panel>
-          <Panel icon={Plane} title="Información de vuelos" description="Gestiona tus vuelos guardados en la app. El seguimiento en tiempo real requiere conectar un proveedor de datos de vuelos.">
+          <Panel icon={Plane} title={t("travelCenter.flightInfo")} description={t("travelCenter.flightInfoDesc")}>
             <p className="text-sm text-muted-foreground">Añade número, horarios, aeropuertos, terminal y puerta en la sección «Mi viaje». Esta información es la que tú guardes; no se presenta como estado en directo.</p>
             <button type="button" onClick={() => setTab("bookings")} className="w-full rounded-full border border-border px-4 py-3 text-sm font-medium hover:bg-secondary/40">Abrir mis vuelos en Elsewhere</button>
           </Panel>
-          <Panel icon={ShieldCheck} title="Privacidad y fiabilidad" description="Las funciones permanecen en esta pantalla y no abren páginas externas.">
+          <Panel icon={ShieldCheck} title={t("travelCenter.privacyReliability")} description={t("travelCenter.privacyReliabilityDesc")}>
             <ul className="space-y-2 text-sm text-muted-foreground"><li className="flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" />La ubicación solo se obtiene tras pulsar el botón.</li><li className="flex gap-2"><RefreshCw className="h-4 w-4 shrink-0 text-primary" />Divisas, traducción y búsqueda de lugares necesitan conexión.</li><li className="flex gap-2"><AlertTriangle className="h-4 w-4 shrink-0 text-primary" />No hay alertas automáticas ni reservas comerciales directas configuradas todavía.</li></ul>
           </Panel>
         </div>
@@ -438,9 +440,9 @@ export default function TravelCompanion() {
         <div className="space-y-5">
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mr-2 inline h-4 w-4 text-primary" />Gestiona aquí los datos y confirmaciones que ya tengas. Guardar una reserva en Elsewhere no compra ni reserva automáticamente con un proveedor.</div>
           <TripTravelAgenda tripId={id} />
-          <Panel icon={Plane} title="Mis vuelos" description="Guarda y edita los detalles de tus vuelos dentro de la aplicación."><TripFlights tripId={id} currency={trip.currency || "EUR"} /></Panel>
-          <Panel icon={Hotel} title="Alojamiento" description="Guarda dirección, fechas, número de confirmación y coste."><TripAccommodation tripId={id} currency={trip.currency || "EUR"} /></Panel>
-          <Panel icon={CalendarClock} title="Reservas y actividades" description="Organiza reservas de restaurantes, actividades y transporte."><TripReservations tripId={id} currency={trip.currency || "EUR"} /></Panel>
+          <Panel icon={Plane} title={t("travelCenter.myFlights")} description={t("travelCenter.myFlightsDesc")}><TripFlights tripId={id} currency={trip.currency || "EUR"} /></Panel>
+          <Panel icon={Hotel} title={t("travelCenter.accommodation")} description={t("travelCenter.accommodationDesc")}><TripAccommodation tripId={id} currency={trip.currency || "EUR"} /></Panel>
+          <Panel icon={CalendarClock} title={t("travelCenter.reservations")} description={t("travelCenter.reservationsDesc")}><TripReservations tripId={id} currency={trip.currency || "EUR"} /></Panel>
         </div>
       )}
 
