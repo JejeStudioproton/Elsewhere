@@ -1328,7 +1328,8 @@ export async function preloadLanguage(langName, onProgress) {
   const job = (async () => {
     const cache = readRuntimeCache();
     const cached = cache[code] || {};
-    runtimeTranslations[code] = { ...cached, ...(translations[code] || {}) };\n    onProgress?.();
+    runtimeTranslations[code] = { ...cached, ...(translations[code] || {}) };
+    onProgress?.();
     const source = translations.en || {};
     const missing = Object.entries(source).filter(([key]) => !translations[code]?.[key] && !cached[key]);
     for (let i = 0; i < missing.length; i += 6) {
