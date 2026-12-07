@@ -6,6 +6,15 @@ alter table public.friend_statuses drop constraint if exists friend_statuses_sta
 alter table public.friend_statuses add constraint friend_statuses_status_text_check
   check ((char_length(trim(status_text)) between 1 and 100)
     or (media_path is not null and char_length(trim(status_text)) = 0));
+
+-- The original policy required non-empty text, which would reject photo-only stories.
+drop policy if exists "Users manage own status" on public.friend_statuses;
+create policy "Users manage own status" on public.friend_statuses for all to authenticated
+using (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()) and (
+  char_length(trim(status_text)) between 1 and 100
+  or (media_path is not null and char_length(trim(status_text)) = 0)
+));
 alter table public.friend_statuses drop constraint if exists friend_statuses_media_type_check;
 alter table public.friend_statuses add constraint friend_statuses_media_type_check
   check (media_type is null or media_type in ('image', 'video'));
