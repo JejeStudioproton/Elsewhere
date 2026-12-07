@@ -69,12 +69,13 @@ const targetFiles = [
   "pages/AccountSettings.jsx", "pages/TravelCompanion.jsx", "components/AppLayout.jsx", "components/trip/WeatherCard.jsx",
 ];
 const missingReferences = [];
+const requiredNamespaces = /^(community|friends|privacy|travelCenter|onboarding|preferences|account|auth|welcome)\./;
 for (const relative of targetFiles) {
   const file = path.join(sourceRoot, relative);
   if (!fs.existsSync(file)) continue;
   const text = fs.readFileSync(file, "utf8");
   for (const match of text.matchAll(/\bt\(\s*["']([^"']+)["']/g)) {
-    if (!allKnownKeys.has(match[1])) missingReferences.push(`${relative}: missing key "${match[1]}"`);
+    if (!allKnownKeys.has(match[1])) missingReferences.push({ relative, key: match[1] });
   }
 }
 if (missingReferences.length) {
