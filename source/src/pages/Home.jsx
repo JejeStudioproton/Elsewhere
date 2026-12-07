@@ -45,7 +45,7 @@ export default function Home() {
     return s === "upcoming" || s === "ongoing";
   });
   const planningTrips = sorted.filter((t) => { const s = tripStatus(t); return s === "planning" || s === "upcoming"; }).slice(0, 6);
-  // Prioritize an active journey, then the next trip, then a draft trip.
+  // Keep the main hero visually stable; trip-specific context lives in sections below.
   const heroTrip = activeTrip || upcomingTrip || planningTrips[0] || null;
 
   const { data: activityDays = [] } = useQuery({
@@ -107,18 +107,18 @@ export default function Home() {
         </p>
       </div>
 
-      {/* Adaptive hero: inspiration for new users, trip shortcut for returning travelers. */}
-      <div className="relative rounded-[2rem] overflow-hidden h-80 md:h-[28rem] cover-img" style={{ backgroundImage: `url(${heroTrip?.cover_image || DESTINATION_IMAGES[heroTrip?.destination] || HOME_HERO})` }}>
+      {/* Stable hero: keep the same image and headline regardless of trip status. */}
+      <div className="relative rounded-[2rem] overflow-hidden h-80 md:h-[28rem] cover-img" style={{ backgroundImage: `url(${HOME_HERO})` }}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" />
         <div className="absolute inset-0 flex flex-col items-center justify-end md:justify-center text-center text-white px-6 pb-10 md:pb-0">
-          <p className="text-xs uppercase tracking-[0.3em] opacity-80">{t("home.nextJourney")}</p>
-          <h2 className="font-display text-4xl md:text-6xl font-medium mt-3 text-balance max-w-2xl">{heroTrip ? (heroTrip.name || heroTrip.destination) : t("home.startsHere")}</h2>
+          <p className="text-xs uppercase tracking-[0.3em] opacity-80">Elsewhere</p>
+          <h2 className="font-display text-4xl md:text-6xl font-medium mt-3 text-balance max-w-2xl">{t("home.startsHere")}</h2>
           <p className="mt-4 text-sm md:text-base opacity-90 max-w-md mx-auto leading-relaxed">
-            {heroTrip ? `${heroTrip.destination} · ${formatDateRange(heroTrip.start_date, heroTrip.end_date)}` : t("home.heroDesc")}
+            {t("home.heroDesc")}
           </p>
-          <Link to={activeTrip ? `/trip/${activeTrip.id}/on-trip` : heroTrip ? `/trip/${heroTrip.id}` : "/plan"} className="inline-flex items-center gap-2 mt-7 px-7 py-3.5 rounded-full bg-white text-primary text-sm font-medium hover:bg-white/90 transition">
-            {activeTrip ? <Compass className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            {activeTrip ? t("trip.onTrip") : heroTrip ? t("home.openItinerary") : t("home.planNewTrip")}
+          <Link to="/plan" className="inline-flex items-center gap-2 mt-7 px-7 py-3.5 rounded-full bg-white text-primary text-sm font-medium hover:bg-white/90 transition">
+            <Plus className="w-4 h-4" />
+            {t("home.planNewTrip")}
           </Link>
         </div>
       </div>
