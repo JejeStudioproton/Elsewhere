@@ -77,3 +77,13 @@ jobs:
             echo "discoverPlaces HTTP status for $DESTINATION: $STATUS"
             STATUS_CODE="$STATUS" DESTINATION="$DESTINATION" node -e 'const fs=require("node:fs"); const raw=fs.readFileSync("/tmp/discover-places-response.json","utf8"); console.log("Response preview:",raw.slice(0,1000)); if(process.env.STATUS_CODE!=="200") process.exit(1); const data=JSON.parse(raw); if(!data || !Array.isArray(data.places)) { console.error("Unexpected response contract"); process.exit(1); } const live=data.places.filter(p=>p.source && p.source!=="database"); console.log("Places returned:",data.places.length,"live places:",live.length,"sources:",[...new Set(live.map(p=>p.source))].join(",") || "none","resolved destination:",data.destination?.name || "none","serviceError:",!!data.serviceError,"degraded:",!!data.degraded); if(live.length===0) { console.error("Live discovery returned no externally sourced places for "+process.env.DESTINATION); process.exit(1); }'
           done
+
+      - name: Smoke test public destination autocomplete without Authorization
+        env:
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          URL="https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/searchPlaces"
+          STATUS=$(curl --silent --show-error --max-time 45 -o /tmp/search-places-response.json -w "%{http_code}" -X POST "$URL" -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" --data '{"query":"Paris"}')
+          echo "searchPlaces unauthenticated HTTP status: $STATUS"
+          STATUS_CODE="$STATUS" node -e 'const fs=require("node:fs"); const raw=fs.readFileSync("/tmp/search-places-response.json","utf8"); console.log("Response preview:",raw.slice(0,1000)); if(process.env.STATUS_CODE!=="200") process.exit(1); const data=JSON.parse(raw); if(!Array.isArray(data.results) || data.results.length===0) { console.error("Public autocomplete returned no results"); process.exit(1); } console.log("Public autocomplete results:",data.results.length);'
