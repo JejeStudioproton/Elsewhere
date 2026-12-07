@@ -75,7 +75,7 @@ export default function SocialPostActions({ post, user }) {
       <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={t("social.viewOrAddComments")} aria-expanded={expanded} className="rounded-full p-1.5 transition hover:bg-secondary"><MessageCircle className="h-6 w-6" /></button>
       <span className="ml-auto text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString()}</span>
     </div>
-    <p className="mt-1 text-sm font-semibold">{likes.length} {t("social.likesLabel")}</p>
+    <p className="mt-1 text-sm font-semibold">{likes.length} {likes.length === 1 ? t("social.likeSingular") : t("social.likePlural")}</p>
     {!post.imageUrl && post.caption && <p className="mt-2 whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
     <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-1 text-left text-sm text-muted-foreground">{expanded ? t("social.hideComments") : t("social.viewAndReply")}</button>
     {expanded && <div className="mt-3 border-t border-border/70 pt-3">
