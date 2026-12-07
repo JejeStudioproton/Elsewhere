@@ -611,6 +611,30 @@ const translations = {
     // Home extras
     "home.defaultTraveler": "traveler",
     "home.loadingTrips": "Loading your trips",
+    "nav.travelCenter": "Travel center",
+    "common.profile": "Profile",
+    "common.primaryNavigation": "Primary navigation",
+    "weather.openDetailedForecast": "Open detailed weather forecast",
+    "account.backToProfile": "Back to profile",
+    "account.title": "Account settings",
+    "account.description": "Manage your basic information and account access.",
+    "account.displayName": "Display name",
+    "account.saving": "Saving…",
+    "account.saveName": "Save name",
+    "account.accessEmail": "Sign-in email",
+    "account.emailChangeNote": "Changing your email requires verification and cannot be done here.",
+    "account.password": "Password",
+    "account.resetInstructions": "Request instructions to reset it by email.",
+    "account.sendInstructions": "Send instructions",
+    "account.updated": "Account updated",
+    "account.nameSaved": "Your profile name has been saved.",
+    "account.saveFailed": "Could not save",
+    "account.tryAgain": "Please try again.",
+    "account.unavailable": "Unavailable",
+    "account.noCompatibleSession": "There is no compatible active session.",
+    "account.resetFailed": "Could not request the change",
+    "account.emailRequested": "Email requested",
+    "account.resetEmailNote": "If the account supports password recovery, you will receive instructions by email.",
   },
 
   es: {
@@ -1172,6 +1196,30 @@ const translations = {
     // Home extras
     "home.defaultTraveler": "viajero",
     "home.loadingTrips": "Cargando tus viajes",
+    "nav.travelCenter": "Centro de viaje",
+    "common.profile": "Perfil",
+    "common.primaryNavigation": "Navegación principal",
+    "weather.openDetailedForecast": "Abrir previsión meteorológica detallada",
+    "account.backToProfile": "Volver al perfil",
+    "account.title": "Configuración de cuenta",
+    "account.description": "Administra la información básica y el acceso a tu cuenta.",
+    "account.displayName": "Nombre visible",
+    "account.saving": "Guardando…",
+    "account.saveName": "Guardar nombre",
+    "account.accessEmail": "Correo de acceso",
+    "account.emailChangeNote": "Cambiar el correo requiere verificación y no se puede hacer desde aquí.",
+    "account.password": "Contraseña",
+    "account.resetInstructions": "Solicita instrucciones para restablecerla por correo.",
+    "account.sendInstructions": "Enviar instrucciones",
+    "account.updated": "Cuenta actualizada",
+    "account.nameSaved": "El nombre del perfil se ha guardado.",
+    "account.saveFailed": "No se pudo guardar",
+    "account.tryAgain": "Inténtalo de nuevo.",
+    "account.unavailable": "No disponible",
+    "account.noCompatibleSession": "No hay una sesión compatible activa.",
+    "account.resetFailed": "No se pudo solicitar el cambio",
+    "account.emailRequested": "Correo solicitado",
+    "account.resetEmailNote": "Si la cuenta permite recuperar la contraseña, recibirás instrucciones por correo.",
   },
 
   fr: {
@@ -1273,14 +1321,14 @@ function saveRuntimeCache(cache) {
   try { localStorage.setItem(runtimeCacheKey, JSON.stringify(cache)); } catch {}
 }
 
-export async function preloadLanguage(langName) {
+export async function preloadLanguage(langName, onProgress) {
   const code = LANG_CODE_MAP[langName] || "en";
   if (code === "en") return;
   if (pendingLanguages.has(code)) return pendingLanguages.get(code);
   const job = (async () => {
     const cache = readRuntimeCache();
     const cached = cache[code] || {};
-    runtimeTranslations[code] = { ...cached, ...(translations[code] || {}) };
+    runtimeTranslations[code] = { ...cached, ...(translations[code] || {}) };\n    onProgress?.();
     const source = translations.en || {};
     const missing = Object.entries(source).filter(([key]) => !translations[code]?.[key] && !cached[key]);
     for (let i = 0; i < missing.length; i += 6) {
