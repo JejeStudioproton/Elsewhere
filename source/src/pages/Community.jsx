@@ -219,15 +219,11 @@ export default function Community() {
       </header>
 
 
-      <section aria-label={t("community.stories")} className="rounded-2xl border border-border/70 bg-card px-3 py-4 sm:px-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-lg">{t("community.stories")}</h2>
-          <span className="text-xs text-muted-foreground">{t("community.hours24")}</span>
-        </div>
+      <section aria-label={t("community.friends")} className="mb-4 bg-transparent px-0 py-2">
         <div className="flex gap-4 overflow-x-auto pb-1">
           <button type="button" onClick={() => { setSelectedStory({ id: user.id, full_name: user.user_metadata?.full_name || user.user_metadata?.name || t("community.yourStatus"), avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null, own: true }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-            <span className={`relative flex h-[62px] w-[62px] items-center justify-center overflow-hidden rounded-full p-[2.5px] ${myStatus ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "border-2 border-dashed border-border bg-secondary/40"}`}>
-              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
+            <span className="relative flex h-[62px] w-[62px] items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-600 p-[2.5px]">
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-background bg-secondary">
                 {user.user_metadata?.avatar_url || user.user_metadata?.picture ? <img src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(user.user_metadata?.full_name || user.user_metadata?.name || user.email || "?").slice(0,1).toUpperCase()}</span>}
               </span>
               <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></span>
@@ -237,7 +233,7 @@ export default function Community() {
           {friends.map((friend) => {
             const status = friendStatuses.find((item) => item.user_id === friend.id);
             return <button key={friend.id} type="button" onClick={() => { setSelectedStory({ ...friend, status_text: status?.status_text || "", updated_at: status?.updated_at || null, own: false }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-              <span className={`flex h-[62px] w-[62px] items-center justify-center rounded-full p-[2.5px] ${status ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "bg-secondary"}`}>
+              <span className="flex h-[62px] w-[62px] items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-600 p-[2.5px]">
                 <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
                   {friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(friend.full_name || "?").slice(0,1).toUpperCase()}</span>}
                 </span>
