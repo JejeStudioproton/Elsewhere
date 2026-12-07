@@ -159,7 +159,7 @@ export default function FriendsPanel({ trips = [], displayName, avatarUrl }) {
         {loading ? <p className="text-sm text-muted-foreground">{t("common.loading")}…</p> : friends.length === 0 ? <p className="rounded-xl bg-secondary/20 p-3 text-sm text-muted-foreground">{t("friends.noFriends")}</p> : friends.map((friend) => <div key={friend.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
           {friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <div className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center"><Users className="h-4 w-4" /></div>}
           <span className="min-w-0 flex-1 truncate text-sm">{friend.full_name}</span>
-          <span className="text-xs text-muted-foreground">{t("community.friends").replace(/s$/, "")}</span>
+          <span className="text-xs text-muted-foreground">{t("community.friendSingular")}</span>
         </div>)}
       </div>
 
