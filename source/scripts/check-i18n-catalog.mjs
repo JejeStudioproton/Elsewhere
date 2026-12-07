@@ -66,7 +66,7 @@ const targetFiles = [
   "pages/TripOverview.jsx", "pages/Welcome.jsx", "pages/Login.jsx",
   "pages/Register.jsx", "pages/ForgotPassword.jsx", "pages/ResetPassword.jsx",
   "pages/Home.jsx", "pages/Explore.jsx", "pages/Plan.jsx", "pages/WeatherDetails.jsx",
-  "pages/AccountSettings.jsx", "components/AppLayout.jsx", "components/trip/WeatherCard.jsx",
+  "pages/AccountSettings.jsx", "pages/TravelCompanion.jsx", "components/AppLayout.jsx", "components/trip/WeatherCard.jsx",
 ];
 const missingReferences = [];
 for (const relative of targetFiles) {
