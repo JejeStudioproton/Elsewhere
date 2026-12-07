@@ -26,21 +26,33 @@ const LANGUAGE_LABELS = {
   en: { English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
   es: { English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
   fr: {
+    "ontrip.openDayRoute": "Ouvrir l’itinéraire du jour",
+
     "common.retry": "Réessayer", "app.preferenceLoadFailed": "Impossible de charger vos préférences", "app.preferenceLoadFailedDesc": "Vérifiez votre connexion et réessayez. Les données de votre compte n’ont pas été modifiées.",
  English: "Anglais", Spanish: "Espagnol", French: "Français", German: "Allemand", Italian: "Italien", Portuguese: "Portugais", Japanese: "Japonais", Mandarin: "Chinois" },
   de: {
+    "ontrip.openDayRoute": "Tagesroute öffnen",
+
     "common.retry": "Erneut versuchen", "app.preferenceLoadFailed": "Einstellungen konnten nicht geladen werden", "app.preferenceLoadFailedDesc": "Prüfe deine Verbindung und versuche es erneut. Deine Kontodaten wurden nicht geändert.",
  English: "Englisch", Spanish: "Spanisch", French: "Französisch", German: "Deutsch", Italian: "Italienisch", Portuguese: "Portugiesisch", Japanese: "Japanisch", Mandarin: "Chinesisch" },
   it: {
+    "ontrip.openDayRoute": "Apri il percorso del giorno",
+
     "common.retry": "Riprova", "app.preferenceLoadFailed": "Impossibile caricare le preferenze", "app.preferenceLoadFailedDesc": "Controlla la connessione e riprova. I dati del tuo account non sono stati modificati.",
  English: "Inglese", Spanish: "Spagnolo", French: "Francese", German: "Tedesco", Italian: "Italiano", Portuguese: "Portoghese", Japanese: "Giapponese", Mandarin: "Cinese" },
   pt: {
+    "ontrip.openDayRoute": "Abrir rota do dia",
+
     "common.retry": "Tentar novamente", "app.preferenceLoadFailed": "Não foi possível carregar as preferências", "app.preferenceLoadFailedDesc": "Verifica a ligação e tenta novamente. Os dados da tua conta não foram alterados.",
  English: "Inglês", Spanish: "Espanhol", French: "Francês", German: "Alemão", Italian: "Italiano", Portuguese: "Português", Japanese: "Japonês", Mandarin: "Chinês" },
   ja: {
+    "ontrip.openDayRoute": "今日のルートを開く",
+
     "common.retry": "再試行", "app.preferenceLoadFailed": "設定を読み込めませんでした", "app.preferenceLoadFailedDesc": "接続を確認して、もう一度お試しください。アカウント情報は変更されていません。",
  English: "英語", Spanish: "スペイン語", French: "フランス語", German: "ドイツ語", Italian: "イタリア語", Portuguese: "ポルトガル語", Japanese: "日本語", Mandarin: "中国語" },
   zh: {
+    "ontrip.openDayRoute": "打开当天路线",
+
     "common.retry": "重试", "app.preferenceLoadFailed": "无法加载偏好设置", "app.preferenceLoadFailedDesc": "请检查网络连接后重试。你的账户数据未被更改。",
  English: "英语", Spanish: "西班牙语", French: "法语", German: "德语", Italian: "意大利语", Portuguese: "葡萄牙语", Japanese: "日语", Mandarin: "中文" },
 };
@@ -567,6 +579,7 @@ const translations = {
     "ontrip.noDays": "No days in this trip yet.",
     "ontrip.nearbyPlaces": "Nearby places",
     "ontrip.directions": "Directions",
+    "ontrip.openDayRoute": "Open day route",
     "ontrip.removeActivity": "Remove this activity?",
     "ontrip.reasonTired": "I'm tired",
     "ontrip.reasonTiredDesc": "Slow down and rest",
@@ -1545,6 +1558,7 @@ const translations = {
     "ontrip.noDays": "Aún no hay días en este viaje.",
     "ontrip.nearbyPlaces": "Lugares cercanos",
     "ontrip.directions": "Indicaciones",
+    "ontrip.openDayRoute": "Abrir ruta del día",
     "ontrip.removeActivity": "¿Eliminar esta actividad?",
     "ontrip.reasonTired": "Estoy cansado",
     "ontrip.reasonTiredDesc": "Ralentizar y descansar",
