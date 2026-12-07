@@ -337,6 +337,11 @@ export default function OnTrip() {
               <Sparkles className="w-4 h-4" /> {changeMode ? t("ontrip.cancel") : t("ontrip.changePlan")}
             </button>
           </div>
+          {routeOptimized && canOptimizeRoute && (
+            <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
+              {t("ontrip.optimizeRouteNote")}
+            </p>
+          )}
         </div>
 
         {changeMode && !genPlan && (
