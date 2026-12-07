@@ -8,7 +8,7 @@ import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
 
-async function normalizeImage(file) {
+async function normalizeImage(file, t) {
   if (!file) return null;
   if (!file.type?.startsWith("image/")) throw new Error(t("community.imageOnly"));
   const url = URL.createObjectURL(file);
@@ -165,7 +165,7 @@ export default function Community() {
     try {
       if (caption.trim().length > 2200) throw new Error(t("community.captionTooLong"));
       if (file) {
-        const blob = await normalizeImage(file);
+        const blob = await normalizeImage(file, t);
         uploadedPath = `${user.id}/${crypto.randomUUID()}.jpg`;
         const { error } = await supabase.storage.from("social-posts").upload(uploadedPath, blob, {
           contentType: "image/jpeg", cacheControl: "3600", upsert: false,
@@ -230,7 +230,7 @@ export default function Community() {
               <p className="mt-1 text-xs text-muted-foreground">{myStatus ? t("community.statusVisibleHint") : t("community.statusShareHint")}</p>
               {editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
                 <input autoFocus value={statusDraft} onChange={(e)=>setStatusDraft(e.target.value)} maxLength={100} placeholder={t("community.statusPlaceholder")} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-                <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{statusDraft.length}/100 · 24 horas</span><div className="flex gap-2"><button type="button" onClick={()=>setEditingStatus(false)} className="rounded-full px-3 py-2 text-sm hover:bg-secondary">{t("common.cancel")}</button><button disabled={!statusDraft.trim()||savingStatus} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus?<Loader2 className="h-4 w-4 animate-spin"/>:<Check className="h-4 w-4"/>}Guardar</button></div></div>
+                <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{t("community.statusLength", { count: statusDraft.length })}</span><div className="flex gap-2"><button type="button" onClick={()=>setEditingStatus(false)} className="rounded-full px-3 py-2 text-sm hover:bg-secondary">{t("common.cancel")}</button><button disabled={!statusDraft.trim()||savingStatus} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus?<Loader2 className="h-4 w-4 animate-spin"/>:<Check className="h-4 w-4"/>}Guardar</button></div></div>
               </form> : <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>{setStatusDraft(myStatus?.status_text||"");setEditingStatus(true);}} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">{myStatus ? t("community.changeStatus") : t("community.createStatus")}</button>{myStatus && <button onClick={clearStatus} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-secondary">{t("common.delete")}</button>}</div>}
             </div>
           </div>
@@ -238,7 +238,7 @@ export default function Community() {
         <div className="rounded-[28px] border border-border/70 bg-card p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("community.rightNow")}</p><h2 className="mt-1 font-display text-xl">{t("community.friendsStatuses")}</h2></div><span className="rounded-full bg-secondary/50 px-3 py-1 text-xs">{friendStatuses.length}</span></div>
           <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
-            {friendStatuses.length ? friendStatuses.map((status)=><div key={status.user_id} className="w-28 shrink-0 rounded-2xl bg-secondary/25 p-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-card text-sm font-semibold ring-2 ring-primary/30">{status.avatar_url?<img src={status.avatar_url} alt="" className="h-full w-full object-cover"/>:(status.full_name||"?").slice(0,1).toUpperCase()}</div><p className="mt-2 truncate text-xs font-semibold">{status.full_name}</p><p className="mt-1 line-clamp-3 break-words text-xs leading-4 text-muted-foreground">{status.status_text}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 className="h-3 w-3"/>24 h</p></div>) : <div className="flex min-h-24 flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">{t("community.noFriendStatuses")}</div>}
+            {friendStatuses.length ? friendStatuses.map((status)=><div key={status.user_id} className="w-28 shrink-0 rounded-2xl bg-secondary/25 p-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-card text-sm font-semibold ring-2 ring-primary/30">{status.avatar_url?<img src={status.avatar_url} alt="" className="h-full w-full object-cover"/>:(status.full_name||"?").slice(0,1).toUpperCase()}</div><p className="mt-2 truncate text-xs font-semibold">{status.full_name}</p><p className="mt-1 line-clamp-3 break-words text-xs leading-4 text-muted-foreground">{status.status_text}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 className="h-3 w-3"/>{t("community.hours24")}</p></div>) : <div className="flex min-h-24 flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">{t("community.noFriendStatuses")}</div>}
           </div>
         </div>
       </section>
@@ -282,7 +282,7 @@ export default function Community() {
             const trip = entry.trip_snapshot || {};
             return <article key={entry.id} className="overflow-hidden rounded-2xl border border-border bg-card">
               {trip.cover_image && <img src={trip.cover_image} alt="" className="aspect-[4/3] w-full object-cover" />}
-              <div className="space-y-2 p-4"><p className="text-xs text-muted-foreground">{entry.owner_name} ha compartido un viaje</p><h3 className="font-display text-xl">{trip.name || t("community.tripFallback")}</h3><p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{trip.destination || t("community.destinationFallback")}</p>{(trip.start_date || trip.end_date) && <p className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{trip.start_date || t("community.dateUnspecified")} – {trip.end_date || t("community.dateUnspecified")}</p>}{trip.overview && <p className="text-sm leading-6">{trip.overview}</p>}</div>
+              <div className="space-y-2 p-4"><p className="text-xs text-muted-foreground">{t("community.tripSharedBy", { name: entry.owner_name })}</p><h3 className="font-display text-xl">{trip.name || t("community.tripFallback")}</h3><p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{trip.destination || t("community.destinationFallback")}</p>{(trip.start_date || trip.end_date) && <p className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{trip.start_date || t("community.dateUnspecified")} – {trip.end_date || t("community.dateUnspecified")}</p>}{trip.overview && <p className="text-sm leading-6">{trip.overview}</p>}</div>
             </article>;
           })}
         </section>
