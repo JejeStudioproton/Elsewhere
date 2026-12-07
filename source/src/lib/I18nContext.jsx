@@ -24,7 +24,9 @@ export function I18nProvider({ children, initialLanguage }) {
     const code = LANG_CODE_MAP[language] || "en";
     document.documentElement.lang = code;
     let active = true;
-    preloadLanguage(language).finally(() => {
+    preloadLanguage(language, () => {
+      if (active) setTranslationRevision(revision => revision + 1);
+    }).catch(() => {
       if (active) setTranslationRevision(revision => revision + 1);
     });
     return () => { active = false; };
