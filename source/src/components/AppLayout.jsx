@@ -35,7 +35,7 @@ export default function AppLayout() {
     { to: "/explore", label: t("nav.explore"), icon: Compass },
     { to: "/plan", label: t("nav.plan"), icon: Plus, center: true },
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
-    { to: "/travel-center", label: "Centro de viaje", icon: MapPinned },
+    { to: "/travel-center", label: t("nav.travelCenter"), icon: MapPinned },
   ];
 
   const profileImage = pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image;
@@ -48,7 +48,7 @@ export default function AppLayout() {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
           <Link to="/home" className="font-display text-xl font-medium tracking-tight">Elsewhere</Link>
           <div className="flex items-center gap-2">
-            <Link to="/profile" aria-label="Perfil" title="Perfil" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
+            <Link to="/profile" aria-label={t("common.profile")} title={t("common.profile")} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
               {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
             </Link>
           </div>
@@ -60,7 +60,7 @@ export default function AppLayout() {
       </main>
 
       {/* The primary navigation stays at the bottom at every screen width. */}
-      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <nav aria-label={t("common.primaryNavigation")} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-end justify-around px-2">
           {navItems.map((item) => {
             const active = location.pathname === item.to ||
