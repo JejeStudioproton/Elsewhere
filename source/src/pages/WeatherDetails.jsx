@@ -26,9 +26,9 @@ export default function WeatherDetails() {
         <ArrowLeft className="h-4 w-4" /> {t("common.back")}
       </Link>
       <header>
-        <p className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"><MapPin className="h-3.5 w-3.5" /> Previsión local</p>
-        <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">El tiempo</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Condiciones actuales, temperaturas, viento y previsión de los próximos siete días.</p>
+        <p className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"><MapPin className="h-3.5 w-3.5" /> {t("weather.localForecast")}</p>
+        <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">{t("weather.title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("weather.detailsDescription")}</p>
       </header>
       <WeatherCard place={place} editable onPlaceChange={handlePlaceChange} />
     </main>
