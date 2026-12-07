@@ -16,7 +16,7 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 //   serviceError     → a provider call failed (results may be partial)
 //   degraded         → results are real but limited (fallback catalogue or no bbox)
 
-const GEO_TYPES = ['country', 'region', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'island', 'archipelago', 'place'];
+const GEO_TYPES = ['continent', 'country', 'region', 'state', 'province', 'county', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'borough', 'suburb', 'district', 'island', 'archipelago', 'place'];
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 
@@ -324,7 +324,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // 2. Type-aware discovery: countries/regions get sub-destinations (cities,
     //    towns) + notable attractions; cities/towns get POIs.
     const scope = geo.type;
-    const isBroadArea = scope === 'country' || scope === 'region' || scope === 'island' || scope === 'archipelago';
+    const isBroadArea = ['continent', 'country', 'region', 'state', 'province', 'county', 'island', 'archipelago'].includes(scope);
     let osmPlaces: any[] = [];
     let subDestinations: any[] = [];
     let serviceError = geocodeFallbackUsed;
