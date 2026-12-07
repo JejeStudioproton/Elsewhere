@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { geocodeWikidata } from '../_shared/geo.ts';
 import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestinations, queryAttractions, queryWikidataCities, queryWikidataAttractions, queryWikipediaGeosearch, clipBbox } from '../_shared/geo.ts';
 
 // Discovers real places within a destination using OpenStreetMap.
@@ -271,8 +272,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
       }
 
-      // When both live geocoders fail, keep featured destinations usable with
-      // maintained coordinates and bounding boxes rather than returning 502.
+      // Last provider-independent fallback: resolve a real Wikidata entity and its published coordinates.
+      if (!geo) {
+        try {
+          geo = await geocodeWikidata(destination.trim());
+          if (geo) {
+            geocodeFallbackUsed = true;
+            console.warn('Using Wikidata geocoding fallback:', geo.name, geo.place_id);
+          }
+        } catch (error) {
+          console.warn('Wikidata geocoding fallback failed:', error);
+        }
+      }
+
+      // Maintained coordinates remain the final safety net for a few high-demand destinations.
       if (!geo) {
         const fallbackGeo = curatedDestinationGeo(destination.trim());
         if (fallbackGeo) {
