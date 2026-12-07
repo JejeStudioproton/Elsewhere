@@ -67,6 +67,45 @@ async function searchFoursquare(query: string) {
   } finally { clearTimeout(timer); }
 }
 
+const GEOGRAPHIC_TYPES = new Set([
+  "continent", "country", "region", "state", "province", "county", "city",
+  "town", "village", "municipality", "neighbourhood", "borough", "suburb",
+  "district", "island", "archipelago",
+]);
+function normalizePlaceName(value: unknown) {
+  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim().replace(/\\s+/g, " ");
+}
+function placeCoordinates(place: any) {
+  const lat = Number(place?.latitude ?? place?.lat);
+  const lng = Number(place?.longitude ?? place?.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+function distanceKm(a: {lat:number;lng:number}, b: {lat:number;lng:number}) {
+  const rad = (v:number) => v * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+// Same-name results are duplicates only when their geographic identity agrees.
+// Do not collapse two cities or businesses with the same name in different places.
+function isDuplicatePlace(candidate: any, existing: any[]) {
+  const name = normalizePlaceName(candidate?.name);
+  if (!name) return false;
+  const candidateType = String(candidate?.type || "").toLowerCase();
+  const candidateIsGeo = GEOGRAPHIC_TYPES.has(candidateType);
+  const point = placeCoordinates(candidate);
+  return existing.some((other) => {
+    if (normalizePlaceName(other?.name) !== name) return false;
+    const otherType = String(other?.type || "").toLowerCase();
+    if (candidateIsGeo !== GEOGRAPHIC_TYPES.has(otherType)) return false;
+    const otherPoint = placeCoordinates(other);
+    if (point && otherPoint) return distanceKm(point, otherPoint) <= 1.2;
+    const contextA = normalizePlaceName(candidate?.country || candidate?.destination);
+    const contextB = normalizePlaceName(other?.country || other?.destination);
+    return !!contextA && !!contextB ? contextA === contextB : true;
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -164,8 +203,7 @@ Deno.serve(async (req: Request) => {
     let fsqResults: any[] = [];
     try { fsqResults = await searchFoursquare(query); }
     catch (error) { console.warn("Foursquare search failed; returning other providers:", error); }
-    const fsqNames = new Set(fsqResults.map((p: any) => String(p.name || "").toLowerCase()));
-    const osmWithoutDuplicates = osmResults.filter((p: any) => !fsqNames.has(String(p.name || "").toLowerCase()));
+    const osmWithoutDuplicates = osmResults.filter((place: any) => !isDuplicatePlace(place, fsqResults));
     const topOsm = osmWithoutDuplicates.slice(0, 5);
     const wikiResults = await Promise.all(topOsm.map(async (place: any) => {
       try {
@@ -173,22 +211,14 @@ Deno.serve(async (req: Request) => {
         return { ...place, image: wiki?.image || null, description: wiki?.description || null };
       } catch { return place; }
     }));
-    const allOsm = [...wikiResults, ...osmResults.slice(5).map((p: any) => ({ ...p }))];
-    const seen = new Set(dbMatches.map((p) => String(p.name || "").toLowerCase()));
-    const fsqUnique = fsqResults.filter((p: any) => {
-      const key = String(p.name || "").toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    const osmUnique = allOsm.filter((p: any) => {
-      const key = String(p.name || "").toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    const merged = [...dbMatches, ...fsqUnique, ...osmUnique].slice(0, 12);
-    return json({ results: merged });
+    const allOsm = [...wikiResults, ...osmWithoutDuplicates.slice(5).map((p: any) => ({ ...p }))];
+
+    const merged: any[] = [];
+    for (const candidate of [...dbMatches, ...fsqResults, ...allOsm]) {
+      if (!candidate?.name || isDuplicatePlace(candidate, merged)) continue;
+      merged.push(candidate);
+    }
+    return json({ results: merged.slice(0, 12) });
   } catch (error) {
     console.error("searchPlaces failed", error);
     return json({ error: error instanceof Error ? error.message : "Place search failed" }, 500);
