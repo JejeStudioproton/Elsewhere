@@ -251,8 +251,8 @@ export async function queryAmenities(bbox: number[], limit = 60): Promise<any[]>
 (
   node["amenity"~"restaurant|cafe|bar|pub|fast_food|nightclub|theatre|cinema"]["name"](${ob});
   node["tourism"~"hotel|hostel|guest_house|apartment|resort|motel"]["name"](${ob});
-  node["shop"~"mall|department_store|souvenir|gift|bakery"]["name"](${ob});
-  way["shop"~"mall|department_store"]["name"](${ob});
+  node["shop"~"supermarket|convenience|clothes|shoes|books|electronics|department_store|mall|gift|souvenir|jewelry|cosmetics|sports|outdoor|bicycle|toys|florist|optician|bakery|greengrocer|butcher|beverages|general|variety_store"]["name"](${ob});
+  way["shop"~"supermarket|convenience|clothes|shoes|books|electronics|department_store|mall|gift|souvenir|jewelry|cosmetics|sports|outdoor|bicycle|toys|florist|optician|bakery|greengrocer|butcher|beverages|general|variety_store"]["name"](${ob});
 );
   out center ${limit};`;
 
