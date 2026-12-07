@@ -123,8 +123,9 @@ export async function geocodeWikidata(query: string) {
   const isRegion = /region|province|state|county|territory/.test(typeText);
   const isVillage = /village|hamlet/.test(typeText);
   const isTown = /town/.test(typeText);
-  const isCity = /city|capital|municipality/.test(typeText) || (!isCountry && !isIsland && !isRegion && !isVillage && !isTown);
-  const type = isCountry ? 'country' : isIsland ? 'island' : isRegion ? 'region' : isVillage ? 'village' : isTown ? 'town' : isCity ? 'city' : 'place';
+  const isPlace = /building|church|museum|landmark|monument|restaurant|hotel|bridge|cathedral|airport|station|mountain|waterfall|park|temple|basilica|archaeological site|tourist attraction|protected area/.test(typeText);
+  const isCity = /city|capital|municipality|human settlement/.test(typeText) || (!isCountry && !isIsland && !isRegion && !isVillage && !isTown && !isPlace);
+  const type = isCountry ? 'country' : isIsland ? 'island' : isRegion ? 'region' : isVillage ? 'village' : isTown ? 'town' : isPlace ? 'place' : isCity ? 'city' : 'place';
   const radius = type === 'country' ? 3 : type === 'region' ? 1.2 : type === 'island' ? 0.45 : type === 'city' ? 0.12 : type === 'town' ? 0.06 : 0.035;
   const country = countryId ? labels[countryId] || '' : '';
   return { name: candidate.label || clean, type, country, country_code: '', region: '', lat, lng,
