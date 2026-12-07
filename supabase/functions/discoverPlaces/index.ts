@@ -33,6 +33,8 @@ const CURATED_DESTINATION_GEO: Record<string, any> = {
   marrakech: { name: 'Marrakech', type: 'city', country: 'Morocco', country_code: 'ma', lat: 31.6295, lng: -7.9811, bbox: [31.55, 31.72, -8.08, -7.88], place_id: 'fallback_marrakech', display_name: 'Marrakech, Morocco' },
   'cape town': { name: 'Cape Town', type: 'city', country: 'South Africa', country_code: 'za', lat: -33.9249, lng: 18.4241, bbox: [-34.1, -33.75, 18.25, 18.65], place_id: 'fallback_cape_town', display_name: 'Cape Town, South Africa' },
   'swiss alps': { name: 'Swiss Alps', type: 'region', country: 'Switzerland', country_code: 'ch', lat: 46.8, lng: 8.2, bbox: [45.7, 47.8, 6.8, 10.5], place_id: 'fallback_swiss_alps', display_name: 'Swiss Alps, Switzerland' },
+  tenerife: { name: 'Tenerife', type: 'island', country: 'Spain', country_code: 'es', region: 'Canary Islands', lat: 28.2916, lng: -16.6291, bbox: [27.99, 28.61, -16.93, -16.11], place_id: 'fallback_tenerife', display_name: 'Tenerife, Canary Islands, Spain' },
+  'tenerife, spain': { name: 'Tenerife', type: 'island', country: 'Spain', country_code: 'es', region: 'Canary Islands', lat: 28.2916, lng: -16.6291, bbox: [27.99, 28.61, -16.93, -16.11], place_id: 'fallback_tenerife', display_name: 'Tenerife, Canary Islands, Spain' },
 };
 
 function curatedDestinationGeo(query: string) {
@@ -448,6 +450,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
             { name: 'Blue Lagoon', category: 'Nature', lat: 63.8804, lng: -22.4495 },
             { name: 'Skógafoss', category: 'Nature', lat: 63.5321, lng: -19.5114 },
             { name: 'Jökulsárlón', category: 'Nature', lat: 64.0784, lng: -16.2306 },
+          ],
+          tenerife: [
+            { name: 'Teide National Park', category: 'Nature', lat: 28.2723, lng: -16.6425 },
+            { name: 'Mount Teide', category: 'Nature', lat: 28.2724, lng: -16.6425 },
+            { name: 'Masca', category: 'Destination', lat: 28.3047, lng: -16.8407 },
+            { name: 'Los Gigantes Cliffs', category: 'Nature', lat: 28.2434, lng: -16.8426 },
+            { name: 'Anaga Rural Park', category: 'Nature', lat: 28.55, lng: -16.2 },
+            { name: 'La Laguna Historic Centre', category: 'Landmark', lat: 28.4874, lng: -16.3159 },
+            { name: 'Auditorio de Tenerife', category: 'Landmark', lat: 28.222, lng: -16.25 },
           ],
           'swiss alps': [
             { name: 'Matterhorn', category: 'Nature', lat: 45.9763, lng: 7.6586 },
