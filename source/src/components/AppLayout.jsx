@@ -12,7 +12,7 @@ export default function AppLayout() {
   const location = useLocation();
   const qc = useQueryClient();
   const { t, setLanguage } = useI18n();
-  const { data: pref, isLoading } = useQuery({
+  const { data: pref, isLoading, isError, refetch } = useQuery({
     queryKey: ["my-preference"],
     queryFn: async () => (await base44.entities.Preference.list())[0],
   });
@@ -25,6 +25,17 @@ export default function AppLayout() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+  if (isError && !pref) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <div className="max-w-md text-center py-10">
+          <h2 className="font-display text-2xl font-medium mb-3">{t("app.preferenceLoadFailed")}</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed mb-6">{t("app.preferenceLoadFailedDesc")}</p>
+          <button onClick={() => refetch()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("common.retry")}</button>
+        </div>
       </div>
     );
   }
