@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, Sparkles, Check, Clock3 } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
@@ -59,7 +59,8 @@ export default function Community() {
   const [myStatus, setMyStatus] = useState(null);
   const [statusDraft, setStatusDraft] = useState("");
   const [editingStatus, setEditingStatus] = useState(false);
-  const [savingStatus, setSavingStatus] = useState(false);\n  const [selectedStory, setSelectedStory] = useState(null);
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [selectedStory, setSelectedStory] = useState(null);
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
@@ -205,7 +206,6 @@ export default function Community() {
 
   if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">{t("community.title")}</h1><p className="mt-3 text-muted-foreground">{t("community.sessionRequired")}</p></div>;
   
-  const storyAuthors = [...new Map(posts.map((post) => [post.author_id, post])).values()];
   const scrollToComposer = () => setComposerOpen(true);
 
   return (
