@@ -64,6 +64,9 @@ export function languageLabel(languageName, interfaceLanguage = "English") {
 
 const translations = {
   en: {
+    "ontrip.optimizeRoute": "Optimize route",
+    "ontrip.originalOrder": "Original order",
+    "ontrip.optimizeRouteNote": "Approximate distance-based order; your itinerary will not be changed.",
     // Navigation
     "nav.home": "Home",
     "nav.explore": "Explore",
@@ -1056,6 +1059,9 @@ const translations = {
   },
 
   es: {
+    "ontrip.optimizeRoute": "Optimizar ruta",
+    "ontrip.originalOrder": "Orden original",
+    "ontrip.optimizeRouteNote": "Orden aproximado por distancia; el itinerario no se modificará.",
     "nav.home": "Inicio",
     "nav.explore": "Explorar",
     "nav.plan": "Planificar",
@@ -2035,6 +2041,9 @@ const translations = {
   },
 
   fr: {
+    "ontrip.optimizeRoute": "Optimiser l’itinéraire",
+    "ontrip.originalOrder": "Ordre d’origine",
+    "ontrip.optimizeRouteNote": "Ordre approximatif selon la distance ; votre itinéraire ne sera pas modifié.",
     "nav.home": "Accueil", "nav.explore": "Explorer", "nav.plan": "Planifier", "nav.trips": "Voyages",
     "nav.saved": "Enregistrés", "nav.profile": "Profil", "nav.planTrip": "Planifier un voyage",
     "common.back": "Retour", "common.cancel": "Annuler", "common.save": "Enregistrer", "common.continue": "Continuer",
@@ -2048,6 +2057,9 @@ const translations = {
     "profile.notifications": "Notifications", "profile.logout": "Déconnexion",
   },
   de: {
+    "ontrip.optimizeRoute": "Route optimieren",
+    "ontrip.originalOrder": "Ursprüngliche Reihenfolge",
+    "ontrip.optimizeRouteNote": "Ungefähre Reihenfolge nach Entfernung; dein Reiseplan wird nicht geändert.",
     "nav.home": "Startseite", "nav.explore": "Entdecken", "nav.plan": "Planen", "nav.trips": "Reisen",
     "nav.saved": "Gespeichert", "nav.profile": "Profil", "nav.planTrip": "Reise planen",
     "common.back": "Zurück", "common.cancel": "Abbrechen", "common.save": "Speichern", "common.continue": "Weiter",
@@ -2060,6 +2072,9 @@ const translations = {
     "profile.notifications": "Benachrichtigungen", "profile.logout": "Abmelden",
   },
   it: {
+    "ontrip.optimizeRoute": "Ottimizza percorso",
+    "ontrip.originalOrder": "Ordine originale",
+    "ontrip.optimizeRouteNote": "Ordine approssimativo in base alla distanza; l’itinerario non verrà modificato.",
     "nav.home": "Home", "nav.explore": "Esplora", "nav.plan": "Pianifica", "nav.trips": "Viaggi",
     "nav.saved": "Salvati", "nav.profile": "Profilo", "nav.planTrip": "Pianifica un viaggio",
     "common.back": "Indietro", "common.cancel": "Annulla", "common.save": "Salva", "common.continue": "Continua",
@@ -2072,6 +2087,9 @@ const translations = {
     "profile.notifications": "Notifiche", "profile.logout": "Esci",
   },
   pt: {
+    "ontrip.optimizeRoute": "Otimizar rota",
+    "ontrip.originalOrder": "Ordem original",
+    "ontrip.optimizeRouteNote": "Ordem aproximada por distância; o itinerário não será alterado.",
     "nav.home": "Início", "nav.explore": "Explorar", "nav.plan": "Planear", "nav.trips": "Viagens",
     "nav.saved": "Guardados", "nav.profile": "Perfil", "nav.planTrip": "Planear uma viagem",
     "common.back": "Voltar", "common.cancel": "Cancelar", "common.save": "Guardar", "common.continue": "Continuar",
@@ -2084,6 +2102,9 @@ const translations = {
     "profile.notifications": "Notificações", "profile.logout": "Sair",
   },
   ja: {
+    "ontrip.optimizeRoute": "ルートを最適化",
+    "ontrip.originalOrder": "元の順序",
+    "ontrip.optimizeRouteNote": "距離に基づく概算順序です。旅程は変更されません。",
     "nav.home": "ホーム", "nav.explore": "探索", "nav.plan": "計画", "nav.trips": "旅行",
     "nav.saved": "保存済み", "nav.profile": "プロフィール", "nav.planTrip": "旅行を計画",
     "common.back": "戻る", "common.cancel": "キャンセル", "common.save": "保存", "common.continue": "続ける",
@@ -2096,6 +2117,9 @@ const translations = {
     "profile.notifications": "通知", "profile.logout": "ログアウト",
   },
   zh: {
+    "ontrip.optimizeRoute": "优化路线",
+    "ontrip.originalOrder": "原始顺序",
+    "ontrip.optimizeRouteNote": "按距离估算的顺序；不会更改行程。",
     "nav.home": "首页", "nav.explore": "探索", "nav.plan": "计划", "nav.trips": "旅行",
     "nav.saved": "已保存", "nav.profile": "个人资料", "nav.planTrip": "计划旅行",
     "common.back": "返回", "common.cancel": "取消", "common.save": "保存", "common.continue": "继续",
