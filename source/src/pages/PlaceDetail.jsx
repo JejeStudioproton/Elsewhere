@@ -247,13 +247,13 @@ export default function PlaceDetail() {
       <section>
         <h2 className="font-display text-2xl font-medium mb-4">{t("place.practical")}</h2>
         <div className="grid sm:grid-cols-2 gap-3">
-          <InfoRow label={t("place.address")} value={place.address} />
+          <InfoRow label={t("place.address")} value={place.address || resolved?.address} />
           <InfoRow label={t("place.category")} value={place.category} />
           <InfoRow label={t("place.duration")} value={place.estimated_duration} />
           <InfoRow label={t("place.priceLevel")} value={place.price_level > 0 ? priceDots(place.price_level) : ""} />
           <InfoRow label={t("place.openingHours")} value={place.tags?.opening_hours || ""} unavailable={t("place.checkSources")} />
           <InfoRow label={t("place.entryFee")} value={place.tags?.fee === "no" ? t("place.free") : ""} unavailable={t("place.checkSources")} />
-          <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={place.website ? <a href={place.website} target="_blank" rel="noopener noreferrer" className="underline">{place.website}</a> : ""} />
+          <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline">{place.website || resolved.website}</a> : ""} />
         </div>
         <p className="text-xs text-muted-foreground mt-4">
           {t("place.verifiedNote")}
@@ -271,7 +271,7 @@ export default function PlaceDetail() {
               <div key={key}>
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-display text-xl font-medium inline-flex items-center gap-2">
-                    <Icon className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /> {t(labelKey)}
+                    <Icon className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /> {t(labelKey) === labelKey ? (key === "shopping" ? "Shops & markets" : labelKey) : t(labelKey)}
                   </h3>
                   <Link to={`/explore?destination=${encodeURIComponent(place.destination)}`} className="text-sm text-muted-foreground hover:text-foreground">{t("place.seeAll")}</Link>
                 </div>
