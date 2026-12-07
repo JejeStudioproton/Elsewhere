@@ -62,7 +62,7 @@ export default function WeatherCard({ place, compact = false, editable = false, 
         </div>
         <div className="relative mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
           <span>{daily?.precipitation_probability_max?.[0] != null ? `${t("weather.rainChance")}: ${daily.precipitation_probability_max[0]}%` : "Open-Meteo"}</span>
-          <span className="font-medium text-foreground">Ver previsión <span aria-hidden="true">→</span></span>
+          <span className="font-medium text-foreground">{t("weather.viewForecast")} <span aria-hidden="true">→</span></span>
         </div>
       </div>
     );
