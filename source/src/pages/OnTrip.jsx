@@ -77,6 +77,23 @@ export default function OnTrip() {
     () => activities.filter((a) => a.trip_day_id === todayDay?.id).sort((a, b) => (a.order || 0) - (b.order || 0) || (a.start_time || "").localeCompare(b.start_time || "")),
     [activities, todayDay]
   );
+  // Build a directions link from the stops already ordered in the itinerary.
+  // This does not claim to optimize the route; Google Maps handles live routing.
+  const dayRouteUrl = useMemo(() => {
+    if (!trip || todayActivities.length < 2) return null;
+    const stops = todayActivities
+      .map((activity) => (activity.place_name || `${activity.title || ""} ${trip.destination || ""}`).trim())
+      .filter(Boolean);
+    if (stops.length < 2) return null;
+    const params = new URLSearchParams({
+      api: "1",
+      origin: stops[0],
+      destination: stops[stops.length - 1],
+      travelmode: "walking",
+    });
+    if (stops.length > 2) params.set("waypoints", stops.slice(1, -1).join("|"));
+    return `https://www.google.com/maps/dir/?${params.toString()}`;
+  }, [todayActivities, trip]);
 
   // Current / next activity based on time
   const now = new Date();
@@ -254,14 +271,21 @@ export default function OnTrip() {
             <h3 className="font-display text-xl font-medium">{t("ontrip.todaysPlan")}</h3>
             <p className="text-sm text-muted-foreground mt-0.5">{todayDay ? new Date(todayDay.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }) : t("ontrip.noDaySelected")}</p>
           </div>
-          <button
-            onClick={() => {
-              if (changeMode) { cancelPlan(); } else { setChangeMode(true); }
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition"
-          >
-            <Sparkles className="w-4 h-4" /> {changeMode ? t("ontrip.cancel") : t("ontrip.changePlan")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {dayRouteUrl && (
+              <a href={dayRouteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-border bg-background text-foreground text-sm font-medium hover:border-primary/40 transition">
+                <Navigation className="w-4 h-4" /> {t("ontrip.openDayRoute")}
+              </a>
+            )}
+            <button
+              onClick={() => {
+                if (changeMode) { cancelPlan(); } else { setChangeMode(true); }
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition"
+            >
+              <Sparkles className="w-4 h-4" /> {changeMode ? t("ontrip.cancel") : t("ontrip.changePlan")}
+            </button>
+          </div>
         </div>
 
         {changeMode && !genPlan && (
