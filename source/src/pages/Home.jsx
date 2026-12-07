@@ -40,7 +40,10 @@ export default function Home() {
   const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
 
   const activeTrip = sorted.find((t) => tripStatus(t) === "ongoing");
-  const upcomingTrip = sorted.find((t) => tripStatus(t) === "upcoming");
+  const upcomingTrip = sorted.find((t) => {
+    const s = tripStatus(t);
+    return s === "upcoming" || s === "ongoing";
+  });
   const planningTrips = sorted.filter((t) => { const s = tripStatus(t); return s === "planning" || s === "upcoming"; }).slice(0, 6);
   // Prioritize an active journey, then the next trip, then a draft trip.
   const heroTrip = activeTrip || upcomingTrip || planningTrips[0] || null;
