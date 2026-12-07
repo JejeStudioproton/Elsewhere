@@ -11,6 +11,7 @@
     "typecheck": "tsc -p ./jsconfig.json",
     "i18n:audit": "node scripts/audit-i18n.mjs",
     "i18n:audit:json": "node scripts/audit-i18n.mjs --json",
+    "i18n:check": "node scripts/check-i18n-catalog.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
