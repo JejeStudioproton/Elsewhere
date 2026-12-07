@@ -39,14 +39,11 @@ export default function Home() {
 
   const sorted = [...trips].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
 
-  const activeTrip = sorted.find((t) => tripStatus(t) === "ongoing");
   const upcomingTrip = sorted.find((t) => {
     const s = tripStatus(t);
     return s === "upcoming" || s === "ongoing";
   });
   const planningTrips = sorted.filter((t) => { const s = tripStatus(t); return s === "planning" || s === "upcoming"; }).slice(0, 6);
-  // Keep the main hero visually stable; trip-specific context lives in sections below.
-  const heroTrip = activeTrip || upcomingTrip || planningTrips[0] || null;
 
   const { data: activityDays = [] } = useQuery({
     queryKey: ["home-trip-days", upcomingTrip?.id],
