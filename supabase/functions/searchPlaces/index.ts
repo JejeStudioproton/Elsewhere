@@ -148,8 +148,20 @@ Deno.serve(async (req: Request) => {
       } catch { return place; }
     }));
     const allOsm = [...wikiResults, ...osmResults.slice(5).map((p: any) => ({ ...p }))];
-    const seen = new Set(dbMatches.map((p) => p.name.toLowerCase()));
-    const merged = [...dbMatches, ...fsqResults, ...allOsm.filter((p: any) => !seen.has(String(p.name || "").toLowerCase()))].slice(0, 12);
+    const seen = new Set(dbMatches.map((p) => String(p.name || "").toLowerCase()));
+    const fsqUnique = fsqResults.filter((p: any) => {
+      const key = String(p.name || "").toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const osmUnique = allOsm.filter((p: any) => {
+      const key = String(p.name || "").toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const merged = [...dbMatches, ...fsqUnique, ...osmUnique].slice(0, 12);
     return json({ results: merged });
   } catch (error) {
     console.error("searchPlaces failed", error);
