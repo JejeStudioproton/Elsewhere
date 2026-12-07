@@ -1257,14 +1257,63 @@ for (const [code, strings] of Object.entries(homeSearchTranslations)) {
   translations[code] = { ...(translations[code] || {}), ...strings };
 }
 
-/**
- * Get a translation for a key in the given language.
- * Falls back to English if the key is not found in the requested language.
- */
+// Runtime translations fill gaps in the smaller locale dictionaries. Only the
+// app's static UI catalogue is sent to the public Google Translate endpoint;
+// user-entered names, trip details and other personal data are never sent.
+const runtimeTranslations = {};
+const pendingLanguages = new Map();
+const runtimeCacheKey = "elsewhere_runtime_translations_v1";
+
+function readRuntimeCache() {
+  try { return JSON.parse(localStorage.getItem(runtimeCacheKey) || "{}"); }
+  catch { return {}; }
+}
+
+function saveRuntimeCache(cache) {
+  try { localStorage.setItem(runtimeCacheKey, JSON.stringify(cache)); } catch {}
+}
+
+export async function preloadLanguage(langName) {
+  const code = LANG_CODE_MAP[langName] || "en";
+  if (code === "en") return;
+  if (pendingLanguages.has(code)) return pendingLanguages.get(code);
+  const job = (async () => {
+    const cache = readRuntimeCache();
+    const cached = cache[code] || {};
+    runtimeTranslations[code] = { ...cached, ...(translations[code] || {}) };
+    const source = translations.en || {};
+    const missing = Object.entries(source).filter(([key]) => !translations[code]?.[key] && !cached[key]);
+    for (let i = 0; i < missing.length; i += 6) {
+      const batch = missing.slice(i, i + 6);
+      const results = await Promise.all(batch.map(async ([key, value]) => {
+        try {
+          const url = new URL("https://translate.googleapis.com/translate_a/single");
+          url.searchParams.set("client", "gtx");
+          url.searchParams.set("sl", "en");
+          url.searchParams.set("tl", code);
+          url.searchParams.set("dt", "t");
+          url.searchParams.set("q", value);
+          const response = await fetch(url.toString());
+          if (!response.ok) return null;
+          const data = await response.json();
+          const translated = Array.isArray(data?.[0]) ? data[0].map(part => part?.[0] || "").join("") : "";
+          return translated ? [key, translated] : null;
+        } catch { return null; }
+      }));
+      for (const item of results) if (item) { cached[item[0]] = item[1]; runtimeTranslations[code][item[0]] = item[1]; }
+      cache[code] = cached;
+      saveRuntimeCache(cache);
+    }
+  })().finally(() => pendingLanguages.delete(code));
+  pendingLanguages.set(code, job);
+  return job;
+}
+
+/** Reviewed locale strings take priority over runtime fallbacks. */
 export function translate(key, langName, params) {
   const code = LANG_CODE_MAP[langName] || "en";
   const lang = translations[code] || translations.en;
-  let str = lang[key] || translations.en[key] || key;
+  let str = lang[key] || runtimeTranslations[code]?.[key] || translations.en[key] || key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
