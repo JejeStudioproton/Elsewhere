@@ -182,14 +182,14 @@ export default function Plan() {
                   </div>
                   <button onClick={() => {
                     set("destination", ""); set("destination_type", ""); set("destination_country", "");
-                    set("destination_lat", null); set("destination_lng", null); set("destination_bbox", null);
+                    set("destination_lat", null); set("destination_lng", null); set("destination_bbox", null); set("destination_place_id", ""); setDestImage("");
                   }} className="text-xs text-muted-foreground hover:text-foreground">{t("plan.change")}</button>
                 </div>
               )}
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>{t("plan.startDate")}</Label><Input type="date" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} className="h-12" /></div>
-              <div className="space-y-2"><Label>{t("plan.endDate")}</Label><Input type="date" value={form.end_date} onChange={(e) => set("end_date", e.target.value)} className="h-12" /></div>
+              <div className="space-y-2"><Label>{t("plan.startDate")}</Label><Input type="date" value={form.start_date} onChange={(e) => { const nextStart = e.target.value; set("start_date", nextStart); if (form.end_date && nextStart && form.end_date < nextStart) set("end_date", nextStart); }} className="h-12" /></div>
+              <div className="space-y-2"><Label>{t("plan.endDate")}</Label><Input type="date" min={form.start_date || undefined} value={form.end_date} onChange={(e) => set("end_date", e.target.value)} className="h-12" /></div>
             </div>
           </div>
         )}
