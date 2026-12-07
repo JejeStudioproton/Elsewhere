@@ -229,9 +229,6 @@ export default function Explore() {
         </div>
       )}
 
-      {/* Real search with autocomplete */}
-      <SearchAutocomplete autoFocus={!destination} />
-
       {/* Destination filters first, then search, then guide and category tabs */}
       {destination && (
         <DestinationFilters
