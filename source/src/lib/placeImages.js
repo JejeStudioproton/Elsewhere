@@ -122,7 +122,7 @@ async function invokeResolve(payload) {
   if (cache.has(key)) return cache.get(key);
   // Same lookup requested twice (e.g. card re-render) → share one request.
   if (inflight.has(key)) return inflight.get(key);
-  const request = schedule(() => withTimeout(base44.functions.invoke("resolvePlaceImage", payload), MAX_WAIT_MS))
+  const request = schedule(() => withTimeout(supabase.functions.invoke("resolvePlaceImage", { body: payload }), MAX_WAIT_MS))
     .then((res) => {
       const data = res.data?.image ? res.data : null;
       cache.set(key, data);
@@ -153,7 +153,9 @@ export async function resolveImageForPlace(place) {
   const source = expectedImageSource(place);
   // "stored" ya tiene foto y "none" no tiene fuente legítima: no se busca nada.
   if (source === "stored") return null;
-  if (source === "none") return resolveWikipediaPhoto(place.name, place.destination || "");
+  // Ask the server for a verified place-specific photo. It can check the linked
+  // Wikipedia/Wikidata entity and Foursquare's exact-name + nearby-coordinate match.
+  // Never borrow a random image from a similarly named business.
   const wikidata = place.wikidata || place.tags?.wikidata || "";
   const wikipedia = place.wikipedia || place.tags?.wikipedia || "";
   const payload = { name: place.name, destination: place.destination || "", strict: true };
@@ -169,8 +171,6 @@ export async function resolveImageForPlace(place) {
   }
   // Una foto verificada se guarda en el catálogo (solo lugares con entidad).
   if (place.id && !String(place.id).startsWith("osm_")) payload.place_id = place.id;
-  const directPhoto = await resolveWikipediaPhoto(place.name, place.destination || "");
-  if (directPhoto) return directPhoto;
   return invokeResolve(payload);
 }
 
