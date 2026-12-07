@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -42,6 +42,8 @@ async function normalizeImage(file, t) {
 
 export default function Community() {
   const { t } = useI18n();
+  const outletContext = useOutletContext();
+  const profilePhoto = outletContext?.preference?.photo || null;
   const { user } = useAuth();
   const { toast } = useToast();
   const fileRef = useRef(null);
@@ -249,7 +251,7 @@ export default function Community() {
 
       <section aria-label={t("community.friends")} className="mb-4 bg-transparent px-0 py-2">
         <div className="flex gap-4 overflow-x-auto pb-1">
-          <button type="button" onClick={() => { setSelectedStory({ id: user.id, full_name: user.user_metadata?.full_name || user.user_metadata?.name || t("community.yourStatus"), avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null, own: true }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+          <button type="button" onClick={() => { setSelectedStory({ id: user.id, full_name: user.user_metadata?.full_name || user.user_metadata?.name || t("community.yourStatus"), avatar_url: profilePhoto || user.user_metadata?.avatar_url || user.user_metadata?.picture || null, own: true }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
             <span className="relative flex h-[62px] w-[62px] items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-600 p-[2.5px]">
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-background bg-secondary">
                 {user.user_metadata?.avatar_url || user.user_metadata?.picture ? <img src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(user.user_metadata?.full_name || user.user_metadata?.name || user.email || "?").slice(0,1).toUpperCase()}</span>}
@@ -274,16 +276,19 @@ export default function Community() {
       </section>
 
       {selectedStory && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) { setSelectedStory(null); setEditingStatus(false); } }}>
-        <section role="dialog" aria-modal="true" aria-label={selectedStory.own ? t("community.yourStatus") : selectedStory.full_name} className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-background p-6 shadow-2xl">
-          <button type="button" onClick={() => { setSelectedStory(null); setEditingStatus(false); }} aria-label={t("common.close")} className="absolute right-3 top-3 rounded-full p-2 hover:bg-secondary"><X className="h-5 w-5" /></button>
-          <div className="flex flex-col items-center text-center">
+        <section role="dialog" aria-modal="true" aria-label={selectedStory.own ? t("community.yourStatus") : selectedStory.full_name} className="relative h-[min(82dvh,760px)] w-full max-w-[420px] overflow-hidden rounded-[28px] bg-black p-5 text-white shadow-2xl">
+          <button type="button" onClick={() => { setSelectedStory(null); setEditingStatus(false); }} aria-label={t("common.close")} className="absolute right-3 top-3 z-30 rounded-full bg-black/45 p-2 text-white backdrop-blur"><X className="h-5 w-5" /></button>
+          {(selectedStory.own ? myStatus?.media_url : selectedStory.media_url) && <div className="absolute inset-0 z-0">{(selectedStory.own ? myStatus?.media_type : selectedStory.media_type) === "video" ? <video src={selectedStory.own ? myStatus?.media_url : selectedStory.media_url} autoPlay controls playsInline className="h-full w-full object-cover" /> : <img src={selectedStory.own ? myStatus?.media_url : selectedStory.media_url} alt="" className="h-full w-full object-cover" />}<div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/65" /></div>}
+          <div className="relative z-10 flex h-full flex-col">
+          <div className="mb-4 flex items-center gap-2"><span className="h-1 flex-1 rounded-full bg-white/80" /><span className="text-xs text-white/85">{selectedStory.own ? t("community.yourStatus") : selectedStory.full_name}</span></div>
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
             <span className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full p-[3px] ${(selectedStory.own ? myStatus?.status_text : selectedStory.status_text) ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "bg-secondary"}`}>
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
                 {selectedStory.avatar_url ? <img src={selectedStory.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-xl font-semibold">{(selectedStory.full_name || "?").slice(0,1).toUpperCase()}</span>}
               </span>
             </span>
             <h2 className="mt-3 font-display text-xl">{selectedStory.own ? t("community.yourStatus") : selectedStory.full_name}</h2>
-            {!editingStatus && <p className="mt-4 w-full whitespace-pre-wrap break-words rounded-2xl bg-secondary/30 px-4 py-5 text-base leading-7">{(selectedStory.own ? myStatus?.status_text : selectedStory.status_text) || (selectedStory.own ? t("community.statusPrompt") : t("community.noFriendStatuses"))}</p>}
+            {!editingStatus && <p className="mt-4 w-full whitespace-pre-wrap break-words rounded-2xl bg-gradient-to-br from-fuchsia-700 to-indigo-800 px-4 py-5 text-2xl font-semibold leading-7 shadow-xl">{(selectedStory.own ? myStatus?.status_text : selectedStory.status_text) || (selectedStory.own ? t("community.statusPrompt") : t("community.noFriendStatuses"))}</p>}
           </div>
           {selectedStory.own && (editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
             <div className="space-y-3 rounded-2xl bg-white p-4 text-slate-900 shadow-xl"><label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-4 text-sm font-medium"><ImagePlus className="h-4 w-4" /> Añadir foto o vídeo<input ref={storyFileRef} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => setStoryFile(e.target.files?.[0] || null)} /></label>{storyPreview && <div className="overflow-hidden rounded-xl bg-black">{storyFile?.type.startsWith("video/") ? <video src={storyPreview} controls playsInline className="max-h-48 w-full object-contain" /> : <img src={storyPreview} alt="" className="max-h-48 w-full object-contain" />}</div>}<textarea autoFocus value={statusDraft} onChange={(e) => setStatusDraft(e.target.value)} maxLength={100} placeholder="Texto sobre la foto o el vídeo…" rows={2} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-400" /><p className="text-xs text-slate-500">La historia desaparecerá en 24 horas. Máximo 30 MB.</p></div>
