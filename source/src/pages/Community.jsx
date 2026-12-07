@@ -6,10 +6,11 @@ import { useToast } from "@/components/ui/use-toast";
 import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, Sparkles, Check, Clock3 } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
+import { useI18n } from "@/lib/I18nContext";
 
-async function normalizeImage(file) {
+async function normalizeImage(file, t) {
   if (!file) return null;
-  if (!file.type?.startsWith("image/")) throw new Error("Selecciona un archivo de imagen.");
+  if (!file.type?.startsWith("image/")) throw new Error(t("community.imageOnly"));
   const url = URL.createObjectURL(file);
   let bitmap;
   try {
@@ -19,7 +20,7 @@ async function normalizeImage(file) {
     if (!bitmap) bitmap = await new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("No se puede abrir esta imagen en el navegador. Prueba a exportarla como JPG o PNG."));
+      img.onerror = () => reject(new Error(t("community.imageOpenFailed")));
       img.src = url;
     });
     const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
@@ -27,11 +28,11 @@ async function normalizeImage(file) {
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("El navegador no pudo procesar la imagen.");
+    if (!ctx) throw new Error(t("community.imageProcessFailed"));
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.84));
-    if (!blob) throw new Error("No se pudo convertir la imagen.");
-    if (blob.size > 8 * 1024 * 1024) throw new Error("La foto optimizada supera el límite de 8 MB.");
+    if (!blob) throw new Error(t("community.imageConvertFailed"));
+    if (blob.size > 8 * 1024 * 1024) throw new Error(t("community.imageTooLarge"));
     return blob;
   } finally {
     if (bitmap && typeof bitmap.close === "function") bitmap.close();
@@ -40,6 +41,7 @@ async function normalizeImage(file) {
 }
 
 export default function Community() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const { toast } = useToast();
   const fileRef = useRef(null);
@@ -80,7 +82,7 @@ export default function Community() {
       setPosts(hydratedPosts);
       setSharedTrips(tripResult.data || []);
     } catch (error) {
-      toast({ title: "No se pudo cargar Comunidad", description: error.message || "Puede que falte aplicar la migración social de Supabase.", variant: "destructive" });
+      toast({ title: t("community.loadFailed"), description: error.message || t("community.migrationMissing"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -104,7 +106,7 @@ export default function Community() {
       setMyStatus(own);
       setStatusDraft(own?.status_text || "");
     } catch (error) {
-      toast({ title: "No se pudo cargar el chat y los estados", description: error.message || "Comprueba la configuración social de Supabase.", variant: "destructive" });
+      toast({ title: t("community.socialLoadFailed"), description: error.message || t("community.socialConfigCheck"), variant: "destructive" });
     }
   }, [user?.id, toast]);
 
@@ -124,10 +126,10 @@ export default function Community() {
       if (error) throw error;
       setMyStatus({ user_id: user.id, status_text: text, updated_at: now.toISOString(), expires_at: expiresAt });
       setEditingStatus(false);
-      toast({ title: "Estado actualizado", description: "Tu estado estará visible durante 24 horas." });
+      toast({ title: t("community.statusUpdated"), description: t("community.statusVisible24h") });
       await loadSocial();
     } catch (error) {
-      toast({ title: "No se pudo actualizar el estado", description: error.message || "Comprueba la migración social.", variant: "destructive" });
+      toast({ title: t("community.statusUpdateFailed"), description: error.message || t("community.migrationCheck"), variant: "destructive" });
     } finally { setSavingStatus(false); }
   };
 
@@ -138,9 +140,9 @@ export default function Community() {
       setMyStatus(null);
       setStatusDraft("");
       setEditingStatus(false);
-      toast({ title: "Estado eliminado" });
+      toast({ title: t("community.statusDeleted") });
     } catch (error) {
-      toast({ title: "No se pudo eliminar el estado", description: error.message, variant: "destructive" });
+      toast({ title: t("community.statusDeleteFailed"), description: error.message, variant: "destructive" });
     }
   };
 
@@ -155,15 +157,15 @@ export default function Community() {
     e.preventDefault();
     if (!supabase || !user?.id) return;
     if (!caption.trim() && !file) {
-      toast({ title: "La publicación está vacía", description: "Añade texto, una foto o ambas cosas.", variant: "destructive" });
+      toast({ title: t("community.emptyPost"), description: t("community.addPostContent"), variant: "destructive" });
       return;
     }
     setPosting(true);
     let uploadedPath = null;
     try {
-      if (caption.trim().length > 2200) throw new Error("El texto no puede superar los 2200 caracteres.");
+      if (caption.trim().length > 2200) throw new Error(t("community.captionTooLong"));
       if (file) {
-        const blob = await normalizeImage(file);
+        const blob = await normalizeImage(file, t);
         uploadedPath = `${user.id}/${crypto.randomUUID()}.jpg`;
         const { error } = await supabase.storage.from("social-posts").upload(uploadedPath, blob, {
           contentType: "image/jpeg", cacheControl: "3600", upsert: false,
@@ -179,11 +181,11 @@ export default function Community() {
       setCaption("");
       setFile(null);
       if (fileRef.current) fileRef.current.value = "";
-      toast({ title: "Publicación compartida", description: "Solo tú y tus amigos aceptados podéis verla." });
+      toast({ title: t("community.postShared"), description: t("community.postPrivacy") });
       await loadFeed();
     } catch (error) {
       if (uploadedPath) await supabase.storage.from("social-posts").remove([uploadedPath]);
-      toast({ title: "No se pudo publicar", description: error.message || "Comprueba la conexión y la configuración de Supabase.", variant: "destructive" });
+      toast({ title: t("community.publishFailed"), description: error.message || t("community.supabaseCheck"), variant: "destructive" });
     } finally {
       setPosting(false);
     }
@@ -195,13 +197,13 @@ export default function Community() {
       if (error) throw error;
       if (post.image_path) await supabase.storage.from("social-posts").remove([post.image_path]);
       setPosts((old) => old.filter((item) => item.id !== post.id));
-      toast({ title: "Publicación eliminada" });
+      toast({ title: t("community.postDeleted") });
     } catch (error) {
-      toast({ title: "No se pudo eliminar", description: error.message, variant: "destructive" });
+      toast({ title: t("community.deleteFailed"), description: error.message, variant: "destructive" });
     }
   };
 
-  if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">Comunidad</h1><p className="mt-3 text-muted-foreground">Necesitas una sesión de Supabase para publicar y ver el contenido de tus amigos.</p></div>;
+  if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">{t("community.title")}</h1><p className="mt-3 text-muted-foreground">{t("community.sessionRequired")}</p></div>;
   
   const storyAuthors = [...new Map(posts.map((post) => [post.author_id, post])).values()];
   const scrollToComposer = () => setComposerOpen(true);
@@ -209,10 +211,10 @@ export default function Community() {
   return (
     <main className="mx-auto max-w-5xl space-y-5 pb-28 pt-0 sm:pt-4">
       <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
-        <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">Tu mundo, compartido</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Comunidad<span className="text-primary">.</span></Link></div>
+        <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{t("community.tagline")}</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t("community.title")}<span className="text-primary">.</span></Link></div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={scrollToComposer} aria-label="Crear publicación" className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary"><Plus className="h-6 w-6" /></button>
-          <Link to="/friends" aria-label="Amigos" className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-3 text-sm transition hover:bg-secondary"><Users className="h-4 w-4" /><span className="hidden sm:inline">Amigos</span></Link>
+          <button type="button" onClick={scrollToComposer} aria-label={t("community.createPost")} className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary"><Plus className="h-6 w-6" /></button>
+          <Link to="/friends" aria-label={t("community.friends")} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-3 text-sm transition hover:bg-secondary"><Users className="h-4 w-4" /><span className="hidden sm:inline">{t("community.friends")}</span></Link>
         </div>
       </header>
 
@@ -223,29 +225,29 @@ export default function Community() {
           <div className="relative flex items-start gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Tu estado</p>
-              <p className="mt-1 font-display text-xl">{myStatus?.status_text || "¿Qué tienes en mente?"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{myStatus ? "Visible para tus amigos · desaparece en 24 h" : "Comparte un momento, un plan o cómo va tu viaje."}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("community.yourStatus")}</p>
+              <p className="mt-1 font-display text-xl">{myStatus?.status_text || t("community.statusPrompt")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{myStatus ? t("community.statusVisibleHint") : t("community.statusShareHint")}</p>
               {editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
-                <input autoFocus value={statusDraft} onChange={(e)=>setStatusDraft(e.target.value)} maxLength={100} placeholder="Ej. Explorando Lisboa hoy" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-                <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{statusDraft.length}/100 · 24 horas</span><div className="flex gap-2"><button type="button" onClick={()=>setEditingStatus(false)} className="rounded-full px-3 py-2 text-sm hover:bg-secondary">Cancelar</button><button disabled={!statusDraft.trim()||savingStatus} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus?<Loader2 className="h-4 w-4 animate-spin"/>:<Check className="h-4 w-4"/>}Guardar</button></div></div>
-              </form> : <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>{setStatusDraft(myStatus?.status_text||"");setEditingStatus(true);}} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">{myStatus ? "Cambiar estado" : "Crear estado"}</button>{myStatus && <button onClick={clearStatus} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-secondary">Eliminar</button>}</div>}
+                <input autoFocus value={statusDraft} onChange={(e)=>setStatusDraft(e.target.value)} maxLength={100} placeholder={t("community.statusPlaceholder")} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+                <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{t("community.statusLength", { count: statusDraft.length })}</span><div className="flex gap-2"><button type="button" onClick={()=>setEditingStatus(false)} className="rounded-full px-3 py-2 text-sm hover:bg-secondary">{t("common.cancel")}</button><button disabled={!statusDraft.trim()||savingStatus} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus?<Loader2 className="h-4 w-4 animate-spin"/>:<Check className="h-4 w-4"/>}Guardar</button></div></div>
+              </form> : <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>{setStatusDraft(myStatus?.status_text||"");setEditingStatus(true);}} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">{myStatus ? t("community.changeStatus") : t("community.createStatus")}</button>{myStatus && <button onClick={clearStatus} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-secondary">{t("common.delete")}</button>}</div>}
             </div>
           </div>
         </div>
         <div className="rounded-[28px] border border-border/70 bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Ahora mismo</p><h2 className="mt-1 font-display text-xl">Estados de tus amigos</h2></div><span className="rounded-full bg-secondary/50 px-3 py-1 text-xs">{friendStatuses.length}</span></div>
+          <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("community.rightNow")}</p><h2 className="mt-1 font-display text-xl">{t("community.friendsStatuses")}</h2></div><span className="rounded-full bg-secondary/50 px-3 py-1 text-xs">{friendStatuses.length}</span></div>
           <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
-            {friendStatuses.length ? friendStatuses.map((status)=><div key={status.user_id} className="w-28 shrink-0 rounded-2xl bg-secondary/25 p-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-card text-sm font-semibold ring-2 ring-primary/30">{status.avatar_url?<img src={status.avatar_url} alt="" className="h-full w-full object-cover"/>:(status.full_name||"?").slice(0,1).toUpperCase()}</div><p className="mt-2 truncate text-xs font-semibold">{status.full_name}</p><p className="mt-1 line-clamp-3 break-words text-xs leading-4 text-muted-foreground">{status.status_text}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 className="h-3 w-3"/>24 h</p></div>) : <div className="flex min-h-24 flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">Cuando tus amigos compartan un estado, aparecerá aquí.</div>}
+            {friendStatuses.length ? friendStatuses.map((status)=><div key={status.user_id} className="w-28 shrink-0 rounded-2xl bg-secondary/25 p-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-card text-sm font-semibold ring-2 ring-primary/30">{status.avatar_url?<img src={status.avatar_url} alt="" className="h-full w-full object-cover"/>:(status.full_name||"?").slice(0,1).toUpperCase()}</div><p className="mt-2 truncate text-xs font-semibold">{status.full_name}</p><p className="mt-1 line-clamp-3 break-words text-xs leading-4 text-muted-foreground">{status.status_text}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 className="h-3 w-3"/>{t("community.hours24")}</p></div>) : <div className="flex min-h-24 flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">{t("community.noFriendStatuses")}</div>}
           </div>
         </div>
       </section>
 
-      <section aria-label="Historias de la comunidad" className="mb-4 border-b border-border/70 bg-card px-3 py-4 sm:rounded-2xl sm:border">
+      <section aria-label={t("community.stories")} className="mb-4 border-b border-border/70 bg-card px-3 py-4 sm:rounded-2xl sm:border">
         <div className="flex gap-4 overflow-x-auto pb-1">
           <button type="button" onClick={scrollToComposer} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
             <span className="relative flex h-[62px] w-[62px] items-center justify-center rounded-full border-2 border-dashed border-border bg-secondary/40"><Camera className="h-6 w-6 text-muted-foreground" /><span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></span></span>
-            <span className="max-w-full truncate text-[11px]">Tu momento</span>
+            <span className="max-w-full truncate text-[11px]">{t("community.yourMoment")}</span>
           </button>
           {storyAuthors.map((post) => (
             <button key={post.author_id} type="button" onClick={() => document.getElementById(`post-${post.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
@@ -253,52 +255,52 @@ export default function Community() {
               <span className="max-w-full truncate text-[11px]">{post.author_name || "Amigo"}</span>
             </button>
           ))}
-          {!loading && storyAuthors.length === 0 && <p className="self-center px-2 text-xs text-muted-foreground">Cuando tus amigos publiquen, aparecerán aquí.</p>}
+          {!loading && storyAuthors.length === 0 && <p className="self-center px-2 text-xs text-muted-foreground">{t("community.noStories")}</p>}
         </div>
       </section>
 
       {composerOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !posting) setComposerOpen(false); }}>
         <form id="community-composer" onSubmit={publish} className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-border bg-background p-4 shadow-2xl sm:rounded-3xl sm:p-6">
-          <div className="mb-5 flex items-center justify-between border-b border-border pb-4"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Comunidad</p><h2 className="mt-1 font-display text-2xl">Nueva publicación</h2></div><button type="button" disabled={posting} onClick={() => setComposerOpen(false)} aria-label="Cerrar editor" className="rounded-full p-2 transition hover:bg-secondary disabled:opacity-50"><X className="h-5 w-5" /></button></div>
-          <div className="mb-4 flex items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Camera className="h-5 w-5 text-muted-foreground" /></div><div><p className="text-sm font-semibold">Comparte tu viaje</p><p className="text-xs text-muted-foreground">Solo lo verán tú y tus amigos aceptados</p></div></div>
-          <textarea id="community-caption" autoFocus value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={4} placeholder="¿Qué recuerdo quieres compartir?" className="mb-3 w-full resize-y rounded-2xl border border-input bg-card px-4 py-3 text-sm leading-6 outline-none transition focus:ring-2 focus:ring-ring" />
-          {preview && <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-secondary/20"><img src={preview} alt="Vista previa de la publicación" className="max-h-[45dvh] w-full object-contain" /><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-3 py-2 text-xs shadow"><X className="h-3.5 w-3.5" />Quitar foto</button></div>}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><div className="flex items-center gap-2"><button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:bg-secondary"><ImagePlus className="h-4 w-4" />{file ? "Cambiar foto" : "Añadir foto"}</button><input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} /><span className="text-xs text-muted-foreground">{caption.length}/2200</span></div><button type="submit" disabled={posting || (!caption.trim() && !file)} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{posting ? "Publicando…" : "Compartir publicación"}</button></div>
+          <div className="mb-5 flex items-center justify-between border-b border-border pb-4"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">{t("community.title")}</p><h2 className="mt-1 font-display text-2xl">{t("community.newPost")}</h2></div><button type="button" disabled={posting} onClick={() => setComposerOpen(false)} aria-label={t("common.close")} className="rounded-full p-2 transition hover:bg-secondary disabled:opacity-50"><X className="h-5 w-5" /></button></div>
+          <div className="mb-4 flex items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Camera className="h-5 w-5 text-muted-foreground" /></div><div><p className="text-sm font-semibold">{t("community.shareYourTrip")}</p><p className="text-xs text-muted-foreground">{t("community.postPrivacy")}</p></div></div>
+          <textarea id="community-caption" autoFocus value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={4} placeholder={t("community.captionPlaceholder")} className="mb-3 w-full resize-y rounded-2xl border border-input bg-card px-4 py-3 text-sm leading-6 outline-none transition focus:ring-2 focus:ring-ring" />
+          {preview && <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-secondary/20"><img src={preview} alt={t("community.postPreview")} className="max-h-[45dvh] w-full object-contain" /><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-3 py-2 text-xs shadow"><X className="h-3.5 w-3.5" />{t("community.removePhoto")}</button></div>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><div className="flex items-center gap-2"><button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:bg-secondary"><ImagePlus className="h-4 w-4" />{file ? t("community.changePhoto") : t("community.addPhoto")}</button><input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} /><span className="text-xs text-muted-foreground">{caption.length}/2200</span></div><button type="submit" disabled={posting || (!caption.trim() && !file)} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{posting ? t("community.publishing") : t("community.sharePost")}</button></div>
         </form>
       </div>}
 
       <div className="grid grid-cols-3 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
-        <button type="button" onClick={() => setFeedTab("posts")} className={feedTab === "posts" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><Grid2X2 className="h-4 w-4" />Publicaciones</button>
-        <button type="button" onClick={() => setFeedTab("trips")} className={feedTab === "trips" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MapPinned className="h-4 w-4" />Viajes</button>
-        <button type="button" onClick={() => setFeedTab("chat")} className={feedTab === "chat" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MessageCircle className="h-4 w-4" />Mensajes</button>
+        <button type="button" onClick={() => setFeedTab("posts")} className={feedTab === "posts" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
+        <button type="button" onClick={() => setFeedTab("trips")} className={feedTab === "trips" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MapPinned className="h-4 w-4" />{t("community.trips")}</button>
+        <button type="button" onClick={() => setFeedTab("chat")} className={feedTab === "chat" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>
       </div>
 
       {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} /> : feedTab === "trips" ? (
 
         <section className="space-y-4">
-          {sharedTrips.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><MapPinned className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">Todavía no hay viajes compartidos</h2><p className="mt-1 text-sm text-muted-foreground">Cuando un amigo comparta un viaje contigo, lo encontrarás aquí.</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">Ver amigos</Link></div> : sharedTrips.map((entry) => {
+          {sharedTrips.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><MapPinned className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSharedTrips")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.sharedTripsHint")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.viewFriends")}</Link></div> : sharedTrips.map((entry) => {
             const trip = entry.trip_snapshot || {};
             return <article key={entry.id} className="overflow-hidden rounded-2xl border border-border bg-card">
               {trip.cover_image && <img src={trip.cover_image} alt="" className="aspect-[4/3] w-full object-cover" />}
-              <div className="space-y-2 p-4"><p className="text-xs text-muted-foreground">{entry.owner_name} ha compartido un viaje</p><h3 className="font-display text-xl">{trip.name || "Viaje"}</h3><p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{trip.destination || "Destino"}</p>{(trip.start_date || trip.end_date) && <p className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{trip.start_date || "Fecha sin indicar"} – {trip.end_date || "Fecha sin indicar"}</p>}{trip.overview && <p className="text-sm leading-6">{trip.overview}</p>}</div>
+              <div className="space-y-2 p-4"><p className="text-xs text-muted-foreground">{t("community.tripSharedBy", { name: entry.owner_name })}</p><h3 className="font-display text-xl">{trip.name || t("community.tripFallback")}</h3><p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{trip.destination || t("community.destinationFallback")}</p>{(trip.start_date || trip.end_date) && <p className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{trip.start_date || t("community.dateUnspecified")} – {trip.end_date || t("community.dateUnspecified")}</p>}{trip.overview && <p className="text-sm leading-6">{trip.overview}</p>}</div>
             </article>;
           })}
         </section>
       ) : (
         <section className="space-y-5">
-          {loading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">Tu comunidad empieza aquí</h2><p className="mt-1 text-sm text-muted-foreground">Publica una foto o añade amigos para ver sus momentos de viaje.</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">Buscar amigos</Link></div> : posts.map((post) => <article id={`post-${post.id}`} key={post.id} className="overflow-hidden border-b border-border/70 bg-card pb-3 sm:rounded-2xl sm:border sm:pb-0">
+          {loading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : posts.map((post) => <article id={`post-${post.id}`} key={post.id} className="overflow-hidden border-b border-border/70 bg-card pb-3 sm:rounded-2xl sm:border sm:pb-0">
             <div className="flex items-center gap-3 px-3 py-3 sm:px-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary ring-2 ring-pink-500 ring-offset-2 ring-offset-card">{post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}</span>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{post.author_name || "Viajero"}</p><p className="truncate text-[11px] text-muted-foreground">{new Date(post.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div>
-              {post.author_id === user.id && <button onClick={() => deletePost(post)} aria-label="Eliminar publicación" className="rounded-full p-2 text-muted-foreground transition hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>}
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{post.author_name || t("community.travelerFallback")}</p><p className="truncate text-[11px] text-muted-foreground">{new Date(post.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div>
+              {post.author_id === user.id && <button onClick={() => deletePost(post)} aria-label={t("community.deletePost")} className="rounded-full p-2 text-muted-foreground transition hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>}
             </div>
-            {post.imageUrl ? <img src={post.imageUrl} alt="Foto compartida" loading="lazy" className="max-h-[680px] w-full bg-secondary/20 object-cover" /> : <div className="bg-secondary/20 px-5 py-8 sm:px-7"><p className="whitespace-pre-wrap font-display text-xl leading-relaxed sm:text-2xl">{post.caption}</p></div>}
-            {post.imageUrl && post.caption && <div className="px-4 pb-2 pt-3 sm:px-5"><p className="whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || "Viajero"}</span>{post.caption}</p></div>}
+            {post.imageUrl ? <img src={post.imageUrl} alt={t("community.sharedPhoto")} loading="lazy" className="max-h-[680px] w-full bg-secondary/20 object-cover" /> : <div className="bg-secondary/20 px-5 py-8 sm:px-7"><p className="whitespace-pre-wrap font-display text-xl leading-relaxed sm:text-2xl">{post.caption}</p></div>}
+            {post.imageUrl && post.caption && <div className="px-4 pb-2 pt-3 sm:px-5"><p className="whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p></div>}
             <SocialPostActions key={post.id} post={post} user={user} />
           </article>)}
         </section>
       )}
-      <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">Privado por diseño: publicaciones, estados y mensajes solo se comparten con amigos aceptados. Los estados caducan a las 24 horas.</p>
+      <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">{t("community.privacyFooter")}</p>
     </main>
   );
 }

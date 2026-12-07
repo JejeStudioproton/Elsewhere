@@ -273,10 +273,10 @@ export default function Plan() {
             <div className="space-y-2"><Label>{t("plan.interestsForTrip")}</Label><ChipSelect options={INTERESTS} value={form.interests} onChange={(v) => set("interests", v)} multi /></div>
             <div className="space-y-2"><Label>{t("plan.foodPrefs")}</Label><ChipSelect options={FOOD_PREFS} value={form.food_preferences} onChange={(v) => set("food_preferences", v)} multi /></div>
             <div className="space-y-2"><Label>{t("plan.mustSee")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
-              <Input value={form.must_see_places.join(", ")} onChange={(e) => set("must_see_places", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Eiffel Tower, Louvre…" className="h-12" />
+              <Input value={form.must_see_places.join(", ")} onChange={(e) => set("must_see_places", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder={t("plan.mustSeePlaceholder")} className="h-12" />
             </div>
             <div className="space-y-2"><Label>{t("plan.specialReq")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
-              <Textarea value={form.special_requirements} onChange={(e) => set("special_requirements", e.target.value)} rows={2} placeholder="Accessibility, dietary needs, anything else…" />
+              <Textarea value={form.special_requirements} onChange={(e) => set("special_requirements", e.target.value)} rows={2} placeholder={t("plan.specialReqPlaceholder")} />
             </div>
           </div>
         )}

@@ -138,14 +138,15 @@ export default function TripOverview() {
   const cover = trip.cover_image || DESTINATION_IMAGES[trip.destination] || img(trip.destination, 1400, 800);
   const sortedDays = [...days].sort((a, b) => a.day_number - b.day_number);
   const status = tripStatus(trip);
+  const statusLabel = status === "ongoing" ? t("trip.statusOngoing") : status === "completed" ? t("trip.statusCompleted") : status === "planning" ? t("trip.statusPlanning") : t("trip.statusUpcoming");
   const totalTravelers = (trip.adults || 1) + (trip.children || 0);
   const savedItems = items.filter((i) => i.place_destination === trip.destination);
 
   return (
     <div className="space-y-6 pt-2 pb-4">
       <Link to={`/trip/${id}/companion`} className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 hover:bg-primary/10 transition">
-        <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Compass className="w-5 h-5" /></span><span><span className="block text-sm font-medium">Centro de viaje</span><span className="block text-xs text-muted-foreground mt-1">Tiempo, divisas, traducción, vuelos y búsquedas</span></span></span>
-        <span className="text-primary text-sm shrink-0">Abrir →</span>
+        <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Compass className="w-5 h-5" /></span><span><span className="block text-sm font-medium">{t("nav.travelCenter")}</span><span className="block text-xs text-muted-foreground mt-1">{t("trip.travelCenterSummary")}</span></span></span>
+        <span className="text-primary text-sm shrink-0">{t("common.open")} →</span>
       </Link>
       <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="w-4 h-4" /> {t("common.back")}
@@ -157,7 +158,7 @@ export default function TripOverview() {
         <div className="absolute bottom-5 left-5 right-5 text-white flex items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/90 text-primary capitalize">{status}</span>
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/90 text-primary capitalize">{statusLabel}</span>
               {status === "ongoing" && (
                 <Link to={`/trip/${id}/on-trip`} onClick={(e) => e.stopPropagation()} className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary text-primary-foreground">
                   {t("trip.onTrip")} →
@@ -176,10 +177,10 @@ export default function TripOverview() {
       {/* Meta */}
       <div className="flex flex-wrap gap-5 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-2"><CalendarDays className="w-4 h-4" />{formatDateRange(trip.start_date, trip.end_date)}</span>
-        <span className="inline-flex items-center gap-2"><Users className="w-4 h-4" />{trip.adults || 1} adults{trip.children > 0 ? `, ${trip.children} children` : ""}</span>
-        {trip.total_budget > 0 && <span className="inline-flex items-center gap-2">{trip.total_budget} {trip.currency || 'EUR'} budget</span>}
-        {trip.budget && <span className="inline-flex items-center gap-2 capitalize">{trip.budget} style</span>}
-        {trip.pace && <span className="inline-flex items-center gap-2 capitalize">{trip.pace} pace</span>}
+        <span className="inline-flex items-center gap-2"><Users className="w-4 h-4" />{trip.adults || 1} {t("plan.adults")}{trip.children > 0 ? `, ${trip.children} ${t("plan.children")}` : ""}</span>
+        {trip.total_budget > 0 && <span className="inline-flex items-center gap-2">{trip.total_budget} {trip.currency || 'EUR'} {t("plan.totalBudget")}</span>}
+        {trip.budget && <span className="inline-flex items-center gap-2 capitalize">{t("trip.budgetStyle", { style: trip.budget })}</span>}
+        {trip.pace && <span className="inline-flex items-center gap-2 capitalize">{t("trip.paceStyle", { pace: trip.pace })}</span>}
       </div>
 
       {/* Tab navigation */}

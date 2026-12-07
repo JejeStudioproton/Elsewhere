@@ -245,7 +245,7 @@ export default function Explore() {
         <section className="space-y-4">
           <div>
             <h2 className="font-display text-xl font-medium">{t("explore.highlights")}</h2>
-            <p className="text-sm text-muted-foreground mt-1">Ideas para empezar a explorar, con fotografías y acceso directo a cada destino.</p>
+            <p className="text-sm text-muted-foreground mt-1">{t("explore.starterIdeas")}</p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {[...new Set([...CURATED_DESTINATIONS, ...destinations])].map((name) => (
@@ -378,7 +378,7 @@ export default function Explore() {
           <section>
             <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4">
               <p className="text-sm">{t("explore.degradedNotice")}</p>
-              <p className="text-xs text-muted-foreground mt-1">Mostrando lugares del catálogo mientras el servicio de mapas no responde.</p>
+              <p className="text-xs text-muted-foreground mt-1">{t("explore.catalogFallback")}</p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
               {dbPlaces.filter((p) => matchesDestination(p, destination)).map((p) => (
@@ -525,7 +525,7 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
 
       <section className="rounded-3xl border border-border bg-card p-5 md:p-6 space-y-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Guía del destino</p>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{t("explore.destinationGuide")}</p>
           <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
           <p className="text-sm leading-6 text-muted-foreground mt-2">
             {DESTINATION_DESCRIPTIONS[destination] || `Explora ${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.`}
@@ -534,8 +534,8 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
         {loadingError && (
           <div className="rounded-2xl bg-secondary/30 border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1">
-              <p className="text-sm font-medium">No se han podido cargar los lugares ahora mismo.</p>
-              <p className="text-sm text-muted-foreground mt-1">La información del destino sigue disponible. Puedes volver a intentarlo sin salir de esta página.</p>
+              <p className="text-sm font-medium">{t("explore.placesLoadError")}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t("explore.placesLoadErrorDesc")}</p>
             </div>
             <button onClick={onRetry} className="shrink-0 rounded-full bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:opacity-90 transition">
               {t("explore.retry")}

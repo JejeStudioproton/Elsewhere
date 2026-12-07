@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Heart, MessageCircle, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/components/ui/use-toast";
+import { useI18n } from "@/lib/I18nContext";
 
 export default function SocialPostActions({ post, user }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const [likes, setLikes] = useState([]);
   const [comments, setComments] = useState([]);
@@ -16,7 +18,7 @@ export default function SocialPostActions({ post, user }) {
   const loadInteractions = useCallback(async () => {
     const { data, error } = await supabase.from("social_post_likes").select("user_id").eq("post_id", post.id);
     if (error) {
-      toast({ title: "No se pudieron cargar los Me gusta", description: error.message, variant: "destructive" });
+      toast({ title: t("social.likesLoadFailed"), description: error.message, variant: "destructive" });
       return;
     }
     setLikes(data || []);
@@ -29,7 +31,7 @@ export default function SocialPostActions({ post, user }) {
       if (error) throw error;
       setComments((data || []).filter((comment) => comment.post_id === post.id));
     } catch (error) {
-      toast({ title: "No se pudieron cargar los comentarios", description: error.message, variant: "destructive" });
+      toast({ title: t("social.commentsLoadFailed"), description: error.message, variant: "destructive" });
     } finally { setLoadingComments(false); }
   }, [post.id, toast]);
 
@@ -48,7 +50,7 @@ export default function SocialPostActions({ post, user }) {
       if (result.error) throw result.error;
     } catch (error) {
       setLikes(previous);
-      toast({ title: "No se pudo actualizar el Me gusta", description: error.message, variant: "destructive" });
+      toast({ title: t("social.likeUpdateFailed"), description: error.message, variant: "destructive" });
     } finally { setBusy(false); }
   };
 
@@ -63,26 +65,26 @@ export default function SocialPostActions({ post, user }) {
       setDraft("");
       await loadComments();
     } catch (error) {
-      toast({ title: "No se pudo publicar el comentario", description: error.message, variant: "destructive" });
+      toast({ title: t("social.commentPublishFailed"), description: error.message, variant: "destructive" });
     } finally { setBusy(false); }
   };
 
   return <div className="px-3 pt-2 sm:px-4">
     <div className="flex items-center gap-4">
-      <button type="button" onClick={toggleLike} disabled={busy} aria-label={liked ? "Quitar Me gusta" : "Me gusta"} aria-pressed={liked} className={"rounded-full p-1.5 transition hover:bg-secondary disabled:opacity-50 " + (liked ? "text-rose-600" : "text-foreground")}><Heart className={"h-6 w-6 " + (liked ? "fill-current" : "")} /></button>
-      <button type="button" onClick={() => setExpanded((value) => !value)} aria-label="Ver o añadir comentarios" aria-expanded={expanded} className="rounded-full p-1.5 transition hover:bg-secondary"><MessageCircle className="h-6 w-6" /></button>
+      <button type="button" onClick={toggleLike} disabled={busy} aria-label={liked ? t("social.unlike") : t("social.like")} aria-pressed={liked} className={"rounded-full p-1.5 transition hover:bg-secondary disabled:opacity-50 " + (liked ? "text-rose-600" : "text-foreground")}><Heart className={"h-6 w-6 " + (liked ? "fill-current" : "")} /></button>
+      <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={t("social.viewOrAddComments")} aria-expanded={expanded} className="rounded-full p-1.5 transition hover:bg-secondary"><MessageCircle className="h-6 w-6" /></button>
       <span className="ml-auto text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString()}</span>
     </div>
-    <p className="mt-1 text-sm font-semibold">{likes.length} {likes.length === 1 ? "me gusta" : "me gusta"}</p>
-    {!post.imageUrl && post.caption && <p className="mt-2 whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || "Viajero"}</span>{post.caption}</p>}
-    <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-1 text-left text-sm text-muted-foreground">{expanded ? "Ocultar comentarios" : "Ver comentarios y responder"}</button>
+    <p className="mt-1 text-sm font-semibold">{likes.length} {likes.length === 1 ? t("social.likeSingular") : t("social.likePlural")}</p>
+    {!post.imageUrl && post.caption && <p className="mt-2 whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
+    <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-1 text-left text-sm text-muted-foreground">{expanded ? t("social.hideComments") : t("social.viewAndReply")}</button>
     {expanded && <div className="mt-3 border-t border-border/70 pt-3">
       <div className="mb-3 max-h-52 space-y-3 overflow-y-auto">
         {loadingComments && <div className="flex justify-center py-2"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>}
         {!loadingComments && comments.map((comment) => <div key={comment.id} className="flex gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">{(comment.author_name || "?").slice(0, 1).toUpperCase()}</span><div className="min-w-0 flex-1"><p className="text-sm"><span className="mr-2 font-semibold">{comment.author_name || "Viajero"}</span>{comment.body}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{new Date(comment.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div></div>)}
-        {!loadingComments && comments.length === 0 && <p className="text-xs text-muted-foreground">Todavía no hay comentarios. Inicia la conversación.</p>}
+        {!loadingComments && comments.length === 0 && <p className="text-xs text-muted-foreground">{t("social.noComments")}</p>}
       </div>
-      <form onSubmit={submitComment} className="flex items-center gap-2"><input value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 1000))} maxLength={1000} placeholder="Añade un comentario…" className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring" /><button type="submit" disabled={!draft.trim() || busy} aria-label="Publicar comentario" className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</button></form>
+      <form onSubmit={submitComment} className="flex items-center gap-2"><input value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 1000))} maxLength={1000} placeholder={t("social.commentPlaceholder")} className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring" /><button type="submit" disabled={!draft.trim() || busy} aria-label={t("social.publishComment")} className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</button></form>
     </div>}
   </div>;
 }

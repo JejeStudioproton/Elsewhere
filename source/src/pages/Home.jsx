@@ -123,9 +123,9 @@ export default function Home() {
         <Link to={`/trip/${upcomingTrip.id}`} className="group flex w-full items-center gap-4 rounded-3xl border border-border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm sm:p-5">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Activity className="h-5 w-5" strokeWidth={1.7} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{currentItineraryActivity ? "Tu actividad ahora" : "Lo siguiente en tu itinerario"}</span>
-            <span className="mt-1 block truncate font-display text-xl font-medium">{homeNextActivity.title || "Actividad programada"}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{currentItineraryActivity ? `En curso${homeNextActivity.end_time ? ` · termina a las ${homeNextActivity.end_time}` : ""}` : `Empieza a las ${homeNextActivity.start_time}`}{homeNextActivity.place_name ? ` · ${homeNextActivity.place_name}` : ""}</span>
+            <span className="block text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{currentItineraryActivity ? t("home.activityNow") : t("home.nextInItinerary")}</span>
+            <span className="mt-1 block truncate font-display text-xl font-medium">{homeNextActivity.title || t("home.scheduledActivity")}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{currentItineraryActivity ? (homeNextActivity.end_time ? t("home.inProgressEndsAt", { time: homeNextActivity.end_time }) : t("home.inProgress")) : t("home.startsAt", { time: homeNextActivity.start_time })}{homeNextActivity.place_name ? ` · ${homeNextActivity.place_name}` : ""}</span>
             <span className="mt-2 block text-xs text-muted-foreground">{upcomingTrip.destination} · {upcomingTrip.name}</span>
           </span>
           <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition group-hover:translate-x-1" />
@@ -153,7 +153,7 @@ export default function Home() {
       </div>
 
       <section aria-label={t("weather.title")} className="mx-auto w-full max-w-3xl">
-        <Link to="/weather" aria-label="Abrir previsión meteorológica detallada" className="group block rounded-[1.6rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+        <Link to="/weather" aria-label={t("weather.openDetailedForecast")} className="group block rounded-[1.6rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
           <WeatherCard place={weatherPlace} widget />
         </Link>
       </section>

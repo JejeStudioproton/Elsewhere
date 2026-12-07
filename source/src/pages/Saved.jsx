@@ -125,10 +125,10 @@ export default function Saved() {
                 <p className="text-xs text-muted-foreground mt-1">{count} {count === 1 ? t("saved.place") : t("saved.places")}</p>
               </button>
               <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition">
-                <button onClick={() => { setEditingId(col.id); setEditName(col.name); }} className="p-1.5 rounded-lg hover:bg-secondary/50" aria-label="Rename">
+                <button onClick={() => { setEditingId(col.id); setEditName(col.name); }} className="p-1.5 rounded-lg hover:bg-secondary/50" aria-label={t("common.rename")}>
                   <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
                 </button>
-                <button onClick={() => handleDelete(col.id)} className="p-1.5 rounded-lg hover:bg-destructive/10" aria-label="Delete">
+                <button onClick={() => handleDelete(col.id)} className="p-1.5 rounded-lg hover:bg-destructive/10" aria-label={t("common.delete")}>
                   <Trash2 className="w-3.5 h-3.5 text-destructive" />
                 </button>
               </div>
@@ -175,13 +175,13 @@ export default function Saved() {
                 <div className="p-3">
                   <p className="text-sm font-medium truncate">{item.place_name}</p>
                   <p className="text-xs text-muted-foreground inline-flex items-center gap-1 truncate">
-                    <MapPin className="w-3 h-3" />{item.place_destination || "Unknown"}
+                    <MapPin className="w-3 h-3" />{item.place_destination || t("common.unknown")}
                   </p>
                 </div>
                 <button
                   onClick={() => handleRemoveItem(item.id)}
                   className="absolute top-2 right-2 p-1.5 rounded-full bg-white/80 backdrop-blur opacity-0 group-hover:opacity-100 transition hover:bg-white"
-                  aria-label="Remove from collection"
+                  aria-label={t("saved.removeFromCollection")}
                 >
                   <Trash2 className="w-3.5 h-3.5 text-destructive" />
                 </button>
