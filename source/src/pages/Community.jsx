@@ -282,13 +282,8 @@ export default function Community() {
           <div className="relative z-10 flex h-full flex-col">
           <div className="mb-4 flex items-center gap-2"><span className="h-1 flex-1 rounded-full bg-white/80" /><span className="text-xs text-white/85">{selectedStory.own ? t("community.yourStatus") : selectedStory.full_name}</span></div>
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <span className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full p-[3px] ${(selectedStory.own ? myStatus?.status_text : selectedStory.status_text) ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "bg-secondary"}`}>
-              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
-                {selectedStory.avatar_url ? <img src={selectedStory.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-xl font-semibold">{(selectedStory.full_name || "?").slice(0,1).toUpperCase()}</span>}
-              </span>
-            </span>
-            <h2 className="mt-3 font-display text-xl">{selectedStory.own ? t("community.yourStatus") : selectedStory.full_name}</h2>
-            {!editingStatus && <p className="mt-4 w-full whitespace-pre-wrap break-words rounded-2xl bg-gradient-to-br from-fuchsia-700 to-indigo-800 px-4 py-5 text-2xl font-semibold leading-7 shadow-xl">{(selectedStory.own ? myStatus?.overlay_text || myStatus?.status_text : selectedStory.overlay_text || selectedStory.status_text) || (selectedStory.own ? t("community.statusPrompt") : t("community.noFriendStatuses"))}</p>}
+            {!((selectedStory.own ? myStatus?.media_url : selectedStory.media_url)) && !editingStatus && <p className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-gradient-to-br from-fuchsia-700 to-indigo-800 px-5 py-8 text-2xl font-semibold leading-relaxed shadow-xl">{(selectedStory.own ? myStatus?.overlay_text || myStatus?.status_text : selectedStory.overlay_text || selectedStory.status_text) || (selectedStory.own ? t("community.statusPrompt") : t("community.noFriendStatuses"))}</p>}
+            {!editingStatus && (selectedStory.own ? myStatus?.media_url : selectedStory.media_url) && (selectedStory.own ? myStatus?.overlay_text || myStatus?.status_text : selectedStory.overlay_text || selectedStory.status_text) && <p className="max-w-full whitespace-pre-wrap break-words text-center text-2xl font-semibold leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">{selectedStory.own ? myStatus?.overlay_text || myStatus?.status_text : selectedStory.overlay_text || selectedStory.status_text}</p>}
           </div>
           {selectedStory.own && (editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
             <div className="space-y-3 rounded-2xl bg-white p-4 text-slate-900 shadow-xl"><label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-4 text-sm font-medium"><ImagePlus className="h-4 w-4" /> Añadir foto o vídeo<input ref={storyFileRef} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => setStoryFile(e.target.files?.[0] || null)} /></label>{storyPreview && <div className="overflow-hidden rounded-xl bg-black">{storyFile?.type.startsWith("video/") ? <video src={storyPreview} controls playsInline className="max-h-48 w-full object-contain" /> : <img src={storyPreview} alt="" className="max-h-48 w-full object-contain" />}</div>}<textarea autoFocus value={statusDraft} onChange={(e) => setStatusDraft(e.target.value)} maxLength={100} placeholder="Texto sobre la foto o el vídeo…" rows={2} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-400" /><p className="text-xs text-slate-500">La historia desaparecerá en 24 horas. Máximo 30 MB.</p></div>
@@ -298,7 +293,8 @@ export default function Community() {
             <button type="button" onClick={() => { setStatusDraft(myStatus?.overlay_text || myStatus?.status_text || ""); setStoryFile(null); setEditingStatus(true); }} className="rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">{myStatus ? t("community.changeStatus") : t("community.createStatus")}</button>
             {myStatus && <button type="button" onClick={clearStatus} className="rounded-full border border-border px-4 py-2.5 text-sm">{t("common.delete")}</button>}
           </div>)}
-          <p className="mt-4 text-center text-xs text-muted-foreground">{t("community.statusVisibleHint")}</p>
+          <p className="relative z-10 mt-4 text-center text-xs text-white/75">{t("community.statusVisibleHint")}</p>
+          </div>
         </section>
       </div>}
 
