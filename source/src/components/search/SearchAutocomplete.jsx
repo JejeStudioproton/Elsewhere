@@ -79,9 +79,27 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
     if (r.source === "database") {
       navigate(`/place/${r.id}`);
     } else {
-      const GEO_TYPES = ["country", "region", "state", "city", "town", "village", "municipality", "neighbourhood", "island", "archipelago"];
+      const GEO_TYPES = ["continent", "country", "region", "state", "province", "county", "city", "town", "village", "municipality", "neighbourhood", "borough", "suburb", "district", "island", "archipelago"];
       if (GEO_TYPES.includes(String(r.type || "").toLowerCase())) {
-        navigate(`/explore?destination=${encodeURIComponent(r.name)}`);
+        // Preserve the exact selected geographic entity. A name alone is ambiguous
+        // (e.g. multiple places called San José or Paris), and re-geocoding it can
+        // silently send the user to a different destination.
+        const params = new URLSearchParams({ destination: String(r.name || "").trim() });
+        const lat = Number(r.latitude ?? r.lat);
+        const lng = Number(r.longitude ?? r.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          params.set("geo_lat", String(lat));
+          params.set("geo_lng", String(lng));
+          params.set("geo_name", String(r.name || "").trim());
+          params.set("geo_type", String(r.type || "place").toLowerCase());
+          if (r.country) params.set("geo_country", String(r.country));
+          if (r.country_code) params.set("geo_country_code", String(r.country_code));
+          if (r.region) params.set("geo_region", String(r.region));
+          if (r.place_id || r.id) params.set("geo_place_id", String(r.place_id || r.id));
+          const bbox = Array.isArray(r.bbox) ? r.bbox.map(Number) : [];
+          if (bbox.length === 4 && bbox.every(Number.isFinite)) params.set("geo_bbox", bbox.join(","));
+        }
+        navigate(`/explore?${params.toString()}`);
       } else {
         navigate(`/place/${r.id}`, { state: { externalPlace: r } });
       }

@@ -52,6 +52,26 @@ export default function Explore() {
   const [viewMode, setViewMode] = useState("list");
 
   const destination = params.get("destination") || "";
+  // The autocomplete may provide a specific selected entity, including its
+  // coordinates and bounding box. Reuse it instead of geocoding the name again.
+  const selectedGeo = useMemo(() => {
+    const lat = Number(params.get("geo_lat"));
+    const lng = Number(params.get("geo_lng"));
+    if (!params.has("geo_lat") || !params.has("geo_lng") || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const rawBbox = String(params.get("geo_bbox") || "").split(",").map(Number);
+    const bbox = rawBbox.length === 4 && rawBbox.every(Number.isFinite) ? rawBbox : null;
+    return {
+      name: params.get("geo_name") || destination,
+      type: params.get("geo_type") || "place",
+      country: params.get("geo_country") || "",
+      country_code: params.get("geo_country_code") || "",
+      region: params.get("geo_region") || "",
+      lat,
+      lng,
+      bbox,
+      place_id: params.get("geo_place_id") || "",
+    };
+  }, [params, destination]);
 
   // Fetch collection items to know which places are saved
   const { data: items = [] } = useQuery({
@@ -75,8 +95,8 @@ export default function Explore() {
   // Phase 2 (amenities): restaurants/hotels/shops, loaded non-blockingly in
   // the background after Phase 1 is visible.
   const { data: discoveryLandmarks, isLoading: loadingLandmarks, isError: landmarksError, refetch: refetchLandmarks } = useQuery({
-    queryKey: ["discover-places", destination, "landmarks"],
-    queryFn: () => discoverPlaces(destination, 100, "landmarks"),
+    queryKey: ["discover-places", destination, "landmarks", selectedGeo?.place_id || selectedGeo?.lat || null],
+    queryFn: () => discoverPlaces(destination, 100, "landmarks", selectedGeo),
     enabled: !!destination,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
@@ -92,7 +112,7 @@ export default function Explore() {
 
   // Phase 2: amenities — only for cities/towns, starts after landmarks load
   const { data: discoveryAmenities, isLoading: loadingAmenities, isError: amenitiesError, refetch: refetchAmenities } = useQuery({
-    queryKey: ["discover-places", destination, "amenities"],
+    queryKey: ["discover-places", destination, "amenities", destInfo?.place_id || destInfo?.lat || null],
     // Reuses the geo resolved in phase 1 — no second geocoding call.
     queryFn: () => discoverPlaces(destination, 100, "amenities", destInfo),
     enabled: !!destination && !!destInfo && !isBroadArea,
@@ -200,6 +220,7 @@ export default function Explore() {
   const clearDestination = () => {
     const p = new URLSearchParams(params);
     p.delete("destination");
+    ["geo_lat", "geo_lng", "geo_name", "geo_type", "geo_country", "geo_country_code", "geo_region", "geo_place_id", "geo_bbox"].forEach((key) => p.delete(key));
     setParams(p);
     setTab("overview");
     setVisibleCount(PAGE_SIZE);
