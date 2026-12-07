@@ -54,6 +54,49 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (!name && !wikidata && !wikipedia) return json({ error: 'Name is required' }, { status: 400 });
 
+    if (body.type === 'destination') {
+      const accessKey = Deno.env.get('UNSPLASH_ACCESS_KEY');
+      if (!accessKey) return json({ image: null, image_source: null, reason: 'unsplash_not_configured' });
+      const params = new URLSearchParams({
+        query: `${name} travel destination landscape`,
+        orientation: 'landscape',
+        per_page: '10',
+        content_filter: 'high',
+      });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(`https://api.unsplash.com/search/photos?${params.toString()}`, {
+          headers: { Authorization: `Client-ID ${accessKey}`, Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Unsplash returned HTTP ${response.status}`);
+        const data = await response.json();
+        const results = Array.isArray(data?.results) ? data.results : [];
+        const normalized = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const destKey = normalized(name);
+        const match = results.find((photo: any) => normalized(`${photo.alt_description || ''} ${photo.description || ''} ${photo.user?.name || ''}`).includes(destKey)) || results[0];
+        if (!match?.urls?.regular || !match?.user?.links?.html || !match?.links?.html) {
+          return json({ image: null, image_source: null });
+        }
+        const addUtm = (value: string) => {
+          const url = new URL(value);
+          url.searchParams.set('utm_source', 'elsewhere');
+          url.searchParams.set('utm_medium', 'referral');
+          return url.toString();
+        };
+        return json({
+          image: match.urls.regular,
+          image_source: 'Unsplash',
+          photographer: match.user.name || 'Unsplash contributor',
+          photographer_url: addUtm(match.user.links.html),
+          unsplash_url: addUtm(match.links.html),
+          alt_description: match.alt_description || `Travel photo of ${name}`,
+        });
+      } finally { clearTimeout(timer); }
+    }
+
+
     let result = null;
     if (wikidata) result = await resolveFromWikidata(wikidata).catch(() => null);
     if (!result?.image && wikipedia) result = await resolveFromWikipediaTag(wikipedia).catch(() => null);
