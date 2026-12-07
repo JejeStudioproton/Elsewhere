@@ -7,8 +7,10 @@ import Loader from "@/components/Loader";
 import EmptyState from "@/components/EmptyState";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
 import { img } from "@/lib/constants";
+import { useI18n } from "@/lib/I18nContext";
 
 export default function TravelCenter() {
+  const { t } = useI18n();
   const { data: trips = [], isLoading, isError } = useQuery({
     queryKey: ["my-trips"],
     queryFn: () => base44.entities.Trip.list("-start_date", 100),
@@ -19,29 +21,29 @@ export default function TravelCenter() {
     return priority(a) - priority(b) || new Date(a.start_date || 0) - new Date(b.start_date || 0);
   }), [trips]);
 
-  if (isLoading) return <Loader label="Cargando tus viajes…" />;
-  if (isError) return <EmptyState icon={Compass} title="No se han podido cargar tus viajes" description="Comprueba la conexión e inténtalo de nuevo." />;
+  if (isLoading) return <Loader label={t("trips.loading")} />;
+  if (isError) return <EmptyState icon={Compass} title={t("trips.loadFailed")} description={t("common.connectionTryAgain")} />;
 
   return (
     <div className="space-y-7 pt-2 pb-6">
       <div className="overflow-hidden rounded-3xl border border-border bg-card">
         <div className="p-6 md:p-8">
           <Compass className="mb-4 h-6 w-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">ELSEWHERE · EN VIAJE</p>
-          <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">Centro de viaje</h1>
-          <p className="mt-2 max-w-xl text-muted-foreground">Abre el panel de cada viaje para consultar lugares, mapa, herramientas, agenda, vuelos, alojamiento y reservas en un mismo sitio.</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("travelCenter.eyebrow")}</p>
+          <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">{t("nav.travelCenter")}</h1>
+          <p className="mt-2 max-w-xl text-muted-foreground">{t("travelCenter.description")}</p>
         </div>
       </div>
 
       {orderedTrips.length === 0 ? (
-        <EmptyState icon={PlaneTakeoff} title="Todavía no tienes viajes" description="Crea tu primer viaje para acceder a su Centro de viaje." actionLabel="Planificar viaje" actionTo="/plan" />
+        <EmptyState icon={PlaneTakeoff} title={t("travelCenter.noTrips")} description={t("travelCenter.noTripsDesc")} actionLabel={t("plan.title")} actionTo="/plan" />
       ) : (
         <div className="space-y-3">
-          <div><h2 className="font-display text-xl font-medium">Elige un viaje</h2><p className="mt-1 text-sm text-muted-foreground">Los viajes en curso y próximos aparecen primero.</p></div>
+          <div><h2 className="font-display text-xl font-medium">{t("travelCenter.chooseTrip")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("travelCenter.orderHint")}</p></div>
           <div className="grid gap-4 sm:grid-cols-2">
             {orderedTrips.map((trip) => {
               const status = tripStatus(trip);
-              const label = status === "ongoing" ? "En curso" : status === "completed" ? "Finalizado" : status === "planning" ? "En planificación" : "Próximo";
+              const label = status === "ongoing" ? t("trip.statusOngoing") : status === "completed" ? t("trip.statusCompleted") : status === "planning" ? t("trip.statusPlanning") : t("trip.statusUpcoming");
               return (
                 <Link key={trip.id} to={`/trip/${trip.id}/companion`} className="group flex min-w-0 overflow-hidden rounded-2xl border border-border bg-card transition hover:border-secondary-foreground/30 hover:shadow-sm">
                   <div className="w-28 shrink-0 bg-muted cover-img sm:w-32" style={{ backgroundImage: `url(${trip.cover_image || img(trip.destination || trip.name, 500, 600)})` }} />
@@ -50,7 +52,7 @@ export default function TravelCenter() {
                     <h3 className="mt-2 truncate font-display text-lg font-medium">{trip.name || trip.destination}</h3>
                     <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{trip.destination}</span></p>
                     <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{formatDateRange(trip.start_date, trip.end_date)}</p>
-                    <span className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-foreground">Abrir Centro de viaje <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+                    <span className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-foreground">{t("travelCenter.open")} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
                   </div>
                 </Link>
               );
