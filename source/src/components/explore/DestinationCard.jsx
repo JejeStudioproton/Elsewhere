@@ -7,6 +7,12 @@ import { resolveDestinationImage } from "@/lib/placeImages";
 export default function DestinationCard({ name, places, seed }) {
   const [photo, setPhoto] = useState(null);
   useEffect(() => {
+    // Keep the original curated destination photos. Unsplash is only a fallback
+    // for destinations that do not already have an image in the catalogue.
+    if (destinationImage(name)) {
+      setPhoto(null);
+      return undefined;
+    }
     let active = true;
     resolveDestinationImage(name).then((result) => {
       if (active && result?.image) setPhoto(result);
@@ -14,7 +20,8 @@ export default function DestinationCard({ name, places, seed }) {
     return () => { active = false; };
   }, [name]);
 
-  const hero = photo?.image || destinationImage(name) || img(seed || name, 800, 600) || PLACEHOLDER_IMG;
+  const existingPhoto = destinationImage(name);
+  const hero = existingPhoto || photo?.image || img(seed || name, 800, 600) || PLACEHOLDER_IMG;
   return (
     <div className="group relative block h-60 overflow-hidden rounded-3xl cover-img" style={{ backgroundImage: `url(${hero})` }}>
       <Link
