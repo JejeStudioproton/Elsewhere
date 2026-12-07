@@ -232,13 +232,23 @@ export default function Explore() {
       {/* Real search with autocomplete */}
       <SearchAutocomplete autoFocus={!destination} />
 
+      {/* Destination filters first, then search, then guide and category tabs */}
       {destination && (
-              <div className="grid grid-cols-2 md:flex md:items-center gap-3 rounded-2xl border border-border bg-card p-3" aria-label={t("explore.filterHint")}>
-                <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.distance")}</span><select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.distance")}><option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option></select></label>
-                <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.maxBudget")}</span><select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.maxBudget")}><option value={0}>{t("explore.anyBudget")}</option><option value={1}>{"$"}</option><option value={2}>{"$"}</option><option value={3}>{"$$"}</option></select></label>
-                <p className="col-span-2 md:col-span-1 text-xs text-muted-foreground md:ml-auto">{t("explore.filterHint")}</p>
-              </div>
+        <DestinationFilters
+          maxDistanceKm={maxDistanceKm}
+          setMaxDistanceKm={setMaxDistanceKm}
+          maxPriceLevel={maxPriceLevel}
+          setMaxPriceLevel={setMaxPriceLevel}
+          t={t}
+        />
       )}
+      {/* Real search with autocomplete */}
+      <SearchAutocomplete autoFocus={!destination} />
+
+      {destination && (
+        <DestinationGuide destination={destination} tabs={availableTabs} tab={tab} setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }} />
+      )}
+
 
       {/* Featured destinations — always visible directly below the search */}
       {!destination && (
@@ -523,40 +533,52 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
         </div>
       </div>
 
-      <section className="rounded-3xl border border-border bg-card p-5 md:p-6 space-y-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{t("explore.destinationGuide")}</p>
-          <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
-          <p className="text-sm leading-6 text-muted-foreground mt-2">
-            {DESTINATION_DESCRIPTIONS[destination] || `Explora ${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.`}
-          </p>
-        </div>
-        {loadingError && (
-          <div className="rounded-2xl bg-secondary/30 border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex-1">
-              <p className="text-sm font-medium">{t("explore.placesLoadError")}</p>
-              <p className="text-sm text-muted-foreground mt-1">{t("explore.placesLoadErrorDesc")}</p>
-            </div>
-            <button onClick={onRetry} className="shrink-0 rounded-full bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:opacity-90 transition">
-              {t("explore.retry")}
-            </button>
+      {loadingError && (
+        <div className="rounded-2xl bg-secondary/30 border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex-1">
+            <p className="text-sm font-medium">{t("explore.placesLoadError")}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t("explore.placesLoadErrorDesc")}</p>
           </div>
-        )}
-      </section>
+          <button onClick={onRetry} className="shrink-0 rounded-full bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:opacity-90 transition">
+            {t("explore.retry")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
-      {/* Category menu — horizontally scrollable on mobile */}
+function DestinationFilters({ maxDistanceKm, setMaxDistanceKm, maxPriceLevel, setMaxPriceLevel, t }) {
+  return (
+    <div className="grid grid-cols-2 md:flex md:items-center gap-3 rounded-2xl border border-border bg-card p-3" aria-label={t("explore.filterHint")}>
+      <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.distance")}</span><select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.distance")}><option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option></select></label>
+      <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.maxBudget")}</span><select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.maxBudget")}><option value={0}>{t("explore.anyBudget")}</option><option value={1}>$</option><option value={2}>$</option><option value={3}>$$</option></select></label>
+      <p className="col-span-2 md:col-span-1 text-xs text-muted-foreground md:ml-auto">{t("explore.filterHint")}</p>
+    </div>
+  );
+}
+
+function DestinationGuide({ destination, tabs, tab, setTab }) {
+  const { t } = useI18n();
+  const normalized = normalizeDestination(destination);
+  const descriptions = Object.fromEntries(Object.entries(DESTINATION_DESCRIPTIONS).map(([name, description]) => [normalizeDestination(name), description]));
+  const description = descriptions[normalized] || \`Explora \${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.\`;
+  return (
+    <section className="space-y-4">
+      <div className="rounded-3xl border border-border bg-card p-5 md:p-6">
+        <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{t("explore.destinationGuide")}</p>
+        <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
+        <p className="text-sm leading-6 text-muted-foreground mt-2">{description}</p>
+      </div>
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
         {tabs.map((tb) => (
-          <button
-            key={tb.key}
-            onClick={() => setTab(tb.key)}
-            className={`shrink-0 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
-          >
+          <button key={tb.key} onClick={() => setTab(tb.key)}
+            className={\`shrink-0 px-4 py-2 rounded-full text-sm border transition \${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}\`}>
             {t(tb.labelKey)}
           </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
