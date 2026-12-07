@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { searchNominatim } from "../_shared/geo.ts";
+import { searchNominatim, geocodeWikidata } from "../_shared/geo.ts";
 import { searchPhoton } from "../_shared/photon.ts";
 import { resolveFromWikipedia } from "../_shared/wikipedia.ts";
 
@@ -131,7 +131,33 @@ Deno.serve(async (req: Request) => {
         console.log(`Photon fallback returned ${osmResults.length} results for place search.`);
       } catch (photonError) {
         console.error("Photon place search fallback failed:", photonError);
-        if (dbMatches.length === 0) throw photonError;
+        // Keep global destination autocomplete useful even when both OSM geocoders
+        // reject this server. Wikidata results are real entities with published coordinates.
+        try {
+          const geo = await geocodeWikidata(query);
+          if (geo) {
+            osmResults = [{
+              id: geo.place_id,
+              name: geo.name,
+              full_name: geo.display_name || [geo.name, geo.country].filter(Boolean).join(", "),
+              type: geo.type || "place",
+              category: geo.type || "place",
+              destination: [geo.name, geo.country].filter(Boolean).join(", "),
+              country: geo.country || "",
+              latitude: geo.lat,
+              longitude: geo.lng,
+              bbox: geo.bbox || null,
+              place_id: geo.place_id,
+              source: "wikidata",
+              image: geo.image || null,
+            }];
+          } else if (dbMatches.length === 0) {
+            throw photonError;
+          }
+        } catch (wikidataError) {
+          console.error("Wikidata place search fallback failed:", wikidataError);
+          if (dbMatches.length === 0) throw photonError;
+        }
       }
     }
 

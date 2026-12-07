@@ -75,6 +75,65 @@ export async function geocodeDestination(query: string) {
   return value;
 }
 
+/**
+ * Provider-independent global fallback using Wikidata's public entity API.
+ * Used only when Nominatim and Photon are unavailable; never fabricates coordinates.
+ */
+export async function geocodeWikidata(query: string) {
+  const clean = String(query || '').trim().slice(0, 120);
+  if (!clean) return null;
+  const headers = { 'User-Agent': UA, 'Accept': 'application/json' };
+  const searchUrl = new URL('https://www.wikidata.org/w/api.php');
+  searchUrl.search = new URLSearchParams({ action: 'wbsearchentities', search: clean, language: 'en', uselang: 'en', type: 'item', limit: '5', format: 'json' }).toString();
+  const searchResponse = await fetchWithTimeout(searchUrl.toString(), { headers }, 6500);
+  if (!searchResponse.ok) throw new Error(`Wikidata search failed: ${searchResponse.status}`);
+  const searchData = await searchResponse.json();
+  const candidates = Array.isArray(searchData.search) ? searchData.search : [];
+  const normalized = (s: string) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const wanted = normalized(clean.split(',')[0]);
+  const candidate = candidates.find((item: any) => normalized(item.label) === wanted)
+    || candidates.find((item: any) => normalized(item.label).startsWith(wanted))
+    || candidates[0];
+  if (!candidate?.id) return null;
+  const entityResponse = await fetchWithTimeout(`https://www.wikidata.org/wiki/Special:EntityData/${encodeURIComponent(candidate.id)}.json`, { headers }, 6500);
+  if (!entityResponse.ok) throw new Error(`Wikidata entity lookup failed: ${entityResponse.status}`);
+  const entityData = await entityResponse.json();
+  const claims = entityData.entities?.[candidate.id]?.claims || {};
+  const coordinate = claims.P625?.[0]?.mainsnak?.datavalue?.value;
+  const lat = Number(coordinate?.latitude), lng = Number(coordinate?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const typeIds = [...new Set((claims.P31 || []).map((claim: any) => claim?.mainsnak?.datavalue?.value?.id).filter(Boolean))].slice(0, 8);
+  const countryId = claims.P17?.[0]?.mainsnak?.datavalue?.value?.id;
+  const labelIds = [...new Set([...typeIds, countryId].filter(Boolean))];
+  let labels: Record<string, string> = {};
+  if (labelIds.length) {
+    try {
+      const labelUrl = new URL('https://www.wikidata.org/w/api.php');
+      labelUrl.search = new URLSearchParams({ action: 'wbgetentities', ids: labelIds.join('|'), props: 'labels', languages: 'en', format: 'json' }).toString();
+      const response = await fetchWithTimeout(labelUrl.toString(), { headers }, 4500);
+      if (response.ok) {
+        const data = await response.json();
+        labels = Object.fromEntries(Object.entries(data.entities || {}).map(([id, value]: [string, any]) => [id, value.labels?.en?.value || '']));
+      }
+    } catch { /* Labels improve classification but are not required for coordinates. */ }
+  }
+  const typeText = typeIds.map((id) => labels[id] || '').join(' ').toLowerCase() + ' ' + String(candidate.description || '').toLowerCase();
+  const isCountry = /country|sovereign state/.test(typeText);
+  const isIsland = /island|archipelago/.test(typeText);
+  const isRegion = /region|province|state|county|territory/.test(typeText);
+  const isVillage = /village|hamlet/.test(typeText);
+  const isTown = /town/.test(typeText);
+  const isPlace = /building|church|museum|landmark|monument|restaurant|hotel|bridge|cathedral|airport|station|mountain|waterfall|park|temple|basilica|archaeological site|tourist attraction|protected area/.test(typeText);
+  const isCity = /city|capital|municipality|human settlement/.test(typeText) || (!isCountry && !isIsland && !isRegion && !isVillage && !isTown && !isPlace);
+  const type = isCountry ? 'country' : isIsland ? 'island' : isRegion ? 'region' : isVillage ? 'village' : isTown ? 'town' : isPlace ? 'place' : isCity ? 'city' : 'place';
+  const radius = type === 'country' ? 3 : type === 'region' ? 1.2 : type === 'island' ? 0.45 : type === 'city' ? 0.12 : type === 'town' ? 0.06 : 0.035;
+  const country = countryId ? labels[countryId] || '' : '';
+  return { name: candidate.label || clean, type, country, country_code: '', region: '', lat, lng,
+    bbox: [lat - radius, lat + radius, lng - radius * 1.4, lng + radius * 1.4],
+    place_id: `wikidata_${candidate.id}`, display_name: [candidate.label || clean, candidate.description, country].filter(Boolean).join(', '),
+    image: null, source: 'wikidata' };
+}
+
 async function geocodeUncached(query: string) {
   const url = `${NOMINATIM_URL}/search?format=jsonv2&q=${encodeURIComponent(query)}&addressdetails=1&limit=1`;
   const res = await fetchWithTimeout(url, { headers: { 'User-Agent': UA } }, TIMEOUT_NOMINATIM_MS);
