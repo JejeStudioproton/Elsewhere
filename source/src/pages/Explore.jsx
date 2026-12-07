@@ -562,7 +562,7 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
   const { t } = useI18n();
   const normalized = normalizeDestination(destination);
   const descriptions = Object.fromEntries(Object.entries(DESTINATION_DESCRIPTIONS).map(([name, description]) => [normalizeDestination(name), description]));
-  const description = descriptions[normalized] || \`Explora \${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.\`;
+  const description = descriptions[normalized] || `Explora ${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.`;
   return (
     <section className="space-y-4">
       <div className="rounded-3xl border border-border bg-card p-5 md:p-6">
@@ -573,7 +573,7 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
         {tabs.map((tb) => (
           <button key={tb.key} onClick={() => setTab(tb.key)}
-            className={\`shrink-0 px-4 py-2 rounded-full text-sm border transition \${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}\`}>
+            className={`shrink-0 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}>
             {t(tb.labelKey)}
           </button>
         ))}
