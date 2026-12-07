@@ -60,6 +60,7 @@ export default function Community() {
   const [statusDraft, setStatusDraft] = useState("");
   const [editingStatus, setEditingStatus] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
+  const [selectedStory, setSelectedStory] = useState(null);
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
@@ -219,45 +220,59 @@ export default function Community() {
       </header>
 
 
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="relative overflow-hidden rounded-[28px] border border-border/70 bg-card p-5 shadow-sm sm:p-6">
-          <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/5 blur-2xl" />
-          <div className="relative flex items-start gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("community.yourStatus")}</p>
-              <p className="mt-1 font-display text-xl">{myStatus?.status_text || t("community.statusPrompt")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{myStatus ? t("community.statusVisibleHint") : t("community.statusShareHint")}</p>
-              {editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
-                <input autoFocus value={statusDraft} onChange={(e)=>setStatusDraft(e.target.value)} maxLength={100} placeholder={t("community.statusPlaceholder")} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-                <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{t("community.statusLength", { count: statusDraft.length })}</span><div className="flex gap-2"><button type="button" onClick={()=>setEditingStatus(false)} className="rounded-full px-3 py-2 text-sm hover:bg-secondary">{t("common.cancel")}</button><button disabled={!statusDraft.trim()||savingStatus} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus?<Loader2 className="h-4 w-4 animate-spin"/>:<Check className="h-4 w-4"/>}Guardar</button></div></div>
-              </form> : <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>{setStatusDraft(myStatus?.status_text||"");setEditingStatus(true);}} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">{myStatus ? t("community.changeStatus") : t("community.createStatus")}</button>{myStatus && <button onClick={clearStatus} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-secondary">{t("common.delete")}</button>}</div>}
-            </div>
-          </div>
+      <section aria-label={t("community.stories")} className="rounded-2xl border border-border/70 bg-card px-3 py-4 sm:px-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-lg">{t("community.stories")}</h2>
+          <span className="text-xs text-muted-foreground">{t("community.hours24")}</span>
         </div>
-        <div className="rounded-[28px] border border-border/70 bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("community.rightNow")}</p><h2 className="mt-1 font-display text-xl">{t("community.friendsStatuses")}</h2></div><span className="rounded-full bg-secondary/50 px-3 py-1 text-xs">{friendStatuses.length}</span></div>
-          <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
-            {friendStatuses.length ? friendStatuses.map((status)=><div key={status.user_id} className="w-28 shrink-0 rounded-2xl bg-secondary/25 p-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-card text-sm font-semibold ring-2 ring-primary/30">{status.avatar_url?<img src={status.avatar_url} alt="" className="h-full w-full object-cover"/>:(status.full_name||"?").slice(0,1).toUpperCase()}</div><p className="mt-2 truncate text-xs font-semibold">{status.full_name}</p><p className="mt-1 line-clamp-3 break-words text-xs leading-4 text-muted-foreground">{status.status_text}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 className="h-3 w-3"/>{t("community.hours24")}</p></div>) : <div className="flex min-h-24 flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">{t("community.noFriendStatuses")}</div>}
-          </div>
+        <div className="flex gap-4 overflow-x-auto pb-1">
+          <button type="button" onClick={() => { setSelectedStory({ id: user.id, full_name: user.user_metadata?.full_name || user.user_metadata?.name || t("community.yourStatus"), avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null, own: true }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+            <span className={`relative flex h-[62px] w-[62px] items-center justify-center overflow-hidden rounded-full p-[2.5px] ${myStatus ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "border-2 border-dashed border-border bg-secondary/40"}`}>
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
+                {user.user_metadata?.avatar_url || user.user_metadata?.picture ? <img src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(user.user_metadata?.full_name || user.user_metadata?.name || user.email || "?").slice(0,1).toUpperCase()}</span>}
+              </span>
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></span>
+            </span>
+            <span className="max-w-full truncate text-[11px]">{t("community.yourMoment")}</span>
+          </button>
+          {friends.map((friend) => {
+            const status = friendStatuses.find((item) => item.user_id === friend.id);
+            return <button key={friend.id} type="button" onClick={() => { setSelectedStory({ ...friend, status_text: status?.status_text || "", updated_at: status?.updated_at || null, own: false }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+              <span className={`flex h-[62px] w-[62px] items-center justify-center rounded-full p-[2.5px] ${status ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "bg-secondary"}`}>
+                <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
+                  {friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(friend.full_name || "?").slice(0,1).toUpperCase()}</span>}
+                </span>
+              </span>
+              <span className="max-w-full truncate text-[11px]">{friend.full_name || t("community.travelerFallback")}</span>
+            </button>;
+          })}
+          {!friends.length && <p className="self-center px-2 py-4 text-xs text-muted-foreground">{t("community.noStories")}</p>}
         </div>
       </section>
 
-      <section aria-label={t("community.stories")} className="mb-4 border-b border-border/70 bg-card px-3 py-4 sm:rounded-2xl sm:border">
-        <div className="flex gap-4 overflow-x-auto pb-1">
-          <button type="button" onClick={scrollToComposer} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-            <span className="relative flex h-[62px] w-[62px] items-center justify-center rounded-full border-2 border-dashed border-border bg-secondary/40"><Camera className="h-6 w-6 text-muted-foreground" /><span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></span></span>
-            <span className="max-w-full truncate text-[11px]">{t("community.yourMoment")}</span>
-          </button>
-          {storyAuthors.map((post) => (
-            <button key={post.author_id} type="button" onClick={() => document.getElementById(`post-${post.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-              <span className="flex h-[62px] w-[62px] items-center justify-center rounded-full bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600 p-[2.5px]"><span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">{post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}</span></span>
-              <span className="max-w-full truncate text-[11px]">{post.author_name || "Amigo"}</span>
-            </button>
-          ))}
-          {!loading && storyAuthors.length === 0 && <p className="self-center px-2 text-xs text-muted-foreground">{t("community.noStories")}</p>}
-        </div>
-      </section>
+      {selectedStory && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) { setSelectedStory(null); setEditingStatus(false); } }}>
+        <section role="dialog" aria-modal="true" aria-label={selectedStory.own ? t("community.yourStatus") : selectedStory.full_name} className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-background p-6 shadow-2xl">
+          <button type="button" onClick={() => { setSelectedStory(null); setEditingStatus(false); }} aria-label={t("common.close")} className="absolute right-3 top-3 rounded-full p-2 hover:bg-secondary"><X className="h-5 w-5" /></button>
+          <div className="flex flex-col items-center text-center">
+            <span className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full p-[3px] ${selectedStory.status_text || (selectedStory.own && myStatus) ? "bg-gradient-to-br from-amber-400 via-pink-500 to-fuchsia-600" : "bg-secondary"}`}>
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
+                {selectedStory.avatar_url ? <img src={selectedStory.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-xl font-semibold">{(selectedStory.full_name || "?").slice(0,1).toUpperCase()}</span>}
+              </span>
+            </span>
+            <h2 className="mt-3 font-display text-xl">{selectedStory.own ? t("community.yourStatus") : selectedStory.full_name}</h2>
+            {!editingStatus && <p className="mt-4 w-full whitespace-pre-wrap break-words rounded-2xl bg-secondary/30 px-4 py-5 text-base leading-7">{(selectedStory.own ? myStatus?.status_text : selectedStory.status_text) || (selectedStory.own ? t("community.statusPrompt") : t("community.noFriendStatuses"))}</p>}
+          </div>
+          {selectedStory.own && (editingStatus ? <form onSubmit={saveStatus} className="mt-4 space-y-3">
+            <input autoFocus value={statusDraft} onChange={(e) => setStatusDraft(e.target.value)} maxLength={100} placeholder={t("community.statusPlaceholder")} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            <p className="text-right text-xs text-muted-foreground">{t("community.statusLength", { count: statusDraft.length })}</p>
+            <div className="flex gap-2"><button type="button" onClick={() => setEditingStatus(false)} className="flex-1 rounded-full border border-border px-4 py-2.5 text-sm">{t("common.cancel")}</button><button type="submit" disabled={!statusDraft.trim() || savingStatus} className="flex-1 rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingStatus ? t("common.saving") : t("common.save")}</button></div>
+          </form> : <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => { setStatusDraft(myStatus?.status_text || ""); setEditingStatus(true); }} className="rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">{myStatus ? t("community.changeStatus") : t("community.createStatus")}</button>
+            {myStatus && <button type="button" onClick={clearStatus} className="rounded-full border border-border px-4 py-2.5 text-sm">{t("common.delete")}</button>}
+          </div>)}
+          <p className="mt-4 text-center text-xs text-muted-foreground">{t("community.statusVisibleHint")}</p>
+        </section>
+      </div>}
 
       {composerOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !posting) setComposerOpen(false); }}>
         <form id="community-composer" onSubmit={publish} className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-border bg-background p-4 shadow-2xl sm:rounded-3xl sm:p-6">
