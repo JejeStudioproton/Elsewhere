@@ -2,8 +2,8 @@
 // database — they're rendered from the data passed in from the search result.
 // Their ids carry a source prefix: "osm_123", "wd_Q123".
 
-const EXTERNAL_PREFIXES = ["osm_", "wd_"];
-const EXTERNAL_SOURCES = new Set(["osm", "wikidata"]);
+const EXTERNAL_PREFIXES = ["osm_", "wd_", "fsq_"];
+const EXTERNAL_SOURCES = new Set(["osm", "wikidata", "foursquare"]);
 
 export function isExternalPlace(place) {
   if (!place) return false;

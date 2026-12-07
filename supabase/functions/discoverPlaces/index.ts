@@ -160,6 +160,69 @@ const corsHeaders = {
 function json(body: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(body), { ...init, headers: { ...corsHeaders, ...(init.headers || {}), 'Content-Type': 'application/json' } });
 }
+
+async function searchFoursquarePlaces(geo: any, phase: string, limit: number) {
+  const apiKey = Deno.env.get('FOURSQUARE_API_KEY');
+  if (!apiKey || !Number.isFinite(Number(geo?.lat)) || !Number.isFinite(Number(geo?.lng))) return [];
+  const params = new URLSearchParams({
+    ll: `${Number(geo.lat)},${Number(geo.lng)}`,
+    radius: String(Math.max(1000, Math.min(50000, geo?.type === 'country' || geo?.type === 'region' ? 50000 : 25000))),
+    limit: String(Math.max(1, Math.min(50, Number(limit) || 30))),
+    fields: 'fsq_id,name,categories,location,geocodes,distance,photos,price,rating,website,tel',
+  });
+  params.set('categories', phase === 'amenities' ? '13000,19000' : '16000,10000');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const response = await fetch(`https://api.foursquare.com/v3/places/search?${params.toString()}`, {
+      headers: { Accept: 'application/json', Authorization: apiKey },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Foursquare Places returned HTTP ${response.status}`);
+    const data = await response.json();
+    return (Array.isArray(data?.results) ? data.results : []).map((p: any) => {
+      const categories = Array.isArray(p.categories) ? p.categories : [];
+      const names = categories.map((c: any) => String(c.name || '').toLowerCase()).join(' ');
+      const category = /hotel|hostel|lodging|accommodation|guest house|resort/.test(names) ? 'Accommodation'
+        : /restaurant|food|dining|pizza|burger|sushi/.test(names) ? 'Restaurant'
+        : /cafe|coffee|tea house|bakery/.test(names) ? 'Café'
+        : /museum/.test(names) ? 'Museum'
+        : /park|garden|outdoor|nature/.test(names) ? 'Nature'
+        : /shopping|store|market|mall/.test(names) ? 'Shopping'
+        : /bar|nightlife|pub|night club/.test(names) ? 'Nightlife'
+        : /landmark|historic|monument|tourist|attraction|arts|entertainment/.test(names) ? 'Landmark'
+        : (phase === 'amenities' ? 'Place' : 'Landmark');
+      const point = p.geocodes?.main || p.geocodes?.roof || {};
+      const photo = Array.isArray(p.photos) ? p.photos.find((item: any) => item?.prefix && item?.suffix) : null;
+      const image = photo ? `${photo.prefix}600x400${photo.suffix}` : null;
+      const lat = Number(point.latitude);
+      const lng = Number(point.longitude);
+      return {
+        id: `fsq_${p.fsq_id}`,
+        place_id: `fsq_${p.fsq_id}`,
+        fsq_id: p.fsq_id,
+        name: String(p.name || '').trim(),
+        category,
+        categories: categories.map((c: any) => c.name).filter(Boolean),
+        destination: [p.location?.locality, p.location?.region, p.location?.country].filter(Boolean).join(', ') || geo.name,
+        address: p.location?.formatted_address || p.location?.address || null,
+        lat: Number.isFinite(lat) ? lat : null,
+        lng: Number.isFinite(lng) ? lng : null,
+        image,
+        image_source: image ? 'Foursquare' : null,
+        price_level: Number(p.price) || null,
+        rating: Number(p.rating) || null,
+        website: p.website || null,
+        phone: p.tel || null,
+        distance: Number(p.distance) || null,
+        source: 'foursquare',
+      };
+    }).filter((p: any) => p.name && p.lat !== null && p.lng !== null);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, { status: 405 });
@@ -413,6 +476,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // instead of returning an empty result as if the place had nothing.
       degraded = true;
       serviceError = true;
+    }
+
+    // Foursquare adds real businesses, accommodation and POIs, including provider-owned place photos.
+    // It is optional: if its key or service is unavailable, the existing OSM/Wikidata results remain intact.
+    if (!isBroadArea && geo.bbox) {
+      try {
+        const fsqPlaces = await searchFoursquarePlaces(geo, phase || 'landmarks', limit || 40);
+        const existingNames = new Set(osmPlaces.map((p: any) => String(p.name || '').trim().toLowerCase()));
+        const additions = fsqPlaces.filter((p: any) => !existingNames.has(String(p.name || '').trim().toLowerCase()));
+        osmPlaces = [...osmPlaces, ...additions];
+        if (fsqPlaces.length > 0) { serviceError = false; degraded = false; }
+      } catch (error) {
+        console.warn('Foursquare Places unavailable; keeping existing place providers:', error);
+      }
     }
 
     // A successful live place source should not leave the UI claiming that
