@@ -9,6 +9,7 @@ import MfaManage from "@/components/MfaManage";
 import { MfaHeader, MfaNotice, MfaScreen, useAppInfo } from "@/components/MfaParts";
 import { finishSignIn, resumeMfa, signInToManageMfa, signInWithProvider } from "@/lib/authMfaFlow";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { useI18n } from "@/lib/I18nContext";
 
 const PROVIDERS = [
   { id: "google", flag: "enable_google_login", name: "Google" },
@@ -20,6 +21,7 @@ const PROVIDERS = [
 // /mfa: finishes a Google, Microsoft, Facebook, Apple or SSO sign-in that needs a second step
 // (?mfa_code=…), and opened directly it is the two-factor authentication settings page.
 export default function Mfa() {
+  const { t } = useI18n();
   const returnTo = safeReturnTo();
   const [challenge, setChallenge] = useState(null);
   const [managing, setManaging] = useState(null);
@@ -55,6 +57,7 @@ export default function Mfa() {
 
 // Changing two-factor settings starts with a fresh sign-in, then a code from an enrolled method.
 function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
+  const { t } = useI18n();
   const info = useAppInfo();
   const options = info ? info.auth_config || {} : null;
   const [email, setEmail] = useState("");
@@ -79,7 +82,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
 
   return (
     <>
-      <MfaHeader title={info && `Welcome to ${info.name || "the app"}`} description="Sign in to continue" />
+      <MfaHeader title={info && `Welcome to ${info.name || "the app"}`} description={t("auth.loginToContinue")} />
       <MfaNotice error={error} />
       {!options && !error && <Loader2 className="mx-auto w-6 h-6 animate-spin text-muted-foreground" />}
       {options && (
@@ -98,15 +101,15 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
           {options.enable_username_password && (
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="mfa-email">Email</Label>
+                <Label htmlFor="mfa-email">{t("auth.email")}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-                  <Input id="mfa-email" type="email" autoComplete="email" placeholder="you@example.com" value={email}
+                  <Input id="mfa-email" type="email" autoComplete="email" placeholder={t("auth.emailPlaceholder")} value={email}
                     onChange={(e) => setEmail(e.target.value)} className="pl-10 h-12" required />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="mfa-password">Password</Label>
+                <Label htmlFor="mfa-password">{t("auth.password")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input id="mfa-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password}
