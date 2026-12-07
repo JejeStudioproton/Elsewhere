@@ -113,15 +113,14 @@ Deno.serve(async (req: Request) => {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const authorization = req.headers.get("Authorization");
-    if (!url || !anonKey || !authorization) return json({ error: "Supabase function is not configured" }, 500);
+    if (!url || !anonKey) return json({ error: "Supabase function is not configured" }, 500);
 
+    // Destination autocomplete only reads public geographic/provider data.
+    // It must work before sign-in as well as after sign-in; user-owned data is
+    // never queried or changed by this endpoint.
     const supabase = createClient(url, anonKey, {
-      global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData, error: authError } = await supabase.auth.getUser();
-    if (authError || !userData.user) return json({ error: "Unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
     const query = typeof body.query === "string" ? body.query.trim().slice(0, 120) : "";
