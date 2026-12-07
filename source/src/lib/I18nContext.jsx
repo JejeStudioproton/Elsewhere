@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { translate, LANG_CODE_MAP } from "@/lib/translations";
+import { translate, LANG_CODE_MAP, preloadLanguage } from "@/lib/translations";
 
 // I18n context — provides the current language and a t() function to all
 // components. The language is stored in localStorage for instant loading
@@ -15,6 +15,7 @@ const STORAGE_KEY = "elsewhere_language";
 
 export function I18nProvider({ children, initialLanguage }) {
   const [language, setLanguageState] = useState(initialLanguage || localStorage.getItem(STORAGE_KEY) || "English");
+  const [, setTranslationRevision] = useState(0);
 
   // Persist to localStorage whenever the language changes
   useEffect(() => {
@@ -22,6 +23,11 @@ export function I18nProvider({ children, initialLanguage }) {
     // Update the document lang attribute for accessibility
     const code = LANG_CODE_MAP[language] || "en";
     document.documentElement.lang = code;
+    let active = true;
+    preloadLanguage(language).finally(() => {
+      if (active) setTranslationRevision(revision => revision + 1);
+    });
+    return () => { active = false; };
   }, [language]);
 
   const setLanguage = useCallback((lang) => {
