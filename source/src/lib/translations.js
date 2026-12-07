@@ -25,12 +25,24 @@ export const LANG_NAMES = Object.keys(LANG_CODE_MAP);
 const LANGUAGE_LABELS = {
   en: { English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
   es: { English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
-  fr: { English: "Anglais", Spanish: "Espagnol", French: "Français", German: "Allemand", Italian: "Italien", Portuguese: "Portugais", Japanese: "Japonais", Mandarin: "Chinois" },
-  de: { English: "Englisch", Spanish: "Spanisch", French: "Französisch", German: "Deutsch", Italian: "Italienisch", Portuguese: "Portugiesisch", Japanese: "Japanisch", Mandarin: "Chinesisch" },
-  it: { English: "Inglese", Spanish: "Spagnolo", French: "Francese", German: "Tedesco", Italian: "Italiano", Portuguese: "Portoghese", Japanese: "Giapponese", Mandarin: "Cinese" },
-  pt: { English: "Inglês", Spanish: "Espanhol", French: "Francês", German: "Alemão", Italian: "Italiano", Portuguese: "Português", Japanese: "Japonês", Mandarin: "Chinês" },
-  ja: { English: "英語", Spanish: "スペイン語", French: "フランス語", German: "ドイツ語", Italian: "イタリア語", Portuguese: "ポルトガル語", Japanese: "日本語", Mandarin: "中国語" },
-  zh: { English: "英语", Spanish: "西班牙语", French: "法语", German: "德语", Italian: "意大利语", Portuguese: "葡萄牙语", Japanese: "日语", Mandarin: "中文" },
+  fr: {
+    "common.retry": "Réessayer", "app.preferenceLoadFailed": "Impossible de charger vos préférences", "app.preferenceLoadFailedDesc": "Vérifiez votre connexion et réessayez. Les données de votre compte n’ont pas été modifiées.",
+ English: "Anglais", Spanish: "Espagnol", French: "Français", German: "Allemand", Italian: "Italien", Portuguese: "Portugais", Japanese: "Japonais", Mandarin: "Chinois" },
+  de: {
+    "common.retry": "Erneut versuchen", "app.preferenceLoadFailed": "Einstellungen konnten nicht geladen werden", "app.preferenceLoadFailedDesc": "Prüfe deine Verbindung und versuche es erneut. Deine Kontodaten wurden nicht geändert.",
+ English: "Englisch", Spanish: "Spanisch", French: "Französisch", German: "Deutsch", Italian: "Italienisch", Portuguese: "Portugiesisch", Japanese: "Japanisch", Mandarin: "Chinesisch" },
+  it: {
+    "common.retry": "Riprova", "app.preferenceLoadFailed": "Impossibile caricare le preferenze", "app.preferenceLoadFailedDesc": "Controlla la connessione e riprova. I dati del tuo account non sono stati modificati.",
+ English: "Inglese", Spanish: "Spagnolo", French: "Francese", German: "Tedesco", Italian: "Italiano", Portuguese: "Portoghese", Japanese: "Giapponese", Mandarin: "Cinese" },
+  pt: {
+    "common.retry": "Tentar novamente", "app.preferenceLoadFailed": "Não foi possível carregar as preferências", "app.preferenceLoadFailedDesc": "Verifica a ligação e tenta novamente. Os dados da tua conta não foram alterados.",
+ English: "Inglês", Spanish: "Espanhol", French: "Francês", German: "Alemão", Italian: "Italiano", Portuguese: "Português", Japanese: "Japonês", Mandarin: "Chinês" },
+  ja: {
+    "common.retry": "再試行", "app.preferenceLoadFailed": "設定を読み込めませんでした", "app.preferenceLoadFailedDesc": "接続を確認して、もう一度お試しください。アカウント情報は変更されていません。",
+ English: "英語", Spanish: "スペイン語", French: "フランス語", German: "ドイツ語", Italian: "イタリア語", Portuguese: "ポルトガル語", Japanese: "日本語", Mandarin: "中国語" },
+  zh: {
+    "common.retry": "重试", "app.preferenceLoadFailed": "无法加载偏好设置", "app.preferenceLoadFailedDesc": "请检查网络连接后重试。你的账户数据未被更改。",
+ English: "英语", Spanish: "西班牙语", French: "法语", German: "德语", Italian: "意大利语", Portuguese: "葡萄牙语", Japanese: "日语", Mandarin: "中文" },
 };
 
 export function languageLabel(languageName, interfaceLanguage = "English") {
@@ -233,6 +245,9 @@ const translations = {
     "onboarding.namePlaceholder": "What should we call you?",
     "onboarding.errorName": "Please enter your name.",
     "common.error": "Something went wrong.",
+    "common.retry": "Try again",
+    "app.preferenceLoadFailed": "Your preferences could not be loaded",
+    "app.preferenceLoadFailedDesc": "Check your connection and try again. Your account data has not been changed.",
     "common.saving": "Saving…",
     "common.add": "Add",
     "common.delete": "Delete",
@@ -1209,6 +1224,9 @@ const translations = {
     "onboarding.namePlaceholder": "¿Cómo deberíamos llamarte?",
     "onboarding.errorName": "Por favor, introduce tu nombre.",
     "common.error": "Algo salió mal.",
+    "common.retry": "Reintentar",
+    "app.preferenceLoadFailed": "No se pudieron cargar tus preferencias",
+    "app.preferenceLoadFailedDesc": "Comprueba la conexión e inténtalo de nuevo. Los datos de tu cuenta no se han modificado.",
     "common.saving": "Guardando…",
     "common.add": "Añadir",
     "common.delete": "Eliminar",
