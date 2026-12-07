@@ -170,7 +170,8 @@ async function searchFoursquarePlaces(geo: any, phase: string, limit: number) {
     limit: String(Math.max(1, Math.min(50, Number(limit) || 30))),
     fields: 'fsq_id,name,categories,location,geocodes,distance,photos,price,rating,website,tel',
   });
-  params.set('categories', phase === 'amenities' ? '13000,19000' : '16000,10000');
+  // Foursquare category groups: food/drink, retail, and travel/lodging for practical discovery.
+  params.set('categories', phase === 'amenities' ? '13000,17000,19000' : '16000,10000');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6500);
   try {
