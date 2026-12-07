@@ -82,7 +82,14 @@ export default function OnTrip() {
   const dayRouteUrl = useMemo(() => {
     if (!trip || todayActivities.length < 2) return null;
     const stops = todayActivities
-      .map((activity) => (activity.place_name || `${activity.title || ""} ${trip.destination || ""}`).trim())
+      .map((activity) => {
+        const lat = Number(activity.place_lat);
+        const lng = Number(activity.place_lng);
+        if (activity.place_lat !== null && activity.place_lat !== undefined && activity.place_lng !== null && activity.place_lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng)) {
+          return `${lat},${lng}`;
+        }
+        return (activity.place_name || `${activity.title || ""} ${trip.destination || ""}`).trim();
+      })
       .filter(Boolean);
     if (stops.length < 2) return null;
     const params = new URLSearchParams({
