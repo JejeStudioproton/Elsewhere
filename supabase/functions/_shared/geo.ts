@@ -86,7 +86,7 @@ export async function geocodeWikidata(query: string) {
   const searchUrl = new URL('https://www.wikidata.org/w/api.php');
   searchUrl.search = new URLSearchParams({ action: 'wbsearchentities', search: clean, language: 'en', uselang: 'en', type: 'item', limit: '5', format: 'json' }).toString();
   const searchResponse = await fetchWithTimeout(searchUrl.toString(), { headers }, 6500);
-  if (!searchResponse.ok) throw new Error(\`Wikidata search failed: \${searchResponse.status}\`);
+  if (!searchResponse.ok) throw new Error(`Wikidata search failed: ${searchResponse.status}`);
   const searchData = await searchResponse.json();
   const candidates = Array.isArray(searchData.search) ? searchData.search : [];
   const normalized = (s: string) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -95,8 +95,8 @@ export async function geocodeWikidata(query: string) {
     || candidates.find((item: any) => normalized(item.label).startsWith(wanted))
     || candidates[0];
   if (!candidate?.id) return null;
-  const entityResponse = await fetchWithTimeout(\`https://www.wikidata.org/wiki/Special:EntityData/\${encodeURIComponent(candidate.id)}.json\`, { headers }, 6500);
-  if (!entityResponse.ok) throw new Error(\`Wikidata entity lookup failed: \${entityResponse.status}\`);
+  const entityResponse = await fetchWithTimeout(`https://www.wikidata.org/wiki/Special:EntityData/${encodeURIComponent(candidate.id)}.json`, { headers }, 6500);
+  if (!entityResponse.ok) throw new Error(`Wikidata entity lookup failed: ${entityResponse.status}`);
   const entityData = await entityResponse.json();
   const claims = entityData.entities?.[candidate.id]?.claims || {};
   const coordinate = claims.P625?.[0]?.mainsnak?.datavalue?.value;
@@ -129,7 +129,7 @@ export async function geocodeWikidata(query: string) {
   const country = countryId ? labels[countryId] || '' : '';
   return { name: candidate.label || clean, type, country, country_code: '', region: '', lat, lng,
     bbox: [lat - radius, lat + radius, lng - radius * 1.4, lng + radius * 1.4],
-    place_id: \`wikidata_\${candidate.id}\`, display_name: [candidate.label || clean, candidate.description, country].filter(Boolean).join(', '),
+    place_id: `wikidata_${candidate.id}`, display_name: [candidate.label || clean, candidate.description, country].filter(Boolean).join(', '),
     image: null, source: 'wikidata' };
 }
 
