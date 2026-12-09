@@ -17,7 +17,7 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 //   degraded         → results are real but limited (fallback catalogue or no bbox)
 
 const GEO_TYPES = ['continent', 'country', 'region', 'state', 'province', 'county', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'borough', 'suburb', 'district', 'island', 'archipelago', 'place'];
-const normalizePlaceIdentity = (value: unknown) => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/\\s+/g, ' ');
+const normalizePlaceIdentity = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 function placeCoordinates(place: any) {
   const lat = Number(place?.lat ?? place?.latitude);
   const lng = Number(place?.lng ?? place?.longitude);
