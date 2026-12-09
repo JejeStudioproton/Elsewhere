@@ -40,6 +40,32 @@ const matchesDestination = (place, destination) => {
   return !!placeDestination && !!requested && (placeDestination === requested || placeDestination.startsWith(requested + ",") || requested.startsWith(placeDestination + ",") || placeDestination.includes(requested));
 };
 const PHASE2_TAB_KEYS = new Set(["restaurants", "hotels", "nightlife", "shopping"]);
+const BROAD_GEOGRAPHIC_SCOPES = new Set([
+  "continent", "country", "region", "state", "province", "county", "island", "archipelago",
+]);
+const normalizePlaceIdentity = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+const coordinatesOf = (place) => {
+  const lat = Number(place?.lat ?? place?.latitude);
+  const lng = Number(place?.lng ?? place?.longitude);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+    ? { lat, lng } : null;
+};
+const distanceBetweenPlacesKm = (a, b) => {
+  const rad = (value) => value * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+};
+// Merge duplicate provider records without discarding distinct branches or
+// same-name places located in different parts of a destination.
+const isSameDiscoveredPlace = (candidate, existing) => {
+  if (normalizePlaceIdentity(candidate?.name) !== normalizePlaceIdentity(existing?.name)) return false;
+  const a = coordinatesOf(candidate), b = coordinatesOf(existing);
+  if (a && b) return distanceBetweenPlacesKm(a, b) <= 0.15;
+  const aContext = normalizePlaceIdentity(candidate?.destination || candidate?.country);
+  const bContext = normalizePlaceIdentity(existing?.destination || existing?.country);
+  return !aContext || !bContext || aContext === bContext;
+};
 
 export default function Explore() {
   const { t } = useI18n();
@@ -108,7 +134,7 @@ export default function Explore() {
 
   const destInfo = discoveryLandmarks?.destination;
   const scope = destInfo?.type || "city";
-  const isBroadArea = scope === "country" || scope === "region";
+  const isBroadArea = BROAD_GEOGRAPHIC_SCOPES.has(String(scope).toLowerCase());
 
   // Phase 2: amenities — only for cities/towns, starts after landmarks load
   const { data: discoveryAmenities, isLoading: loadingAmenities, isError: amenitiesError, refetch: refetchAmenities } = useQuery({
@@ -141,15 +167,13 @@ export default function Explore() {
   const providerDown = !landmarksError && !!discoveryLandmarks?.serviceError
     && landmarks.length === 0 && subDestinations.length === 0;
 
-  // Merge landmarks + amenities without duplicates (by name, case-insensitive).
+  // Merge the two discovery phases by geographic identity, not name alone.
+  // Different businesses/attractions can share a name in the same city.
   const allPlaces = useMemo(() => {
-    const seen = new Set();
     const merged = [];
-    for (const p of [...landmarks, ...amenities]) {
-      const key = (p.name || "").toLowerCase();
-      if (!key || !seen.has(key)) {
-        if (key) seen.add(key);
-        merged.push(p);
+    for (const place of [...landmarks, ...amenities]) {
+      if (!place?.name || !merged.some((existing) => isSameDiscoveredPlace(place, existing))) {
+        if (place?.name) merged.push(place);
       }
     }
     return merged;
