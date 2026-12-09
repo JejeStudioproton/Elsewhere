@@ -45,8 +45,10 @@ const BROAD_GEOGRAPHIC_SCOPES = new Set([
 ]);
 const normalizePlaceIdentity = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 const coordinatesOf = (place) => {
-  const lat = Number(place?.lat ?? place?.latitude);
-  const lng = Number(place?.lng ?? place?.longitude);
+  const rawLat = place?.lat ?? place?.latitude;
+  const rawLng = place?.lng ?? place?.longitude;
+  if (rawLat == null || rawLng == null || rawLat === "" || rawLng === "") return null;
+  const lat = Number(rawLat), lng = Number(rawLng);
   return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
     ? { lat, lng } : null;
 };
