@@ -24,13 +24,17 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const cleanQuery = query.trim();
+    // Invalidate in-flight requests on every query change, including when
+    // the user clears the input or returns to a one-character query.
+    const requestId = ++requestRef.current;
     setSearchError("");
     if (cleanQuery.length < 2) {
       setResults([]);
       setLoading(false);
+      setOpen(false);
+      setHighlight(-1);
       return;
     }
-    const requestId = ++requestRef.current;
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
       try {

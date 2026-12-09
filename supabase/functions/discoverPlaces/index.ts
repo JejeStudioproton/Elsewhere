@@ -17,6 +17,29 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 //   degraded         → results are real but limited (fallback catalogue or no bbox)
 
 const GEO_TYPES = ['continent', 'country', 'region', 'state', 'province', 'county', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'borough', 'suburb', 'district', 'island', 'archipelago', 'place'];
+const normalizePlaceIdentity = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+function placeCoordinates(place: any) {
+  const rawLat = place?.lat ?? place?.latitude;
+  const rawLng = place?.lng ?? place?.longitude;
+  if (rawLat == null || rawLng == null || rawLat === '' || rawLng === '') return null;
+  const lat = Number(rawLat), lng = Number(rawLng);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+function placeDistanceKm(a: {lat:number;lng:number}, b: {lat:number;lng:number}) {
+  const rad = (value:number) => value * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+function samePlaceIdentity(candidate: any, existing: any, maxDistanceKm = 0.15) {
+  if (normalizePlaceIdentity(candidate?.name) !== normalizePlaceIdentity(existing?.name)) return false;
+  const a = placeCoordinates(candidate), b = placeCoordinates(existing);
+  if (a && b) return placeDistanceKm(a, b) <= maxDistanceKm;
+  const aContext = normalizePlaceIdentity(candidate?.destination || candidate?.country);
+  const bContext = normalizePlaceIdentity(existing?.destination || existing?.country);
+  return !aContext || !bContext || aContext === bContext;
+}
+
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 
@@ -508,8 +531,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!isBroadArea && geo.bbox) {
       try {
         const fsqPlaces = await searchFoursquarePlaces(geo, phase || 'landmarks', limit || 40);
-        const existingNames = new Set(osmPlaces.map((p: any) => String(p.name || '').trim().toLowerCase()));
-        const additions = fsqPlaces.filter((p: any) => !existingNames.has(String(p.name || '').trim().toLowerCase()));
+        const additions = fsqPlaces.filter((place: any) => !osmPlaces.some((existing: any) => samePlaceIdentity(place, existing)));
         osmPlaces = [...osmPlaces, ...additions];
         if (fsqPlaces.length > 0) { serviceError = false; degraded = false; }
       } catch (error) {
@@ -529,9 +551,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     //    both the canonical and the requested name.
     const dbResults = await curatedPlaces(supabase, [destName, destination.trim()]);
 
-    // 4. Merge: DB first (curated, high-quality), then OSM (dedup by name)
-    const seen = new Set(dbResults.map((r: any) => r.name.toLowerCase()));
-    const osmFiltered = osmPlaces.filter((p) => !seen.has(p.name.toLowerCase()));
+    // 4. Merge curated and live results by geographic identity, not name alone.
+    // Preserve same-name places at different coordinates; collapse provider duplicates.
+    const osmFiltered = osmPlaces.filter((place: any) =>
+      !dbResults.some((existing: any) => samePlaceIdentity(place, existing))
+    );
 
     // 5. Images are resolved lazily on the client via resolvePlaceImage, so the
     //    Explore page renders instantly.
