@@ -19,8 +19,10 @@ import { geocodeDestination, queryLandmarks, queryAmenities, querySubDestination
 const GEO_TYPES = ['continent', 'country', 'region', 'state', 'province', 'county', 'city', 'town', 'village', 'municipality', 'neighbourhood', 'borough', 'suburb', 'district', 'island', 'archipelago', 'place'];
 const normalizePlaceIdentity = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 function placeCoordinates(place: any) {
-  const lat = Number(place?.lat ?? place?.latitude);
-  const lng = Number(place?.lng ?? place?.longitude);
+  const rawLat = place?.lat ?? place?.latitude;
+  const rawLng = place?.lng ?? place?.longitude;
+  if (rawLat == null || rawLng == null || rawLat === '' || rawLng === '') return null;
+  const lat = Number(rawLat), lng = Number(rawLng);
   return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
 function placeDistanceKm(a: {lat:number;lng:number}, b: {lat:number;lng:number}) {
