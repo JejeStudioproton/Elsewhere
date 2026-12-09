@@ -14,8 +14,8 @@ function mapPhotonFeature(feature) {
   const rawType = String(props.type || props.osm_value || "").toLowerCase();
   const rawValue = String(props.osm_value || "").toLowerCase();
   const geographicTypes = new Set([
-    "country", "state", "region", "county", "city", "town", "village",
-    "municipality", "borough", "suburb", "district", "locality", "island", "archipelago", "islet",
+    "continent", "country", "state", "province", "region", "county", "city", "town", "village",
+    "municipality", "borough", "suburb", "neighbourhood", "district", "locality", "island", "archipelago", "islet",
   ]);
   const isGeographic = geographicTypes.has(rawType) || geographicTypes.has(rawValue);
   const normalizedRawType = rawType === "islet" ? "island" : rawType;
@@ -78,7 +78,7 @@ async function searchPlacesInBrowser(query) {
     const country = address.country || "";
     const type = item.addresstype || item.type || "place";
     const geographicTypes = new Set([
-      "country", "state", "region", "county", "city", "town", "village",
+      "continent", "country", "state", "province", "region", "county", "city", "town", "village",
       "municipality", "borough", "suburb", "neighbourhood", "district", "island", "archipelago", "islet",
     ]);
     const normalizedType = String(type).toLowerCase() === "islet" ? "island" : String(type).toLowerCase();
