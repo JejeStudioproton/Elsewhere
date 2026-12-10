@@ -72,7 +72,7 @@ async function geocodePhoton(query: string) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6500);
   try {
-    const response = await fetch(`${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=1&lang=en`, {
+    const response = await fetch(`${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=1&lang=es`, {
       headers: { Accept: 'application/geo+json', 'User-Agent': 'Elsewhere-Travel-App/1.0' },
       signal: controller.signal,
     });
@@ -248,6 +248,22 @@ async function searchFoursquarePlaces(geo: any, phase: string, limit: number) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function placeQualityScore(place: any) {
+  const tags = place?.tags || {};
+  const category = String(place?.category || '').toLowerCase();
+  let score = 0;
+  if (place?.rating != null && Number.isFinite(Number(place.rating))) score += Math.min(10, Math.max(0, Number(place.rating))) * 1.8;
+  if (tags.wikipedia || place?.wikipedia) score += 7;
+  if (tags.wikidata || place?.wikidata) score += 5;
+  if (place?.image) score += 2;
+  if (place?.website) score += 1.5;
+  if (/museum|landmark|attraction|historic|nature|park|beach|waterfall|viewpoint/.test(category)) score += 3;
+  if (/restaurant|cafe|nightlife|accommodation/.test(category)) score += 1;
+  if (/tourism|historic|natural|leisure/.test(String(tags.tourism || tags.historic || tags.natural || tags.leisure || ''))) score += 2;
+  if (place?.source === 'foursquare') score += 1;
+  return score;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -565,7 +581,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       image: p.image || null,
       description: p.description || null,
     }));
-    const allPlaces = [...dbResults, ...allOsm];
+    // Rank by visitor relevance using provider ratings, encyclopaedia links and verified media.
+    // Stable sort preserves provider order when scores are equal.
+    const allPlaces = [...dbResults, ...allOsm]
+      .map((place, index) => ({ place, index, score: placeQualityScore(place) }))
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .map(({ place }) => place);
 
     return json({
       destination: { ...geo, scope },

@@ -53,7 +53,7 @@ function mapPhotonFeature(feature) {
 
 async function searchPlacesInBrowser(query) {
   // Photon is tried first because it returns GeoJSON and allows browser CORS.
-  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=en`;
+  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=es`;
   const photonResponse = await fetch(photonUrl, {
     headers: { Accept: "application/geo+json, application/json" },
   });

@@ -137,7 +137,7 @@ export async function geocodeWikidata(query: string) {
 
 async function geocodeUncached(query: string) {
   const url = `${NOMINATIM_URL}/search?format=jsonv2&q=${encodeURIComponent(query)}&addressdetails=1&limit=1`;
-  const res = await fetchWithTimeout(url, { headers: { 'User-Agent': UA } }, TIMEOUT_NOMINATIM_MS);
+  const res = await fetchWithTimeout(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es,en;q=0.8' } }, TIMEOUT_NOMINATIM_MS);
   if (!res.ok) throw new Error(`Geocoding failed: ${res.status}`);
   const data = await res.json();
   if (!data || data.length === 0) return null;
@@ -236,7 +236,7 @@ async function runOverpassQuery(query: string): Promise<any[]> {
         .map((el: any) => ({
           id: `osm_${el.id}`,
           osm_id: el.id,
-          name: el.tags?.name || el.tags?.['name:en'] || el.tags?.brand || '',
+          name: el.tags?.['name:es'] || el.tags?.name || el.tags?.['name:en'] || el.tags?.brand || '',
           category: mapOsmCategory(el.tags),
           lat: el.lat || (el.center?.lat),
           lng: el.lon || (el.center?.lon),
@@ -353,11 +353,18 @@ export async function queryWikipediaGeosearch(bbox: number[], limit = 40, center
     format: 'json',
     origin: '*',
   });
-  const response = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?${params}`, {
+  let response = await fetchWithTimeout(`https://es.wikipedia.org/w/api.php?${params}`, {
     headers: { 'User-Agent': UA, 'Accept': 'application/json' },
   }, 8000);
   if (!response.ok) throw new Error(`Wikipedia geosearch failed: ${response.status}`);
-  const data = await response.json();
+  let data = await response.json();
+  // Prefer Spanish article titles; retain English as a fallback to avoid losing coverage.
+  if (!(data.query?.geosearch || []).length) {
+    response = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?${params}`, {
+      headers: { 'User-Agent': UA, 'Accept': 'application/json' },
+    }, 8000);
+    if (response.ok) data = await response.json();
+  }
   const seen = new Set<string>();
   return (data.query?.geosearch || [])
     .filter((item: any) => {
@@ -412,7 +419,7 @@ export async function queryWikidataAttractions(bbox: number[], limit = 40) {
   ?place wikibase:sitelinks ?sitelinks .
   FILTER(?sitelinks > 2)
   OPTIONAL { ?place wdt:P18 ?image . }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
 }
 ORDER BY DESC(?sitelinks)
 LIMIT ${max}`;

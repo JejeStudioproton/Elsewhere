@@ -4,7 +4,7 @@
 const PHOTON_URL = "https://photon.komoot.io/api/";
 
 export async function searchPhoton(query: string, limit = 8): Promise<any[]> {
-  const url = `${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=${limit}&lang=en`;
+  const url = `${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=${limit}&lang=es`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   let response: Response;
