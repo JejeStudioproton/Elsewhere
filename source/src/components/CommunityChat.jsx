@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/I18nContext";
 
 const initials = (name = "?") => name.trim().slice(0, 1).toUpperCase();
 
-export default function CommunityChat({ friends = [], statuses = [] }) {
+export default function CommunityChat({ friends = [], statuses = [], initialFriendId = "" }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -18,8 +18,35 @@ export default function CommunityChat({ friends = [], statuses = [] }) {
   const [search, setSearch] = useState("");
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+  const [previews, setPreviews] = useState({});
+  const messagesEndRef = useRef(null);
 
   const visibleFriends = useMemo(() => friends.filter((f) => (f.full_name || "").toLowerCase().includes(search.toLowerCase())), [friends, search]);
+
+  useEffect(() => {
+    if (!initialFriendId) return;
+    const friend = friends.find((item) => item.id === initialFriendId);
+    if (friend) setActiveFriend(friend);
+  }, [initialFriendId, friends]);
+
+  useEffect(() => {
+    if (!user?.id || !supabase || !friends.length) return;
+    let cancelled = false;
+    const loadPreviews = async () => {
+      const { data: chats, error } = await supabase.from("friend_chats").select("id,user_one,user_two").or(`user_one.eq.${user.id},user_two.eq.${user.id}`);
+      if (error) { console.warn("Could not load chat previews:", error.message); return; }
+      const rows = await Promise.all((chats || []).map(async (chat) => {
+        const friendId = chat.user_one === user.id ? chat.user_two : chat.user_one;
+        const { data } = await supabase.from("friend_chat_messages").select("body,sender_id,created_at").eq("chat_id", chat.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        return data ? [friendId, { ...data, body: data.sender_id === user.id ? `Tú: ${data.body}` : data.body }] : null;
+      }));
+      if (!cancelled) setPreviews(Object.fromEntries(rows.filter(Boolean)));
+    };
+    loadPreviews();
+    return () => { cancelled = true; };
+  }, [user?.id, friends]);
+
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages]);
   const loadMessages = useCallback(async (id) => {
     if (!id || !supabase) return;
     const { data, error } = await supabase.from("friend_chat_messages").select("id,chat_id,sender_id,body,created_at").eq("chat_id", id).order("created_at", { ascending: true }).limit(300);
@@ -59,9 +86,10 @@ export default function CommunityChat({ friends = [], statuses = [] }) {
     const channel = supabase.channel(`friend-chat-${chatId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "friend_chat_messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
         setMessages((old) => old.some((m) => m.id === payload.new.id) ? old : [...old, payload.new].sort((a,b) => new Date(a.created_at)-new Date(b.created_at)));
+        setPreviews((old) => ({ ...old, [activeFriend?.id]: { ...payload.new, body: payload.new.sender_id === user?.id ? `Tú: ${payload.new.body}` : payload.new.body } }));
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [chatId]);
+  }, [chatId, activeFriend?.id, user?.id]);
 
   const sendMessage = async (e) => {
     e.preventDefault();
@@ -72,6 +100,7 @@ export default function CommunityChat({ friends = [], statuses = [] }) {
       const { data, error } = await supabase.from("friend_chat_messages").insert({ chat_id: chatId, sender_id: user.id, body }).select("id,chat_id,sender_id,body,created_at").single();
       if (error) throw error;
       setMessages((old) => old.some((m) => m.id === data.id) ? old : [...old, data]);
+      setPreviews((old) => ({ ...old, [activeFriend.id]: { ...data, body: `Tú: ${data.body}` } }));
       setDraft("");
     } catch (error) {
       toast({ title: t("chat.sendFailed"), description: error.message || t("chat.connectionMigrationCheck"), variant: "destructive" });
@@ -85,9 +114,9 @@ export default function CommunityChat({ friends = [], statuses = [] }) {
         <div className="max-h-[390px] overflow-y-auto p-2">
           {visibleFriends.length ? visibleFriends.map((friend) => {
             const status = statuses.find((s) => s.user_id === friend.id);
-            return <button key={friend.id} onClick={() => setActiveFriend(friend)} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${activeFriend?.id === friend.id ? "bg-primary/10" : "hover:bg-secondary/40"}`}>
+            return <button key={friend.id} onClick={() => setActiveFriend(friend)} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${activeFriend?.id === friend.id ? "bg-primary/10 ring-1 ring-primary/15" : "hover:bg-secondary/40"}`}>
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold">{friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-full w-full object-cover"/> : initials(friend.full_name)}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{friend.full_name}</span><span className="block truncate text-xs text-muted-foreground">{status?.status_text || t("chat.availableToChat")}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{friend.full_name}</span><span className="block truncate text-xs text-muted-foreground">{previews[friend.id]?.body || status?.status_text || t("chat.availableToChat")}</span></span>
             </button>;
           }) : <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("chat.addFriendsToStart")}</p>}
         </div>
@@ -97,6 +126,7 @@ export default function CommunityChat({ friends = [], statuses = [] }) {
           <header className="flex items-center gap-3 border-b border-border/70 p-4"><button className="rounded-full p-2 hover:bg-secondary md:hidden" onClick={()=>setActiveFriend(null)} aria-label={t("chat.backToList")}><ArrowLeft className="h-4 w-4"/></button><span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-secondary">{activeFriend.avatar_url ? <img src={activeFriend.avatar_url} alt="" className="h-full w-full object-cover"/> : initials(activeFriend.full_name)}</span><div className="min-w-0 flex-1"><h3 className="truncate font-semibold">{activeFriend.full_name}</h3><p className="text-xs text-muted-foreground">{statuses.find((s)=>s.user_id===activeFriend.id)?.status_text || t("chat.friendsOnElsewhere")}</p></div></header>
           <div className="flex-1 space-y-3 overflow-y-auto bg-background/50 p-4">
             {loadingMessages ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin"/></div> : messages.length ? messages.map((message)=><div key={message.id} className={`flex ${message.sender_id===user.id ? "justify-end" : "justify-start"}`}><div className={`max-w-[84%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${message.sender_id===user.id ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border bg-card"}`}><p className="whitespace-pre-wrap break-words">{message.body}</p><p className={`mt-1 text-right text-[10px] ${message.sender_id===user.id ? "text-primary-foreground/70" : "text-muted-foreground"}`}>{new Date(message.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p></div></div>) : <div className="flex h-full flex-col items-center justify-center py-16 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><MessageCircle className="h-6 w-6"/></span><h4 className="mt-4 font-semibold">{t("chat.startConversation")}</h4><p className="mt-1 max-w-xs text-sm text-muted-foreground">{t("chat.conversationHint")}</p></div>}
+            <div ref={messagesEndRef} />
           </div>
           <form onSubmit={sendMessage} className="flex items-end gap-2 border-t border-border/70 bg-card p-3"><textarea value={draft} onChange={(e)=>setDraft(e.target.value)} maxLength={2000} rows={1} placeholder={t("chat.messagePlaceholder")} className="max-h-28 min-h-11 flex-1 resize-y rounded-2xl border border-input bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"/><button disabled={!draft.trim()||sending} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40" aria-label={t("chat.sendMessage")}>{sending?<Loader2 className="h-4 w-4 animate-spin"/>:<Send className="h-4 w-4"/>}</button></form>
         </> : <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center md:flex"><span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary"><MessageCircle className="h-7 w-7"/></span><h3 className="mt-4 font-display text-2xl">{t("chat.nextTripStartsTalking")}</h3><p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">{t("chat.selectFriendHint")}</p></div>}
