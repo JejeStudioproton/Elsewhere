@@ -44,6 +44,7 @@ export default function Community() {
   const { t } = useI18n();
   const outletContext = useOutletContext();
   const profilePhoto = outletContext?.preference?.photo || null;
+  const profileName = outletContext?.preference?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Viajero";
   const { user } = useAuth();
   const { toast } = useToast();
   const fileRef = useRef(null);
@@ -66,6 +67,7 @@ export default function Community() {
   const [storyPreview, setStoryPreview] = useState("");
   const storyFileRef = useRef(null);
   const [selectedStory, setSelectedStory] = useState(null);
+  const [selectedChatFriendId, setSelectedChatFriendId] = useState("");
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
@@ -123,6 +125,15 @@ export default function Community() {
   }, [user?.id, toast]);
 
   useEffect(() => { loadSocial(); }, [loadSocial]);
+
+  // Keep the social profile in sync with the photo/name saved in Elsewhere preferences.
+  // This repairs old accounts whose friends still only see initials.
+  useEffect(() => {
+    if (!supabase || !user?.id) return;
+    supabase.from("profiles").update({ full_name: profileName, avatar_url: profilePhoto || user.user_metadata?.avatar_url || user.user_metadata?.picture || null }).eq("id", user.id).then(({ error }) => {
+      if (error) console.warn("Could not sync Elsewhere social profile:", error.message);
+    });
+  }, [user?.id, profileName, profilePhoto]);
 
   useEffect(() => {
     if (!storyFile) { setStoryPreview(""); return; }
@@ -314,7 +325,7 @@ export default function Community() {
         <button type="button" onClick={() => setFeedTab("chat")} className={feedTab === "chat" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>
       </div>
 
-      {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} /> : feedTab === "trips" ? (
+      {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} initialFriendId={selectedChatFriendId} /> : feedTab === "trips" ? (
 
         <section className="space-y-4">
           {sharedTrips.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><MapPinned className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSharedTrips")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.sharedTripsHint")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.viewFriends")}</Link></div> : sharedTrips.map((entry) => {
