@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2 } from "lucide-react";
+import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2, ChevronRight, ReceiptText } from "lucide-react";
 import { img } from "@/lib/constants";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
@@ -62,6 +62,22 @@ export default function TripOverview() {
   const { data: items = [] } = useQuery({
     queryKey: ["all-collection-items"],
     queryFn: () => base44.entities.CollectionItem.list("-created_date", 500),
+  });
+  const { data: flights = [], isLoading: flightsLoading, isError: flightsError } = useQuery({
+    queryKey: ["trip-flights", id],
+    queryFn: () => base44.entities.Flight.filter({ trip_id: id }, "departure_time", 50),
+  });
+  const { data: accommodations = [], isLoading: staysLoading, isError: staysError } = useQuery({
+    queryKey: ["trip-accommodation", id],
+    queryFn: () => base44.entities.Accommodation.filter({ trip_id: id }, "check_in", 50),
+  });
+  const { data: reservations = [], isLoading: reservationsLoading, isError: reservationsError } = useQuery({
+    queryKey: ["trip-reservations", id],
+    queryFn: () => base44.entities.Reservation.filter({ trip_id: id }, "date", 50),
+  });
+  const { data: expenses = [], isLoading: expensesLoading, isError: expensesError } = useQuery({
+    queryKey: ["trip-expenses", id],
+    queryFn: () => base44.entities.Expense.filter({ trip_id: id }, "-date", 500),
   });
 
   const openAdd = (dayId) => { setEditing(null); setActiveDay(dayId); setEditorOpen(true); };
@@ -231,6 +247,31 @@ export default function TripOverview() {
               </div>
             ))}
           </div>
+          <section className="space-y-3">
+            <h3 className="font-display text-xl font-medium">{t("trip.quickAccess")}</h3>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                { key: "itinerary", label: t("trip.itinerary"), value: activities.length, icon: ListChecks },
+                { key: "map", label: t("trip.map"), value: activities.filter((activity) => activity.place_lat != null && activity.place_lng != null && Number.isFinite(Number(activity.place_lat)) && Number.isFinite(Number(activity.place_lng))).length, icon: Map },
+                { key: "flights", label: t("trip.flights"), value: flightsLoading || flightsError ? "—" : flights.length, icon: Plane },
+                { key: "accommodation", label: t("trip.stay"), value: staysLoading || staysError ? "—" : accommodations.length, icon: BedDouble },
+                { key: "reservations", label: t("trip.reservations"), value: reservationsLoading || reservationsError ? "—" : reservations.length, icon: CalendarClock },
+                { key: "saved", label: t("trip.savedTab"), value: savedItems.length, icon: Bookmark },
+                { key: "budget", label: t("trip.budget"), value: `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Number(trip.total_budget || 0))} ${trip.currency || "EUR"}`, icon: Wallet },
+                { key: "expenses", tab: "budget", label: t("trip.expensesLogged"), value: expensesLoading || expensesError ? "—" : expenses.length, icon: ReceiptText },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button key={item.key} type="button" onClick={() => setTab(item.tab || item.key)} className="group min-w-0 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex items-center justify-between gap-2 text-muted-foreground"><Icon className="h-4 w-4 shrink-0 text-primary" /><ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" /></span>
+                    <span className="mt-3 block truncate text-sm font-medium">{item.label}</span>
+                    <span className="mt-1 block truncate text-xl font-semibold tabular-nums">{item.value}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {status !== "completed" ? (
             <div className="rounded-2xl bg-primary/5 border border-primary/15 p-5">
               <div className="flex items-start gap-3">
