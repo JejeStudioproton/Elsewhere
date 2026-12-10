@@ -45,7 +45,7 @@ export default function Community() {
   const outletContext = useOutletContext();
   const profilePhoto = outletContext?.preference?.photo || null;
   const { user } = useAuth();
-  const profileName = outletContext?.preference?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Viajero";
+  const profileName = outletContext?.preference?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || t("community.travelerFallback");
   const { toast } = useToast();
   const fileRef = useRef(null);
   const [caption, setCaption] = useState("");
