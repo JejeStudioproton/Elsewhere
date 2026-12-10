@@ -69,10 +69,10 @@ export default function SocialPostActions({ post, user }) {
     } finally { setBusy(false); }
   };
 
-  return <div className="px-3 pt-2 sm:px-4">
-    <div className="flex items-center gap-4">
-      <button type="button" onClick={toggleLike} disabled={busy} aria-label={liked ? t("social.unlike") : t("social.like")} aria-pressed={liked} className={"rounded-full p-1.5 transition hover:bg-secondary disabled:opacity-50 " + (liked ? "text-rose-600" : "text-foreground")}><Heart className={"h-6 w-6 " + (liked ? "fill-current" : "")} /></button>
-      <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={t("social.viewOrAddComments")} aria-expanded={expanded} className="rounded-full p-1.5 transition hover:bg-secondary"><MessageCircle className="h-6 w-6" /></button>
+  return <div className="social-post-actions px-3 pt-2 sm:px-4">
+    <div className="flex items-center gap-3 border-t border-border/50 pt-2">
+      <button type="button" onClick={toggleLike} disabled={busy} aria-label={liked ? t("social.unlike") : t("social.like")} aria-pressed={liked} className={"group relative rounded-full p-2 transition duration-200 hover:scale-110 active:scale-90 disabled:opacity-50 " + (liked ? "text-rose-600 drop-shadow-[0_0_8px_rgba(244,63,94,0.28)]" : "text-foreground hover:text-rose-500")}><Heart className={"h-6 w-6 transition-transform duration-300 " + (liked ? "fill-current animate-[heart-pop_420ms_ease-out]" : "group-active:scale-125")} />{liked && <span className="pointer-events-none absolute inset-0 rounded-full bg-rose-500/10 animate-ping [animation-duration:700ms]" />}</button>
+      <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={t("social.viewOrAddComments")} aria-expanded={expanded} className={"rounded-full p-2 transition duration-200 hover:scale-110 active:scale-90 " + (expanded ? "bg-primary/10 text-primary" : "text-foreground hover:bg-secondary hover:text-primary")}><MessageCircle className={"h-6 w-6 transition-transform duration-200 " + (expanded ? "scale-110" : "")} /></button>
       <span className="ml-auto text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString()}</span>
     </div>
     <p className="mt-1 text-sm font-semibold">{likes.length} {likes.length === 1 ? t("social.likeSingular") : t("social.likePlural")}</p>
@@ -81,7 +81,7 @@ export default function SocialPostActions({ post, user }) {
     {expanded && <div className="mt-3 border-t border-border/70 pt-3">
       <div className="mb-3 max-h-52 space-y-3 overflow-y-auto">
         {loadingComments && <div className="flex justify-center py-2"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>}
-        {!loadingComments && comments.map((comment) => <div key={comment.id} className="flex gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">{(comment.author_name || "?").slice(0, 1).toUpperCase()}</span><div className="min-w-0 flex-1"><p className="text-sm"><span className="mr-2 font-semibold">{comment.author_name || "Viajero"}</span>{comment.body}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{new Date(comment.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div></div>)}
+        {!loadingComments && comments.map((comment) => <div key={comment.id} className="flex gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">{(comment.author_name || "?").slice(0, 1).toUpperCase()}</span><div className="min-w-0 flex-1"><p className="text-sm"><span className="mr-2 font-semibold">{comment.author_name || "Viajero"}</span>{comment.body}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{new Date(comment.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div></div>)}
         {!loadingComments && comments.length === 0 && <p className="text-xs text-muted-foreground">{t("social.noComments")}</p>}
       </div>
       <form onSubmit={submitComment} className="flex items-center gap-2"><input value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 1000))} maxLength={1000} placeholder={t("social.commentPlaceholder")} className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring" /><button type="submit" disabled={!draft.trim() || busy} aria-label={t("social.publishComment")} className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</button></form>
