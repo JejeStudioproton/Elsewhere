@@ -177,3 +177,72 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
 @media (prefers-reduced-motion: reduce) {
   main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button { transition: none; }
 }
+
+
+/* Clearly visible, intentional community section switcher. */
+.community-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding: 0.45rem;
+  border: 1px solid hsl(var(--border) / 0.8);
+  border-radius: 1.15rem;
+  background: hsl(var(--muted) / 0.62);
+  box-shadow: 0 4px 16px rgb(32 37 34 / 0.06);
+}
+.community-section-tab {
+  display: flex;
+  min-width: 0;
+  min-height: 3.15rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.15;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.community-section-tab svg { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; }
+.community-section-tab:hover:not(.is-active) {
+  background: hsl(var(--background) / 0.9);
+  color: hsl(var(--foreground));
+}
+.community-section-tab.is-active {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--primary) / 0.2);
+  box-shadow: 0 3px 8px rgb(24 59 53 / 0.22);
+}
+.community-section-tab:active { transform: scale(0.975); }
+.community-section-tab:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@media (max-width: 420px) {
+  .community-section-tabs { gap: 0.25rem; padding: 0.3rem; }
+  .community-section-tab { gap: 0.3rem; padding: 0.7rem 0.15rem; font-size: 0.78rem; }
+  .community-section-tab svg { width: 0.95rem; height: 0.95rem; }
+}
+@media (prefers-reduced-motion: reduce) { .community-section-tab { transition: none; } }
+
+/* Compact chat layout and wider, lower message bubbles. */
+.community-chat-shell { min-height: 0 !important; }
+.community-chat-shell .community-chat-threads { max-height: 270px !important; }
+.community-chat-shell .community-chat-thread { min-height: 0 !important; }
+.community-chat-shell .community-chat-bubble {
+  max-width: 96% !important;
+  padding: 0.35rem 0.85rem !important;
+  border-radius: 15px !important;
+}
+.community-chat-shell .community-chat-bubble p:first-child {
+  line-height: 1.35 !important;
+}
+.community-chat-shell .community-chat-bubble .community-chat-time {
+  margin-top: 0.1rem !important;
+}
+@media (min-width: 768px) {
+  .community-chat-shell .community-chat-threads { max-height: 300px !important; }
+  .community-chat-shell .community-chat-bubble { max-width: 90% !important; }
+}

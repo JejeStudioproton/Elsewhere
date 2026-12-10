@@ -387,10 +387,10 @@ export default function Community() {
         </form>
       </div>}
 
-      <div className="grid grid-cols-3 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
-        <button type="button" onClick={() => setFeedTab("posts")} className={feedTab === "posts" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
-        <button type="button" onClick={() => setFeedTab("trips")} className={feedTab === "trips" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MapPinned className="h-4 w-4" />{t("community.trips")}</button>
-        <button type="button" onClick={() => setFeedTab("chat")} className={feedTab === "chat" ? "flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-sm" : "flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/40"}><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>
+      <div className="community-section-tabs grid grid-cols-3">
+        <button type="button" onClick={() => setFeedTab("posts")} className={`community-section-tab ${feedTab === "posts" ? "is-active" : ""}`}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
+        <button type="button" onClick={() => setFeedTab("trips")} className={`community-section-tab ${feedTab === "trips" ? "is-active" : ""}`}><MapPinned className="h-4 w-4" />{t("community.trips")}</button>
+        <button type="button" onClick={() => setFeedTab("chat")} className={`community-section-tab ${feedTab === "chat" ? "is-active" : ""}`}><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>
       </div>
 
       {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} initialFriendId={selectedChatFriendId} /> : feedTab === "trips" ? (
