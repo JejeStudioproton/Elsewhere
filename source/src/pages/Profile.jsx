@@ -96,6 +96,8 @@ export default function Profile() {
         const { data } = supabase.storage.from("avatars").getPublicUrl(path);
         if (!data?.publicUrl) throw new Error("La foto se ha subido, pero no se pudo obtener su URL pública.");
         await base44.entities.Preference.update(preference.id, { photo: data.publicUrl });
+        const { error: profileSyncError } = await supabase.from("profiles").update({ full_name: preference?.name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Viajero", avatar_url: data.publicUrl }).eq("id", user.id);
+        if (profileSyncError) console.warn("Profile photo saved, but social avatar sync failed:", profileSyncError.message);
         await refreshPref();
         toast({ title: t("profile.photoUpdated") });
       } finally {
