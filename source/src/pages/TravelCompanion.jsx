@@ -314,7 +314,7 @@ export default function TravelCompanion() {
       <nav className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:grid-cols-4" aria-label={t("travelCenter.toolsLabel")}>
         {TABS.map(({ id: tabId, labelKey, icon: Icon }) => (
           <button key={tabId} type="button" onClick={() => setTab(tabId)} aria-pressed={tab === tabId} className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition ${tab === tabId ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}>
-            <Icon className="h-4 w-4" />{label}
+            <Icon className="h-4 w-4" />{t(labelKey)}
           </button>
         ))}
       </nav>
