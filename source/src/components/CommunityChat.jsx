@@ -49,9 +49,9 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages]);
   const loadMessages = useCallback(async (id) => {
     if (!id || !supabase) return;
-    const { data, error } = await supabase.from("friend_chat_messages").select("id,chat_id,sender_id,body,created_at").eq("chat_id", id).order("created_at", { ascending: true }).limit(300);
+    const { data, error } = await supabase.from("friend_chat_messages").select("id,chat_id,sender_id,body,created_at").eq("chat_id", id).order("created_at", { ascending: false }).limit(300);
     if (error) { toast({ title: t("chat.loadMessagesFailed"), description: error.message, variant: "destructive" }); return; }
-    setMessages(data || []);
+    setMessages((data || []).reverse());
   }, [toast]);
 
   useEffect(() => {
