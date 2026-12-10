@@ -24,19 +24,7 @@ export const LANG_NAMES = Object.keys(LANG_CODE_MAP);
 // while the stored values remain stable English identifiers for compatibility.
 const LANGUAGE_LABELS = {
   en: { English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
-  es: {
-    "community.refreshCommunity": "Actualizar comunidad",
-    "community.feedSearchPlaceholder": "Buscar publicaciones o viajeros…",
-    "community.feedSearchLabel": "Buscar publicaciones o viajeros",
-    "community.clearSearch": "Borrar búsqueda",
-    "community.filterPosts": "Filtrar publicaciones",
-    "community.filterAll": "Todo",
-    "community.filterMedia": "Con foto o vídeo",
-    "community.filterText": "Solo texto",
-    "community.resultCount": "{count} resultados",
-    "community.noSearchResults": "No hay resultados",
-    "community.noSearchResultsHint": "Prueba con otro término o cambia el filtro.",
-    "community.clearFilters": "Limpiar filtros", English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
+  es: { English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
   fr: {
     "ontrip.openDayRoute": "Ouvrir l’itinéraire du jour",
 
@@ -76,6 +64,18 @@ export function languageLabel(languageName, interfaceLanguage = "English") {
 
 const translations = {
   en: {
+    "community.refreshCommunity": "Refresh community",
+    "community.feedSearchPlaceholder": "Search posts or travelers…",
+    "community.feedSearchLabel": "Search posts or travelers",
+    "community.clearSearch": "Clear search",
+    "community.filterPosts": "Filter posts",
+    "community.filterAll": "All",
+    "community.filterMedia": "Photo or video",
+    "community.filterText": "Text only",
+    "community.resultCount": "{count} results",
+    "community.noSearchResults": "No results found",
+    "community.noSearchResultsHint": "Try another term or change the filter.",
+    "community.clearFilters": "Clear filters",
     "community.refreshCommunity": "Refresh community",
     "community.feedSearchPlaceholder": "Search posts or travelers…",
     "community.feedSearchLabel": "Search posts or travelers",
@@ -1111,6 +1111,18 @@ const translations = {
   },
 
   es: {
+    "community.refreshCommunity": "Actualizar comunidad",
+    "community.feedSearchPlaceholder": "Buscar publicaciones o viajeros…",
+    "community.feedSearchLabel": "Buscar publicaciones o viajeros",
+    "community.clearSearch": "Borrar búsqueda",
+    "community.filterPosts": "Filtrar publicaciones",
+    "community.filterAll": "Todo",
+    "community.filterMedia": "Con foto o vídeo",
+    "community.filterText": "Solo texto",
+    "community.resultCount": "{count} resultados",
+    "community.noSearchResults": "No hay resultados",
+    "community.noSearchResultsHint": "Prueba con otro término o cambia el filtro.",
+    "community.clearFilters": "Limpiar filtros",
     "privacy.socialVisibility": "¿Quién puede ver tus publicaciones?",
     "privacy.socialVisibilityDesc": "Elige si tus publicaciones aparecen en la Comunidad pública o solo para tus amigos aceptados.",
     "privacy.publicAccount": "Cuenta pública",
