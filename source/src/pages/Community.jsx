@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, Search, RefreshCw } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
@@ -113,6 +113,8 @@ export default function Community() {
   const [posts, setPosts] = useState([]);
   const [sharedTrips, setSharedTrips] = useState([]);
   const [feedTab, setFeedTab] = useState("posts");
+  const [feedQuery, setFeedQuery] = useState("");
+  const [mediaFilter, setMediaFilter] = useState("all");
   const [composerOpen, setComposerOpen] = useState(false);
   const [friends, setFriends] = useState([]);
   const [friendStatuses, setFriendStatuses] = useState([]);
@@ -315,12 +317,19 @@ export default function Community() {
   if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">{t("community.title")}</h1><p className="mt-3 text-muted-foreground">{t("community.sessionRequired")}</p></div>;
   
   const scrollToComposer = () => setComposerOpen(true);
+  const normalizedQuery = feedQuery.trim().toLocaleLowerCase();
+  const visiblePosts = posts.filter((post) => {
+    const matchesQuery = !normalizedQuery || `${post.author_name || ""} ${post.caption || ""}`.toLocaleLowerCase().includes(normalizedQuery);
+    const matchesMedia = mediaFilter === "all" || (mediaFilter === "media" ? Boolean(post.image_path) : !post.image_path);
+    return matchesQuery && matchesMedia;
+  });
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 pb-28 pt-0 sm:pt-4">
       <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
         <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{t("community.tagline")}</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t("community.title")}<span className="text-primary">.</span></Link></div>
         <div className="flex items-center gap-2">
+          <button type="button" onClick={() => { loadFeed(); loadSocial(); }} disabled={loading} aria-label="Actualizar comunidad" title="Actualizar comunidad" className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary disabled:opacity-50"><RefreshCw className={`h-5 w-5 ${loading ? "animate-spin" : ""}`} /></button>
           <button type="button" onClick={scrollToComposer} aria-label={t("community.createPost")} className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary"><Plus className="h-6 w-6" /></button>
           <Link to="/friends" aria-label={t("community.friends")} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-3 text-sm transition hover:bg-secondary"><Users className="h-4 w-4" /><span className="hidden sm:inline">{t("community.friends")}</span></Link>
         </div>
@@ -414,8 +423,20 @@ export default function Community() {
           })}
         </section>
       ) : (
-        <section aria-label={t("community.posts")} className="community-instagram-feed">
-          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : posts.map((post) => (
+        <section aria-label={t("community.posts")} className="space-y-4">
+          <div className="mx-auto w-full max-w-[600px] space-y-3 rounded-2xl border border-border/80 bg-card p-3 shadow-sm sm:p-4">
+            <label className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2.5 focus-within:ring-2 focus-within:ring-ring">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input value={feedQuery} onChange={(event) => setFeedQuery(event.target.value)} placeholder="Buscar publicaciones o viajeros…" aria-label="Buscar publicaciones o viajeros" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+              {feedQuery && <button type="button" onClick={() => setFeedQuery("")} aria-label="Borrar búsqueda" className="rounded-full p-1 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}
+            </label>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar publicaciones">
+              {[{ value: "all", label: "Todo" }, { value: "media", label: "Con foto o vídeo" }, { value: "text", label: "Solo texto" }].map((filter) => <button key={filter.value} type="button" aria-pressed={mediaFilter === filter.value} onClick={() => setMediaFilter(filter.value)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${mediaFilter === filter.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{filter.label}</button>)}
+              <span className="ml-auto text-xs text-muted-foreground">{visiblePosts.length} {visiblePosts.length === 1 ? "publicación" : "publicaciones"}</span>
+            </div>
+          </div>
+          <div className="community-instagram-feed">
+          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : visiblePosts.length === 0 ? <div className="flex min-h-48 w-full max-w-[600px] flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center"><Search className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-medium">No hay resultados</h2><p className="mt-1 text-sm text-muted-foreground">Prueba con otro término o cambia el filtro.</p><button type="button" onClick={() => { setFeedQuery(""); setMediaFilter("all"); }} className="mt-4 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">Limpiar filtros</button></div> : visiblePosts.map((post) => (
             <article id={`post-${post.id}`} key={post.id} className="community-instagram-post">
               <header className="flex items-center gap-3 px-3 py-3 sm:px-4">
                 <span className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
@@ -433,6 +454,7 @@ export default function Community() {
               <SocialPostActions key={post.id} post={post} user={user} />
             </article>
           ))}
+          </div>
         </section>
       )}
       <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">{t("community.privacyFooter")}</p>
