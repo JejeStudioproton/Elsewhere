@@ -364,7 +364,7 @@ export default function Community() {
             </article>
           ))}
         </section>
-      )}}
+      )}
       <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">{t("community.privacyFooter")}</p>
     </main>
   );
