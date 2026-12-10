@@ -257,7 +257,7 @@ export default function Community() {
           const videoExtensions = { "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm" };
           const extension = videoExtensions[file.type];
           if (!extension) throw new Error(t("community.videoUnsupported"));
-          if (file.size > 100 * 1024 * 1024) throw new Error(t("community.videoTooLarge"));
+          if (file.size > 50 * 1024 * 1024) throw new Error(t("community.videoTooLarge"));
           uploadedPath = `${user.id}/${crypto.randomUUID()}${extension}`;
           const { error } = await supabase.storage.from("social-posts").upload(uploadedPath, file, {
             contentType: file.type, cacheControl: "3600", upsert: false,
