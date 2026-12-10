@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, LayoutGrid, Clapperboard, Bookmark, MoreHorizontal } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, LayoutGrid, Clapperboard } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
@@ -369,11 +369,6 @@ export default function Community() {
                 {post.imageUrl && post.caption && <p className="line-clamp-5 whitespace-pre-wrap text-sm leading-6 drop-shadow-md"><span className="mr-1.5 font-bold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
                 <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/70">{t("community.discoverFeed")}</p>
               </div>
-              <div className="absolute bottom-4 right-3 top-1/2 flex -translate-y-1/2 flex-col items-center justify-end gap-5 pb-2">
-                <span className="text-[10px] text-white/75"><Bookmark className="mx-auto mb-1 h-5 w-5" />{t("community.saveForLater")}</span>
-                <span className="text-[10px] text-white/75"><MoreHorizontal className="mx-auto mb-1 h-5 w-5" />{t("community.post")}</span>
-              </div>
-              <div className="absolute inset-x-0 bottom-0 translate-y-full bg-card text-foreground"><SocialPostActions key={post.id} post={post} user={user} variant="immersive" /></div>
               <div className="absolute bottom-4 right-3"><button type="button" onClick={() => document.getElementById(`post-${post.id}-actions`)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25" aria-label={t("social.viewOrAddComments")}><MessageCircle className="h-5 w-5" /></button></div>
               <div id={`post-${post.id}-actions`} className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-2"><SocialPostActions key={`${post.id}-reel`} post={post} user={user} variant="immersive" /></div>
             </article>
