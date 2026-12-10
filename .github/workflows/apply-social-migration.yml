@@ -9,6 +9,7 @@ on:
       - "supabase/migrations/0008_social_likes_comments.sql"
       - "supabase/migrations/0009_friend_chat_status.sql"
       - "supabase/migrations/0010_instagram_style_stories.sql"
+      - "supabase/migrations/0012_public_social_feed_privacy.sql"
       - ".github/workflows/apply-social-migration.yml"
 
 permissions:
@@ -54,3 +55,10 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           supabase db query --remote="$SUPABASE_PROJECT_ID" --file supabase/migrations/0010_instagram_style_stories.sql --yes
+
+      - name: Apply public social feed and privacy migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          supabase db query --remote="$SUPABASE_PROJECT_ID" --file supabase/migrations/0012_public_social_feed_privacy.sql --yes
