@@ -253,6 +253,9 @@ export default function Community() {
     try {
       if (caption.trim().length > 2200) throw new Error(t("community.captionTooLong"));
       if (file) {
+        if (file.type?.startsWith("image/") && file.size > 25 * 1024 * 1024) {
+          throw new Error(t("community.imageSourceTooLarge"));
+        }
         if (file.type?.startsWith("video/")) {
           const videoExtensions = { "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm" };
           const extension = videoExtensions[file.type];
