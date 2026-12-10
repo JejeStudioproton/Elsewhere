@@ -3,6 +3,21 @@
 // fallback for server environments whose outbound requests are rejected.
 import { base44 } from "@/api/base44Client";
 
+const PROVIDER_TIMEOUT_MS = 9000;
+
+async function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("La búsqueda geográfica ha tardado demasiado. Inténtalo de nuevo.");
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 function mapPhotonFeature(feature) {
   const props = feature?.properties || {};
   const coords = feature?.geometry?.coordinates || [];
@@ -54,7 +69,7 @@ function mapPhotonFeature(feature) {
 async function searchPlacesInBrowser(query) {
   // Photon is tried first because it returns GeoJSON and allows browser CORS.
   const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=es`;
-  const photonResponse = await fetch(photonUrl, {
+  const photonResponse = await fetchWithTimeout(photonUrl, {
     headers: { Accept: "application/geo+json, application/json" },
   });
   if (!photonResponse.ok) throw new Error(`Photon returned HTTP ${photonResponse.status}`);
@@ -66,7 +81,7 @@ async function searchPlacesInBrowser(query) {
 
   // Empty Photon results are not a hard failure; try Nominatim as a second source.
   const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&q=${encodeURIComponent(query)}`;
-  const nominatimResponse = await fetch(nominatimUrl, {
+  const nominatimResponse = await fetchWithTimeout(nominatimUrl, {
     headers: { Accept: "application/json" },
   });
   if (!nominatimResponse.ok) throw new Error(`Nominatim returned HTTP ${nominatimResponse.status}`);
