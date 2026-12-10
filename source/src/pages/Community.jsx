@@ -330,10 +330,19 @@ export default function Community() {
         <section className="space-y-4">
           {sharedTrips.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center"><MapPinned className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSharedTrips")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.sharedTripsHint")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.viewFriends")}</Link></div> : sharedTrips.map((entry) => {
             const trip = entry.trip_snapshot || {};
-            return <article key={entry.id} className="overflow-hidden rounded-2xl border border-border bg-card">
-              {trip.cover_image && <img src={trip.cover_image} alt="" className="aspect-[4/3] w-full object-cover" />}
-              <div className="space-y-2 p-4"><p className="text-xs text-muted-foreground">{t("community.tripSharedBy", { name: entry.owner_name })}</p><h3 className="font-display text-xl">{trip.name || t("community.tripFallback")}</h3><p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{trip.destination || t("community.destinationFallback")}</p>{(trip.start_date || trip.end_date) && <p className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{trip.start_date || t("community.dateUnspecified")} – {trip.end_date || t("community.dateUnspecified")}</p>}{trip.overview && <p className="text-sm leading-6">{trip.overview}</p>}</div>
-            </article>;
+            return <article key={entry.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm transition hover:shadow-md">
+              <div className="relative">
+                {trip.cover_image ? <img src={trip.cover_image} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" /> : <div className="flex aspect-[16/9] items-center justify-center bg-gradient-to-br from-primary/20 via-secondary to-card"><MapPinned className="h-10 w-10 text-primary/70" /></div>}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/10" />
+                <span className="absolute bottom-4 left-4 right-4 text-white"><span className="mb-1 flex items-center gap-2 text-xs font-medium text-white/85"><MapPin className="h-3.5 w-3.5" />{trip.destination || t("community.destinationFallback")}</span><span className="block font-display text-2xl font-semibold leading-tight">{trip.name || t("community.tripFallback")}</span></span>
+              </div>
+              <div className="space-y-3 p-4 sm:p-5">
+                <div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary ring-1 ring-border">{entry.owner_id === user.id ? (profilePhoto ? <img src={profilePhoto} alt="" className="h-full w-full object-cover" /> : <span className="font-semibold">{profileName.slice(0,1).toUpperCase()}</span>) : (friends.find((f) => f.id === entry.owner_id)?.avatar_url ? <img src={friends.find((f) => f.id === entry.owner_id).avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="font-semibold">{(entry.owner_name || "?").slice(0,1).toUpperCase()}</span>)}</span><span className="min-w-0 flex-1"><span className="block text-xs text-muted-foreground">{t("community.tripSharedBy", { name: entry.owner_name })}</span><span className="block text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span></span></div>
+                {(trip.start_date || trip.end_date) && <p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" />{trip.start_date || t("community.dateUnspecified")} – {trip.end_date || t("community.dateUnspecified")}</p>}
+                {trip.overview && <p className="line-clamp-3 text-sm leading-6">{trip.overview}</p>}
+                {entry.owner_id !== user.id && <button type="button" onClick={() => { setSelectedChatFriendId(entry.owner_id); setFeedTab("chat"); }} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>}
+              </div>
+            </article>
           })}
         </section>
       ) : (
