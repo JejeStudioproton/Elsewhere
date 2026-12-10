@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { MessageCircle, Send, ArrowLeft, Loader2, Search, UserRound } from "lucide-react";
+import { MessageCircle, Send, ArrowLeft, Loader2, Search } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 
 const initials = (name = "?") => name.trim().slice(0, 1).toUpperCase();
@@ -38,7 +38,7 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
       const rows = await Promise.all((chats || []).map(async (chat) => {
         const friendId = chat.user_one === user.id ? chat.user_two : chat.user_one;
         const { data } = await supabase.from("friend_chat_messages").select("body,sender_id,created_at").eq("chat_id", chat.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
-        return data ? [friendId, { ...data, body: data.sender_id === user.id ? `Tú: ${data.body}` : data.body }] : null;
+        return data ? [friendId, { ...data, body: data.body }] : null;
       }));
       if (!cancelled) setPreviews(Object.fromEntries(rows.filter(Boolean)));
     };
@@ -86,7 +86,7 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
     const channel = supabase.channel(`friend-chat-${chatId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "friend_chat_messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
         setMessages((old) => old.some((m) => m.id === payload.new.id) ? old : [...old, payload.new].sort((a,b) => new Date(a.created_at)-new Date(b.created_at)));
-        setPreviews((old) => ({ ...old, [activeFriend?.id]: { ...payload.new, body: payload.new.sender_id === user?.id ? `Tú: ${payload.new.body}` : payload.new.body } }));
+        setPreviews((old) => ({ ...old, [activeFriend?.id]: { ...payload.new, body: payload.new.body } }));
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [chatId, activeFriend?.id, user?.id]);
@@ -100,7 +100,7 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
       const { data, error } = await supabase.from("friend_chat_messages").insert({ chat_id: chatId, sender_id: user.id, body }).select("id,chat_id,sender_id,body,created_at").single();
       if (error) throw error;
       setMessages((old) => old.some((m) => m.id === data.id) ? old : [...old, data]);
-      setPreviews((old) => ({ ...old, [activeFriend.id]: { ...data, body: `Tú: ${data.body}` } }));
+      setPreviews((old) => ({ ...old, [activeFriend.id]: { ...data, body: data.body } }));
       setDraft("");
     } catch (error) {
       toast({ title: t("chat.sendFailed"), description: error.message || t("chat.connectionMigrationCheck"), variant: "destructive" });
