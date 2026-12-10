@@ -17,7 +17,7 @@ const DEFAULT_LANGUAGE = "English";
 function readStoredLanguage() {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return LANG_CODE_MAP[stored] ? stored : DEFAULT_LANGUAGE;
+    return Object.hasOwn(LANG_CODE_MAP, stored) ? stored : DEFAULT_LANGUAGE;
   } catch {
     return DEFAULT_LANGUAGE;
   }
@@ -32,7 +32,7 @@ function persistLanguage(language) {
 }
 
 export function I18nProvider({ children, initialLanguage }) {
-  const [language, setLanguageState] = useState(LANG_CODE_MAP[initialLanguage] ? initialLanguage : readStoredLanguage());
+  const [language, setLanguageState] = useState(Object.hasOwn(LANG_CODE_MAP, initialLanguage) ? initialLanguage : readStoredLanguage());
   const [, setTranslationRevision] = useState(0);
 
   // Persist to localStorage whenever the language changes
@@ -51,7 +51,7 @@ export function I18nProvider({ children, initialLanguage }) {
   }, [language]);
 
   const setLanguage = useCallback((lang) => {
-    if (LANG_CODE_MAP[lang]) setLanguageState(lang);
+    if (Object.hasOwn(LANG_CODE_MAP, lang)) setLanguageState(lang);
   }, []);
 
   const t = useCallback((key, params) => translate(key, language, params), [language]);
