@@ -131,3 +131,49 @@
 @media (prefers-reduced-motion: reduce) {
   .community-instagram-post { animation: none; }
 }
+
+
+/* Community navigation: refined segmented controls with clear active and focus states. */
+main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border {
+  gap: 0.3rem;
+  padding: 0.35rem;
+  border-radius: 1.15rem;
+  background: hsl(var(--muted) / 0.72);
+  box-shadow: 0 5px 18px rgb(24 59 53 / 0.055);
+}
+main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button {
+  min-width: 0;
+  min-height: 2.85rem;
+  padding: 0.7rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  gap: 0.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:not(.bg-primary):hover {
+  background: hsl(var(--card) / 0.88);
+  color: hsl(var(--foreground));
+}
+main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button.bg-primary {
+  border-color: hsl(var(--primary) / 0.12);
+  box-shadow: 0 3px 9px rgb(24 59 53 / 0.16);
+}
+main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
+  transform: scale(0.985);
+}
+@media (max-width: 420px) {
+  main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button {
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    padding-inline: 0.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button { transition: none; }
+}
