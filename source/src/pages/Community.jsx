@@ -414,20 +414,23 @@ export default function Community() {
           })}
         </section>
       ) : (
-        <section aria-label={t("community.posts")} className="community-swipe-feed">
-          {loading ? <div className="flex h-full items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : posts.map((post) => (
-            <article id={`post-${post.id}`} key={post.id} className="community-swipe-post relative mx-auto w-full max-w-[680px] overflow-hidden rounded-[26px] bg-slate-950 text-white shadow-xl ring-1 ring-black/10">
-              {post.image_path ? <FeedMedia path={post.image_path} alt={t("community.sharedMedia")} /> : <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-fuchsia-950"><p className="absolute inset-x-7 top-1/2 -translate-y-1/2 whitespace-pre-wrap break-words text-2xl font-semibold leading-relaxed sm:text-3xl">{post.caption}</p></div>}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/85" />
-              <div className="absolute left-4 right-14 top-4 flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/15">{post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold drop-shadow">{post.author_name || t("community.travelerFallback")}</span><span className="block text-[11px] text-white/75">{new Date(post.created_at).toLocaleDateString()}</span></span>
-                {post.author_id === user.id && <button type="button" onClick={() => deletePost(post)} aria-label={t("community.deletePost")} className="rounded-full bg-black/35 p-2 backdrop-blur"><Trash2 className="h-4 w-4" /></button>}
-              </div>
-              <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-black/15 backdrop-blur-[2px]">
-                {post.image_path && post.caption && <p className="px-3 pt-3 whitespace-pre-wrap text-sm leading-6 drop-shadow-md"><span className="mr-1.5 font-bold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
-                <SocialPostActions key={post.id} post={post} user={user} variant="immersive" />
-              </div>
+        <section aria-label={t("community.posts")} className="community-instagram-feed">
+          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : posts.map((post) => (
+            <article id={`post-${post.id}`} key={post.id} className="community-instagram-post">
+              <header className="flex items-center gap-3 px-3 py-3 sm:px-4">
+                <span className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
+                  {post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{post.author_name || t("community.travelerFallback")}</span>
+                  <span className="block text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
+                </span>
+                {post.author_id === user.id && <button type="button" onClick={() => deletePost(post)} aria-label={t("community.deletePost")} className="rounded-full p-2 text-muted-foreground transition hover:bg-secondary hover:text-foreground"><Trash2 className="h-4 w-4" /></button>}
+              </header>
+              {post.image_path && <div className="community-instagram-media relative aspect-[4/5] w-full overflow-hidden bg-muted">
+                <FeedMedia path={post.image_path} alt={t("community.sharedMedia")} />
+              </div>}
+              <SocialPostActions key={post.id} post={post} user={user} />
             </article>
           ))}
         </section>
