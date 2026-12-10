@@ -73,7 +73,25 @@ begin
     raise exception 'Missing friend request identity guard trigger';
   end if;
 
-  raise notice 'Elsewhere schema smoke test passed: required tables, RLS, grants and friend-request integrity guard are present.';
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'friend_chat_identity_guard'
+      and tgrelid = 'public.friend_chats'::regclass
+      and not tgisinternal
+  ) then
+    raise exception 'Missing friend chat identity guard trigger';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'prevent_profile_role_escalation'
+      and tgrelid = 'public.profiles'::regclass
+      and not tgisinternal
+  ) then
+    raise exception 'Missing profile role escalation guard trigger';
+  end if;
+
+  raise notice 'Elsewhere schema smoke test passed: required tables, RLS, grants, profile-role guard and social identity guards are present.';
 end $$;
 
 -- Review the policy inventory manually after the smoke test:
