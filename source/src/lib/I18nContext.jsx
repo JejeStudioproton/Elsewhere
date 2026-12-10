@@ -25,7 +25,7 @@ function readStoredLanguage() {
 
 function persistLanguage(language) {
   try {
-    window.persistLanguage(language);
+    window.localStorage.setItem(STORAGE_KEY, language);
   } catch {
     // The app remains usable when storage is disabled or full.
   }
@@ -37,7 +37,7 @@ export function I18nProvider({ children, initialLanguage }) {
 
   // Persist to localStorage whenever the language changes
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, language);
+    persistLanguage(language);
     // Update the document lang attribute for accessibility
     const code = LANG_CODE_MAP[language] || "en";
     document.documentElement.lang = code;
