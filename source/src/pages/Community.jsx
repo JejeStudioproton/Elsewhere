@@ -62,7 +62,7 @@ function FeedMedia({ src, path, alt }) {
   useEffect(() => {
     if (!isVideo || !mediaRef.current) return;
     const video = mediaRef.current;
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
     if (visible && !reducedMotion) {
       video.play().catch(() => {});
     } else {
