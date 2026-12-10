@@ -43,7 +43,7 @@ async function normalizeImage(file, t) {
 function FeedMedia({ src, path, alt }) {
   const mediaRef = useRef(null);
   const [visible, setVisible] = useState(false);
-  const isVideo = /\\.(mp4|mov|webm)$/i.test(path || "");
+  const isVideo = /\.(mp4|mov|webm)$/i.test(path || "");
 
   useEffect(() => {
     if (!isVideo || !mediaRef.current) return undefined;
