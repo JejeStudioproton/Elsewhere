@@ -253,16 +253,25 @@ async function searchFoursquarePlaces(geo: any, phase: string, limit: number) {
 function placeQualityScore(place: any) {
   const tags = place?.tags || {};
   const category = String(place?.category || '').toLowerCase();
+  const name = String(place?.name || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+  const destination = String(place?.destination || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
   let score = 0;
-  if (place?.rating != null && Number.isFinite(Number(place.rating))) score += Math.min(10, Math.max(0, Number(place.rating))) * 1.8;
-  if (tags.wikipedia || place?.wikipedia) score += 7;
-  if (tags.wikidata || place?.wikidata) score += 5;
+  if (place?.rating != null && Number.isFinite(Number(place.rating))) score += Math.min(10, Math.max(0, Number(place.rating))) * 2.2;
+  if (tags.wikipedia || place?.wikipedia) score += 5;
+  if (tags.wikidata || place?.wikidata) score += 4;
   if (place?.image) score += 2;
   if (place?.website) score += 1.5;
-  if (/museum|landmark|attraction|historic|nature|park|beach|waterfall|viewpoint/.test(category)) score += 3;
+  if (/museum|landmark|attraction|historic|nature|park|beach|waterfall|viewpoint|cathedral|castle|monument/.test(category)) score += 3;
+  if (/nature|park|beach|waterfall|viewpoint|mountain|garden/.test(category)) score += 2;
   if (/restaurant|cafe|nightlife|accommodation/.test(category)) score += 1;
   if (/tourism|historic|natural|leisure/.test(String(tags.tourism || tags.historic || tags.natural || tags.leisure || ''))) score += 2;
   if (place?.source === 'foursquare') score += 1;
+  // Wikipedia geosearch can return articles about events near a coordinate,
+  // not visitor destinations. Push those below physical places.
+  if (/battle|massacre|war of|siege|treaty|election|revolution|matanza|batalla|guerra|asedio|tratado|elecciones|revolucion|revolución|genocidio|atentado/.test(name)) score -= 12;
+  if (/phallological|erotic museum|sex museum|museo erotico|museo erótico/.test(name)) score -= 6;
+  if (/museum|museo|parque|park|templo|temple|catedral|cathedral|tower|torre|puente|bridge|castillo|castle|mountain|montana|montaña|volcano|volcan|volcán|waterfall|cascada|beach|playa|garden|jardin|jardín|zoo|aquarium|acuario|monument|monumento|plaza|palace|palacio|mirador|viewpoint|historic centre|casco historico|casco histórico/.test(name)) score += 4;
+  if (name && destination && name === destination) score -= 8;
   return score;
 }
 
