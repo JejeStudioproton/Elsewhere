@@ -258,11 +258,11 @@ export default function TripOverview() {
                 { key: "reservations", label: t("trip.reservations"), value: reservationsLoading || reservationsError ? "—" : reservations.length, icon: CalendarClock },
                 { key: "saved", label: t("trip.savedTab"), value: savedItems.length, icon: Bookmark },
                 { key: "budget", label: t("trip.budget"), value: `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Number(trip.total_budget || 0))} ${trip.currency || "EUR"}`, icon: Wallet },
-                { key: "expenses", label: t("trip.expensesLogged"), value: expensesLoading || expensesError ? "—" : expenses.length, icon: ReceiptText },
+                { key: "expenses", tab: "budget", label: t("trip.expensesLogged"), value: expensesLoading || expensesError ? "—" : expenses.length, icon: ReceiptText },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button key={item.key} type="button" onClick={() => setTab(item.key)} className="group min-w-0 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button key={item.key} type="button" onClick={() => setTab(item.tab || item.key)} className="group min-w-0 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="flex items-center justify-between gap-2 text-muted-foreground"><Icon className="h-4 w-4 shrink-0 text-primary" /><ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" /></span>
                     <span className="mt-3 block truncate text-sm font-medium">{item.label}</span>
                     <span className="mt-1 block truncate text-xl font-semibold tabular-nums">{item.value}</span>
