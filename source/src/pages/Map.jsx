@@ -1,9 +1,9 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
-import { MapPin, Bookmark, Compass, Luggage } from "lucide-react";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker } from "react-leaflet";
+import { MapPin, Bookmark, Compass, Luggage, Navigation, Volume2, ExternalLink } from "lucide-react";
 import { placeImage } from "@/lib/travelImages";
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
@@ -19,6 +19,35 @@ export default function MapPage() {
   const [routeError, setRouteError] = useState("");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeCenter, setRouteCenter] = useState(null);
+  const [navigating, setNavigating] = useState(false);
+  const [currentPosition, setCurrentPosition] = useState(null);
+  const [navigationError, setNavigationError] = useState("");
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [stepIndex, setStepIndex] = useState(0);
+  useEffect(() => {
+    if (!navigating || !navigator.geolocation) return undefined;
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const next = [position.coords.latitude, position.coords.longitude];
+        setCurrentPosition(next);
+        setNavigationError("");
+        setRouteCenter(next);
+      },
+      () => setNavigationError("No se puede actualizar tu ubicación. Comprueba el permiso de localización y la señal GPS."),
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [navigating]);
+  function speakInstruction(text) {
+    if (voiceEnabled && typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+  }
+  function stopNavigation() {
+    setNavigating(false);
+    if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+  }
   async function planRoute(event) {
     event.preventDefault();
     setRouteError("");
@@ -38,7 +67,7 @@ export default function MapPage() {
       const data = await response.json();
       if (data.code !== "Ok" || !data.routes.length) throw new Error("No se ha encontrado una ruta.");
       const r = data.routes[0];
-      setRoute({ coordinates: r.geometry.coordinates.map(p => [p[1], p[0]]), distance: r.distance, duration: r.duration, name: found[0].display_name, steps: r.legs.flatMap(l => l.steps).map(s => ({ text: [s.maneuver.type, s.maneuver.modifier, s.name].filter(Boolean).join(" "), distance: s.distance })) });
+      setStepIndex(0); setRoute({ destinationCoords: [destination[1], destination[0]], coordinates: r.geometry.coordinates.map(p => [p[1], p[0]]), distance: r.distance, duration: r.duration, name: found[0].display_name, steps: r.legs.flatMap(l => l.steps).map(s => ({ text: [s.maneuver.type, s.maneuver.modifier, s.name].filter(Boolean).join(" "), distance: s.distance })) });
       setRouteCenter([origin[1], origin[0]]);
     } catch (error) { setRouteError(error.message || "No se pudo calcular la ruta."); }
     finally { setRouteLoading(false); }
@@ -144,7 +173,7 @@ export default function MapPage() {
           <button type="submit" disabled={routeLoading} className="rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60">{routeLoading ? "Calculando…" : "Calcular ruta"}</button>
         </form>
         {routeError && <p role="alert" className="text-sm text-destructive">{routeError}</p>}
-        {route && <div className="rounded-2xl bg-secondary/30 p-3 space-y-2"><p className="font-medium text-sm">{route.name}</p><p className="text-sm">{(route.distance / 1000).toFixed(1)} km · {Math.round(route.duration / 60)} min estimados</p><p className="text-xs text-muted-foreground">Ruta calculada, no navegación GPS giro a giro en tiempo real.</p><details><summary className="cursor-pointer text-sm font-medium">Indicaciones del recorrido</summary><ol className="list-decimal pl-5 mt-2 space-y-2 text-sm">{route.steps.map((s, i) => <li key={i}>{s.text} · {s.distance >= 1000 ? (s.distance / 1000).toFixed(1) + " km" : Math.round(s.distance) + " m"}</li>)}</ol></details><button type="button" onClick={() => setRoute(null)} className="text-sm text-primary underline">Borrar ruta</button></div>}
+        {route && <div className="rounded-2xl bg-secondary/30 p-3 space-y-2"><p className="font-medium text-sm">{route.name}</p><p className="text-sm">{(route.distance / 1000).toFixed(1)} km · {Math.round(route.duration / 60)} min estimados</p><p className="text-xs text-muted-foreground">Tiempo estimado sin tráfico en directo. Mantén la app abierta y la pantalla activa durante el seguimiento GPS.</p><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setNavigating(true); setStepIndex(0); setNavigationError(""); speakInstruction(route.steps[0]?.text || "Comienza la ruta"); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><Navigation className="h-4 w-4" /> {navigating ? "Reanudar seguimiento" : "Iniciar navegación"}</button><a href={"https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(route.name) + "&travelmode=" + (routeMode === "walking" ? "walking" : routeMode === "cycling" ? "bicycling" : "driving")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm"><ExternalLink className="h-4 w-4" /> Abrir en Google Maps</a></div>{navigating && <div className="rounded-xl border border-border p-3 space-y-2"><p className="text-sm font-semibold">Navegación activa</p><p className="text-sm">{currentPosition ? "GPS activo · ubicación actualizada" : "Esperando señal GPS…"}</p>{route.steps[stepIndex] && <><p className="text-sm">{route.steps[stepIndex].text}</p><div className="flex flex-wrap gap-2"><button type="button" onClick={() => speakInstruction(route.steps[stepIndex]?.text || "")} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><Volume2 className="h-4 w-4" /> Repetir indicación</button><button type="button" onClick={() => { const next = Math.min(stepIndex + 1, route.steps.length - 1); setStepIndex(next); speakInstruction(route.steps[next]?.text || ""); }} className="rounded-lg border px-3 py-2 text-sm">Siguiente paso</button><button type="button" onClick={() => setVoiceEnabled(v => !v)} className="rounded-lg border px-3 py-2 text-sm">Voz {voiceEnabled ? "activada" : "desactivada"}</button></div></>}{navigationError && <p role="alert" className="text-sm text-destructive">{navigationError}</p>}<button type="button" onClick={stopNavigation} className="text-sm text-destructive underline">Detener navegación</button><p className="text-xs text-muted-foreground">El seguimiento GPS está activo, pero las instrucciones no avanzan automáticamente ni hay recálculo de ruta. No manipules el dispositivo mientras te desplazas.</p></div>}<details><summary className="cursor-pointer text-sm font-medium">Indicaciones del recorrido</summary><ol className="list-decimal pl-5 mt-2 space-y-2 text-sm">{route.steps.map((s, i) => <li key={i}>{s.text} · {s.distance >= 1000 ? (s.distance / 1000).toFixed(1) + " km" : Math.round(s.distance) + " m"}</li>)}</ol></details><button type="button" onClick={() => { stopNavigation(); setRoute(null); setCurrentPosition(null); }} className="text-sm text-primary underline">Borrar ruta</button></div>}
       </section>
 
       {/* Filter tabs */}
@@ -169,7 +198,7 @@ export default function MapPage() {
         <MapContainer center={routeCenter || center} zoom={route ? 13 : 12} className="w-full h-full" style={{ background: "#f5f3ee" }}>
           <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
           <Recenter center={routeCenter || center} zoom={route ? 13 : 12} />
-          {route && <Polyline positions={route.coordinates} pathOptions={{ color: "#2563eb", weight: 5, opacity: 0.85 }} />}
+          {route && <><Polyline positions={route.coordinates} pathOptions={{ color: "#2563eb", weight: 6, opacity: 0.9 }} /><CircleMarker center={route.destinationCoords} radius={8} pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#dc2626", fillOpacity: 1 }} /></>}{navigating && currentPosition && <CircleMarker center={currentPosition} radius={9} pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }} /> }
           {markers.map((m, i) => (
             <Marker key={m.id || i} position={[m.latitude, m.longitude]} icon={customIcon(m.color)}>
               <Popup>
