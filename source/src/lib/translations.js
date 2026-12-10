@@ -204,6 +204,7 @@ const translations = {
     // Trip overview
     "trip.overview": "Overview",
     "trip.quickAccess": "Your trip at a glance",
+    "trip.expensesLogged": "Expenses logged",
     "trip.itinerary": "Itinerary",
     "trip.map": "Map",
     "trip.budget": "Budget",
@@ -1218,6 +1219,7 @@ const translations = {
 
     "trip.overview": "Resumen",
     "trip.quickAccess": "Tu viaje de un vistazo",
+    "trip.expensesLogged": "Gastos registrados",
     "trip.itinerary": "Itinerario",
     "trip.map": "Mapa",
     "trip.budget": "Presupuesto",
