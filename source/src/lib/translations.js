@@ -64,6 +64,21 @@ export function languageLabel(languageName, interfaceLanguage = "English") {
 
 const translations = {
   en: {
+    "privacy.socialVisibility": "Who can see your posts?",
+    "privacy.socialVisibilityDesc": "Choose whether your posts can appear in the public Community feed or only for accepted friends.",
+    "privacy.publicAccount": "Public account",
+    "privacy.publicAccountDesc": "Anyone signed in to Elsewhere can discover your posts. The feed ranks posts using recency, likes, comments and friend connections.",
+    "privacy.privateAccount": "Private account",
+    "privacy.privateAccountDesc": "Only you and accepted friends can see your posts.",
+    "privacy.selected": "Currently selected",
+    "privacy.chooseVisibility": "Select this option",
+    "privacy.loadVisibilityFailed": "Could not load account visibility",
+    "privacy.saveVisibilityFailed": "Could not save account visibility",
+    "privacy.publicSaved": "Public account enabled",
+    "privacy.publicSavedDesc": "Your posts can now appear in Community discovery.",
+    "privacy.privateSaved": "Private account enabled",
+    "privacy.privateSavedDesc": "Your posts are limited to you and accepted friends.",
+
     "ontrip.optimizeRoute": "Optimize route",
     "ontrip.originalOrder": "Original order",
     "ontrip.optimizeRouteNote": "Approximate distance-based order; your itinerary will not be changed.",
@@ -1059,6 +1074,21 @@ const translations = {
   },
 
   es: {
+    "privacy.socialVisibility": "¿Quién puede ver tus publicaciones?",
+    "privacy.socialVisibilityDesc": "Elige si tus publicaciones aparecen en la Comunidad pública o solo para tus amigos aceptados.",
+    "privacy.publicAccount": "Cuenta pública",
+    "privacy.publicAccountDesc": "Cualquier usuario con sesión iniciada puede descubrir tus publicaciones. El feed las ordena por actualidad, me gusta, comentarios y conexiones de amistad.",
+    "privacy.privateAccount": "Cuenta privada",
+    "privacy.privateAccountDesc": "Solo tú y tus amigos aceptados podéis ver tus publicaciones.",
+    "privacy.selected": "Seleccionada",
+    "privacy.chooseVisibility": "Elegir esta opción",
+    "privacy.loadVisibilityFailed": "No se pudo cargar la privacidad de la cuenta",
+    "privacy.saveVisibilityFailed": "No se pudo guardar la privacidad",
+    "privacy.publicSaved": "Cuenta pública activada",
+    "privacy.publicSavedDesc": "Tus publicaciones ya pueden aparecer en el descubrimiento de Comunidad.",
+    "privacy.privateSaved": "Cuenta privada activada",
+    "privacy.privateSavedDesc": "Tus publicaciones quedan limitadas a ti y tus amigos aceptados.",
+
     "ontrip.optimizeRoute": "Optimizar ruta",
     "ontrip.originalOrder": "Orden original",
     "ontrip.optimizeRouteNote": "Orden aproximado por distancia; el itinerario no se modificará.",
