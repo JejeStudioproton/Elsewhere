@@ -100,9 +100,14 @@ export async function applyGeneratedItinerary(tripId, generatedDays, destination
     throw new Error("No se generaron actividades válidas. Se ha conservado el itinerario actual.");
   }
 
-  // Create first: if the insert fails, the current plan remains untouched.
+  // Snapshot the old plan, then create replacements. If insertion fails, the
+  // old plan remains untouched; delete old rows only after a successful insert.
+  const previous = await base44.entities.Activity.filter({ trip_id: tripId }, "-created_date", 1000);
   const created = await bulkCreateActivities(activities);
-  await base44.entities.Activity.deleteMany({ trip_id: tripId, id: { $notIn: (created || []).map((item) => item.id).filter(Boolean) } });
+  const createdIds = new Set((created || []).map((item) => item.id).filter(Boolean));
+  await Promise.all(
+    previous.filter((item) => item.id && !createdIds.has(item.id)).map((item) => base44.entities.Activity.delete(item.id))
+  );
   return created;
 }
 
@@ -138,7 +143,11 @@ export async function applyDayPlan(tripId, dayId, generatedActivities, destinati
     throw new Error("No se generaron actividades válidas. Se ha conservado el plan del día actual.");
   }
 
+  const previous = await base44.entities.Activity.filter({ trip_day_id: dayId }, "-created_date", 1000);
   const created = await bulkCreateActivities(activities);
-  await base44.entities.Activity.deleteMany({ trip_day_id: dayId, id: { $notIn: (created || []).map((item) => item.id).filter(Boolean) } });
+  const createdIds = new Set((created || []).map((item) => item.id).filter(Boolean));
+  await Promise.all(
+    previous.filter((item) => item.id && !createdIds.has(item.id)).map((item) => base44.entities.Activity.delete(item.id))
+  );
   return created;
 }
