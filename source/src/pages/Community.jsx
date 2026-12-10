@@ -40,6 +40,52 @@ async function normalizeImage(file, t) {
   }
 }
 
+function FeedMedia({ src, path, alt }) {
+  const mediaRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+  const isVideo = /\\.(mp4|mov|webm)$/i.test(path || "");
+
+  useEffect(() => {
+    if (!isVideo || !mediaRef.current) return undefined;
+    const video = mediaRef.current;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting && entry.intersectionRatio >= 0.6);
+    }, { threshold: [0, 0.6, 1] });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [isVideo]);
+
+  useEffect(() => {
+    if (!isVideo || !mediaRef.current) return;
+    const video = mediaRef.current;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (visible && !reducedMotion) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [isVideo, visible, src]);
+
+  if (!isVideo) return <img src={src} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />;
+  return (
+    <video
+      ref={mediaRef}
+      src={src}
+      aria-label={alt}
+      muted
+      loop
+      playsInline
+      controls
+      preload="metadata"
+      className="absolute inset-0 h-full w-full object-cover"
+    />
+  );
+}
+
 export default function Community() {
   const { t } = useI18n();
   const outletContext = useOutletContext();
@@ -207,12 +253,25 @@ export default function Community() {
     try {
       if (caption.trim().length > 2200) throw new Error(t("community.captionTooLong"));
       if (file) {
-        const blob = await normalizeImage(file, t);
-        uploadedPath = `${user.id}/${crypto.randomUUID()}.jpg`;
-        const { error } = await supabase.storage.from("social-posts").upload(uploadedPath, blob, {
-          contentType: "image/jpeg", cacheControl: "3600", upsert: false,
-        });
-        if (error) throw error;
+        if (file.type?.startsWith("video/")) {
+          const videoExtensions = { "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm" };
+          const extension = videoExtensions[file.type];
+          if (!extension) throw new Error(t("community.videoUnsupported"));
+          if (file.size > 100 * 1024 * 1024) throw new Error(t("community.videoTooLarge"));
+          uploadedPath = `${user.id}/${crypto.randomUUID()}${extension}`;
+          const { error } = await supabase.storage.from("social-posts").upload(uploadedPath, file, {
+            contentType: file.type, cacheControl: "3600", upsert: false,
+          });
+          if (error) throw error;
+        } else {
+          if (!file.type?.startsWith("image/")) throw new Error(t("community.imageOnly"));
+          const blob = await normalizeImage(file, t);
+          uploadedPath = `${user.id}/${crypto.randomUUID()}.jpg`;
+          const { error } = await supabase.storage.from("social-posts").upload(uploadedPath, blob, {
+            contentType: "image/jpeg", cacheControl: "3600", upsert: false,
+          });
+          if (error) throw error;
+        }
       }
       const { error } = await supabase.from("social_posts").insert({
         author_id: user.id,
@@ -315,8 +374,8 @@ export default function Community() {
           <div className="mb-5 flex items-center justify-between border-b border-border pb-4"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">{t("community.title")}</p><h2 className="mt-1 font-display text-2xl">{t("community.newPost")}</h2></div><button type="button" disabled={posting} onClick={() => setComposerOpen(false)} aria-label={t("common.close")} className="rounded-full p-2 transition hover:bg-secondary disabled:opacity-50"><X className="h-5 w-5" /></button></div>
           <div className="mb-4 flex items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Camera className="h-5 w-5 text-muted-foreground" /></div><div><p className="text-sm font-semibold">{t("community.shareYourTrip")}</p><p className="text-xs text-muted-foreground">{t("community.postPrivacy")}</p></div></div>
           <textarea id="community-caption" autoFocus value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={4} placeholder={t("community.captionPlaceholder")} className="mb-3 w-full resize-y rounded-2xl border border-input bg-card px-4 py-3 text-sm leading-6 outline-none transition focus:ring-2 focus:ring-ring" />
-          {preview && <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-secondary/20"><img src={preview} alt={t("community.postPreview")} className="max-h-[45dvh] w-full object-contain" /><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-3 py-2 text-xs shadow"><X className="h-3.5 w-3.5" />{t("community.removePhoto")}</button></div>}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><div className="flex items-center gap-2"><button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:bg-secondary"><ImagePlus className="h-4 w-4" />{file ? t("community.changePhoto") : t("community.addPhoto")}</button><input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} /><span className="text-xs text-muted-foreground">{caption.length}/2200</span></div><button type="submit" disabled={posting || (!caption.trim() && !file)} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{posting ? t("community.publishing") : t("community.sharePost")}</button></div>
+          {preview && <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-secondary/20">{file?.type?.startsWith("video/") ? <video src={preview} controls muted playsInline className="max-h-[45dvh] w-full object-contain" /> : <img src={preview} alt={t("community.postPreview")} className="max-h-[45dvh] w-full object-contain" />}<button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-3 py-2 text-xs shadow"><X className="h-3.5 w-3.5" />{t("community.removeMedia")}</button></div>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><div className="flex items-center gap-2"><button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:bg-secondary"><ImagePlus className="h-4 w-4" />{file ? t("community.changeMedia") : t("community.addMedia")}</button><input ref={fileRef} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} /><span className="text-xs text-muted-foreground">{caption.length}/2200</span></div><button type="submit" disabled={posting || (!caption.trim() && !file)} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{posting ? t("community.publishing") : t("community.sharePost")}</button></div>
         </form>
       </div>}
 
@@ -350,7 +409,7 @@ export default function Community() {
         <section aria-label={t("community.posts")} className="community-swipe-feed">
           {loading ? <div className="flex h-full items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : posts.map((post) => (
             <article id={`post-${post.id}`} key={post.id} className="community-swipe-post relative mx-auto w-full max-w-[680px] overflow-hidden rounded-[26px] bg-slate-950 text-white shadow-xl ring-1 ring-black/10">
-              {post.imageUrl ? <img src={post.imageUrl} alt={t("community.sharedPhoto")} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-fuchsia-950"><p className="absolute inset-x-7 top-1/2 -translate-y-1/2 whitespace-pre-wrap break-words text-2xl font-semibold leading-relaxed sm:text-3xl">{post.caption}</p></div>}
+              {post.imageUrl ? <FeedMedia src={post.imageUrl} path={post.image_path} alt={t("community.sharedPhoto")} /> : <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-fuchsia-950"><p className="absolute inset-x-7 top-1/2 -translate-y-1/2 whitespace-pre-wrap break-words text-2xl font-semibold leading-relaxed sm:text-3xl">{post.caption}</p></div>}
               <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/85" />
               <div className="absolute left-4 right-14 top-4 flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/15">{post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}</span>
