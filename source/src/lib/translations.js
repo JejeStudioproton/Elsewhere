@@ -23,7 +23,22 @@ export const LANG_NAMES = Object.keys(LANG_CODE_MAP);
 // Language names are displayed in the currently selected interface language,
 // while the stored values remain stable English identifiers for compatibility.
 const LANGUAGE_LABELS = {
-  en: { English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
+  en: {
+    "privacy.socialVisibility": "Who can see your posts?",
+    "privacy.socialVisibilityDesc": "Choose whether your posts can appear in the public Community feed or only for accepted friends.",
+    "privacy.publicAccount": "Public account",
+    "privacy.publicAccountDesc": "Anyone signed in to Elsewhere can discover your posts. The feed ranks posts using recency, likes, comments and friend connections.",
+    "privacy.privateAccount": "Private account",
+    "privacy.privateAccountDesc": "Only you and accepted friends can see your posts.",
+    "privacy.selected": "Currently selected",
+    "privacy.chooseVisibility": "Select this option",
+    "privacy.loadVisibilityFailed": "Could not load account visibility",
+    "privacy.saveVisibilityFailed": "Could not save account visibility",
+    "privacy.publicSaved": "Public account enabled",
+    "privacy.publicSavedDesc": "Your posts can now appear in Community discovery.",
+    "privacy.privateSaved": "Private account enabled",
+    "privacy.privateSavedDesc": "Your posts are limited to you and accepted friends.",
+ English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
   es: { English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
   fr: {
     "ontrip.openDayRoute": "Ouvrir l’itinéraire du jour",
@@ -1058,7 +1073,22 @@ const translations = {
     "account.resetEmailNote": "If the account supports password recovery, you will receive instructions by email.",
   },
 
-  es: {
+  es: 
+    "privacy.socialVisibility": "¿Quién puede ver tus publicaciones?",
+    "privacy.socialVisibilityDesc": "Elige si tus publicaciones aparecen en la Comunidad pública o solo para tus amigos aceptados.",
+    "privacy.publicAccount": "Cuenta pública",
+    "privacy.publicAccountDesc": "Cualquier usuario con sesión iniciada puede descubrir tus publicaciones. El feed las ordena por actualidad, me gusta, comentarios y conexiones de amistad.",
+    "privacy.privateAccount": "Cuenta privada",
+    "privacy.privateAccountDesc": "Solo tú y tus amigos aceptados podéis ver tus publicaciones.",
+    "privacy.selected": "Seleccionada",
+    "privacy.chooseVisibility": "Elegir esta opción",
+    "privacy.loadVisibilityFailed": "No se pudo cargar la privacidad de la cuenta",
+    "privacy.saveVisibilityFailed": "No se pudo guardar la privacidad",
+    "privacy.publicSaved": "Cuenta pública activada",
+    "privacy.publicSavedDesc": "Tus publicaciones ya pueden aparecer en el descubrimiento de Comunidad.",
+    "privacy.privateSaved": "Cuenta privada activada",
+    "privacy.privateSavedDesc": "Tus publicaciones quedan limitadas a ti y tus amigos aceptados.",
+{
     "ontrip.optimizeRoute": "Optimizar ruta",
     "ontrip.originalOrder": "Orden original",
     "ontrip.optimizeRouteNote": "Orden aproximado por distancia; el itinerario no se modificará.",
