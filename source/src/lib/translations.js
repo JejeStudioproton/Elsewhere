@@ -23,22 +23,7 @@ export const LANG_NAMES = Object.keys(LANG_CODE_MAP);
 // Language names are displayed in the currently selected interface language,
 // while the stored values remain stable English identifiers for compatibility.
 const LANGUAGE_LABELS = {
-  en: {
-    "privacy.socialVisibility": "Who can see your posts?",
-    "privacy.socialVisibilityDesc": "Choose whether your posts can appear in the public Community feed or only for accepted friends.",
-    "privacy.publicAccount": "Public account",
-    "privacy.publicAccountDesc": "Anyone signed in to Elsewhere can discover your posts. The feed ranks posts using recency, likes, comments and friend connections.",
-    "privacy.privateAccount": "Private account",
-    "privacy.privateAccountDesc": "Only you and accepted friends can see your posts.",
-    "privacy.selected": "Currently selected",
-    "privacy.chooseVisibility": "Select this option",
-    "privacy.loadVisibilityFailed": "Could not load account visibility",
-    "privacy.saveVisibilityFailed": "Could not save account visibility",
-    "privacy.publicSaved": "Public account enabled",
-    "privacy.publicSavedDesc": "Your posts can now appear in Community discovery.",
-    "privacy.privateSaved": "Private account enabled",
-    "privacy.privateSavedDesc": "Your posts are limited to you and accepted friends.",
- English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
+  en: { English: "English", Spanish: "Spanish", French: "French", German: "German", Italian: "Italian", Portuguese: "Portuguese", Japanese: "Japanese", Mandarin: "Chinese" },
   es: { English: "Inglés", Spanish: "Español", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés", Mandarin: "Chino" },
   fr: {
     "ontrip.openDayRoute": "Ouvrir l’itinéraire du jour",
@@ -79,6 +64,21 @@ export function languageLabel(languageName, interfaceLanguage = "English") {
 
 const translations = {
   en: {
+    "privacy.socialVisibility": "Who can see your posts?",
+    "privacy.socialVisibilityDesc": "Choose whether your posts can appear in the public Community feed or only for accepted friends.",
+    "privacy.publicAccount": "Public account",
+    "privacy.publicAccountDesc": "Anyone signed in to Elsewhere can discover your posts. The feed ranks posts using recency, likes, comments and friend connections.",
+    "privacy.privateAccount": "Private account",
+    "privacy.privateAccountDesc": "Only you and accepted friends can see your posts.",
+    "privacy.selected": "Currently selected",
+    "privacy.chooseVisibility": "Select this option",
+    "privacy.loadVisibilityFailed": "Could not load account visibility",
+    "privacy.saveVisibilityFailed": "Could not save account visibility",
+    "privacy.publicSaved": "Public account enabled",
+    "privacy.publicSavedDesc": "Your posts can now appear in Community discovery.",
+    "privacy.privateSaved": "Private account enabled",
+    "privacy.privateSavedDesc": "Your posts are limited to you and accepted friends.",
+
     "ontrip.optimizeRoute": "Optimize route",
     "ontrip.originalOrder": "Original order",
     "ontrip.optimizeRouteNote": "Approximate distance-based order; your itinerary will not be changed.",
@@ -1073,7 +1073,7 @@ const translations = {
     "account.resetEmailNote": "If the account supports password recovery, you will receive instructions by email.",
   },
 
-  es: 
+  es: {
     "privacy.socialVisibility": "¿Quién puede ver tus publicaciones?",
     "privacy.socialVisibilityDesc": "Elige si tus publicaciones aparecen en la Comunidad pública o solo para tus amigos aceptados.",
     "privacy.publicAccount": "Cuenta pública",
@@ -1088,7 +1088,7 @@ const translations = {
     "privacy.publicSavedDesc": "Tus publicaciones ya pueden aparecer en el descubrimiento de Comunidad.",
     "privacy.privateSaved": "Cuenta privada activada",
     "privacy.privateSavedDesc": "Tus publicaciones quedan limitadas a ti y tus amigos aceptados.",
-{
+
     "ontrip.optimizeRoute": "Optimizar ruta",
     "ontrip.originalOrder": "Orden original",
     "ontrip.optimizeRouteNote": "Orden aproximado por distancia; el itinerario no se modificará.",
