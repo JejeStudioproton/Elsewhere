@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - "supabase/migrations/0013_friend_request_integrity.sql"
       - "supabase/migrations/0014_social_video_posts.sql"
       - ".github/workflows/apply-social-migration.yml"
 
@@ -21,7 +22,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.53.6
 
       - name: Validate deployment secrets
         env:
@@ -33,6 +34,13 @@ jobs:
 
       # Older social migrations have already been applied. Replaying them here is unsafe:
       # migration 0009 is not idempotent on an already-upgraded database.
+      - name: Apply friend-request integrity migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          supabase db query --remote="$SUPABASE_PROJECT_ID" --file supabase/migrations/0013_friend_request_integrity.sql --yes
+
       - name: Apply social video storage migration
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
