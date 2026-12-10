@@ -74,3 +74,17 @@
   55% { transform: scale(1.35) rotate(-8deg); }
   100% { transform: scale(1.1); }
 }
+
+
+/* Community feed polish */
+.community-instagram-card { animation: community-card-in 380ms ease-out both; }
+.community-instagram-card img { transition: filter 240ms ease, transform 500ms cubic-bezier(.2,.8,.2,1); }
+.community-instagram-card:hover img { filter: saturate(1.04); }
+.community-reel { isolation: isolate; scroll-margin-top: 5rem; animation: community-card-in 420ms ease-out both; }
+.social-post-actions-immersive { color: #fff; padding: 0.35rem 0.5rem 0.5rem; border: 0; }
+.social-post-actions-immersive > div:first-child { border-color: rgba(255,255,255,.25); }
+.social-post-actions-immersive button, .social-post-actions-immersive p, .social-post-actions-immersive span { color: inherit; }
+.social-post-actions-immersive > p { text-shadow: 0 1px 5px rgba(0,0,0,.4); }
+.social-post-actions-immersive button:hover { background: rgba(255,255,255,.14); }
+@keyframes community-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .community-instagram-card, .community-reel { animation: none; } .community-instagram-card img { transition: none; } }

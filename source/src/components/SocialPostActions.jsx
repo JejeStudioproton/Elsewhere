@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/components/ui/use-toast";
 import { useI18n } from "@/lib/I18nContext";
 
-export default function SocialPostActions({ post, user }) {
+export default function SocialPostActions({ post, user, variant = "default" }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [likes, setLikes] = useState([]);
@@ -69,7 +69,7 @@ export default function SocialPostActions({ post, user }) {
     } finally { setBusy(false); }
   };
 
-  return <div className="social-post-actions px-3 pt-2 sm:px-4">
+  return <div id={`post-${post.id}-actions`} className={"social-post-actions px-3 pt-2 sm:px-4 " + (variant === "immersive" ? "social-post-actions-immersive" : "")}>
     <div className="flex items-center gap-3 border-t border-border/50 pt-2">
       <button type="button" onClick={toggleLike} disabled={busy} aria-label={liked ? t("social.unlike") : t("social.like")} aria-pressed={liked} className={"group relative rounded-full p-2 transition duration-200 hover:scale-110 active:scale-90 disabled:opacity-50 " + (liked ? "text-rose-600 drop-shadow-[0_0_8px_rgba(244,63,94,0.28)]" : "text-foreground hover:text-rose-500")}><Heart className={"h-6 w-6 transition-transform duration-300 " + (liked ? "fill-current animate-[heart-pop_420ms_ease-out]" : "group-active:scale-125")} />{liked && <span className="pointer-events-none absolute inset-0 rounded-full bg-rose-500/10 animate-ping [animation-duration:700ms]" />}</button>
       <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={t("social.viewOrAddComments")} aria-expanded={expanded} className={"rounded-full p-2 transition duration-200 hover:scale-110 active:scale-90 " + (expanded ? "bg-primary/10 text-primary" : "text-foreground hover:bg-secondary hover:text-primary")}><MessageCircle className={"h-6 w-6 transition-transform duration-200 " + (expanded ? "scale-110" : "")} /></button>
