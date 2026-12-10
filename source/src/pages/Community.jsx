@@ -44,8 +44,8 @@ export default function Community() {
   const { t } = useI18n();
   const outletContext = useOutletContext();
   const profilePhoto = outletContext?.preference?.photo || null;
-  const profileName = outletContext?.preference?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Viajero";
   const { user } = useAuth();
+  const profileName = outletContext?.preference?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Viajero";
   const { toast } = useToast();
   const fileRef = useRef(null);
   const [caption, setCaption] = useState("");
