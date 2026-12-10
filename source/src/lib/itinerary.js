@@ -64,17 +64,16 @@ export async function generateDayPlan(tripId, dayDate, reason) {
 
 /**
  * Create activities in bulk from a generated itinerary.
- * Clears existing activities first, then matches place names to Place records
- * and to real OSM coordinates returned by the backend.
+ * Validate and create the replacement activities before deleting the old
+ * ones. A failed/empty generation must never erase the user's existing plan.
  */
 export async function applyGeneratedItinerary(tripId, generatedDays, destination, realPlaces = []) {
-  // Clear existing activities so regeneration replaces rather than duplicates
-  await base44.entities.Activity.deleteMany({ trip_id: tripId });
   const places = await getPlaceLookup();
   const activities = [];
-  for (const day of generatedDays) {
+  for (const day of generatedDays || []) {
     if (!day.day_id) continue;
     for (const act of day.activities || []) {
+      if (!act?.title?.trim()) continue;
       const matched = await matchPlace(act.place_name, destination, places);
       const osmMatch = matchOsmPlace(act.place_name, realPlaces);
       activities.push({
@@ -94,21 +93,28 @@ export async function applyGeneratedItinerary(tripId, generatedDays, destination
       });
     }
   }
-  if (activities.length === 0) return [];
-  return await bulkCreateActivities(activities);
+
+  // Empty output is treated as a failed generation, not an instruction to
+  // clear the current itinerary.
+  if (activities.length === 0) {
+    throw new Error("No se generaron actividades válidas. Se ha conservado el itinerario actual.");
+  }
+
+  // Create first: if the insert fails, the current plan remains untouched.
+  const created = await bulkCreateActivities(activities);
+  await base44.entities.Activity.deleteMany({ trip_id: tripId, id: { $notIn: (created || []).map((item) => item.id).filter(Boolean) } });
+  return created;
 }
 
 /**
  * Replace activities for a single day with generated alternatives.
- * Deletes existing activities for the day, then creates new ones.
+ * New activities are created successfully before old ones are removed.
  */
 export async function applyDayPlan(tripId, dayId, generatedActivities, destination, realPlaces = []) {
-  // Delete existing activities for this day
-  await base44.entities.Activity.deleteMany({ trip_day_id: dayId });
   const places = await getPlaceLookup();
-  // Create new ones
   const activities = [];
   for (const [i, act] of (generatedActivities || []).entries()) {
+    if (!act?.title?.trim()) continue;
     const matched = await matchPlace(act.place_name, destination, places);
     const osmMatch = matchOsmPlace(act.place_name, realPlaces);
     activities.push({
@@ -127,6 +133,12 @@ export async function applyDayPlan(tripId, dayId, generatedActivities, destinati
       order: i + 1,
     });
   }
-  if (activities.length === 0) return [];
-  return await bulkCreateActivities(activities);
+
+  if (activities.length === 0) {
+    throw new Error("No se generaron actividades válidas. Se ha conservado el plan del día actual.");
+  }
+
+  const created = await bulkCreateActivities(activities);
+  await base44.entities.Activity.deleteMany({ trip_day_id: dayId, id: { $notIn: (created || []).map((item) => item.id).filter(Boolean) } });
+  return created;
 }
