@@ -37,6 +37,21 @@ as $$
 $$;
 grant execute on function public.elsewhere_social_feed() to authenticated;
 
+create or replace function public.elsewhere_social_comments()
+returns table(id uuid, post_id uuid, author_id uuid, author_name text, body text, created_at timestamptz)
+language sql stable security definer set search_path = ''
+as $
+  select c.id, c.post_id, c.author_id,
+    coalesce(nullif(trim(p.full_name), ''), 'Usuario de Elsewhere'),
+    c.body, c.created_at
+  from public.social_post_comments c
+  join public.profiles p on p.id = c.author_id
+  where auth.uid() is not null and public.elsewhere_can_view_social_post(c.post_id, auth.uid())
+  order by c.created_at asc
+  limit 500;
+$;
+grant execute on function public.elsewhere_social_comments() to authenticated;
+
 drop policy if exists "Read likes on visible posts" on public.social_post_likes;
 create policy "Read likes on visible posts" on public.social_post_likes for select to authenticated using (public.elsewhere_can_view_social_post(post_id, (select auth.uid())));
 drop policy if exists "Like visible posts as self" on public.social_post_likes;
