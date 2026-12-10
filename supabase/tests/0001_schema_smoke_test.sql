@@ -64,7 +64,16 @@ begin
     raise exception 'Missing public avatars storage bucket';
   end if;
 
-  raise notice 'Elsewhere schema smoke test passed: 13 tables exist, RLS is enabled, basic policies and data grants are present.';
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'friend_request_identity_guard'
+      and tgrelid = 'public.friend_requests'::regclass
+      and not tgisinternal
+  ) then
+    raise exception 'Missing friend request identity guard trigger';
+  end if;
+
+  raise notice 'Elsewhere schema smoke test passed: required tables, RLS, grants and friend-request integrity guard are present.';
 end $$;
 
 -- Review the policy inventory manually after the smoke test:
