@@ -36,6 +36,7 @@ import AccountSettings from '@/pages/AccountSettings';
 import PrivacySettings from '@/pages/PrivacySettings';
 import { Navigate } from 'react-router-dom';
 import { I18nProvider } from '@/lib/I18nContext';
+import ErrorBoundary from '@/components/ErrorBoundary';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -104,17 +105,19 @@ const AuthenticatedApp = () => {
 function App() {
 
   return (
-    <AuthProvider>
-      <QueryClientProvider client={queryClientInstance}>
-        <I18nProvider>
-          <Router basename={import.meta.env.BASE_URL}>
-            <ScrollToTop />
-            <AuthenticatedApp />
-          </Router>
-          <Toaster />
-        </I18nProvider>
-      </QueryClientProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <QueryClientProvider client={queryClientInstance}>
+          <I18nProvider>
+            <Router basename={import.meta.env.BASE_URL}>
+              <ScrollToTop />
+              <AuthenticatedApp />
+            </Router>
+            <Toaster />
+          </I18nProvider>
+        </QueryClientProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   )
 }
 
