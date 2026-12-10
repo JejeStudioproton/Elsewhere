@@ -40,49 +40,60 @@ async function normalizeImage(file, t) {
   }
 }
 
-function FeedMedia({ src, path, alt }) {
-  const mediaRef = useRef(null);
+function FeedMedia({ path, alt }) {
+  const containerRef = useRef(null);
+  const videoRef = useRef(null);
   const [visible, setVisible] = useState(false);
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const [mediaUrl, setMediaUrl] = useState("");
   const isVideo = /\.(mp4|mov|webm)$/i.test(path || "");
 
   useEffect(() => {
-    if (!isVideo || !mediaRef.current) return undefined;
-    const video = mediaRef.current;
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
+    const target = containerRef.current;
+    if (!target || !path || typeof IntersectionObserver === "undefined") {
+      if (path) setShouldLoad(true);
       return undefined;
     }
     const observer = new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting && entry.intersectionRatio >= 0.6);
+      if (entry.isIntersecting) setShouldLoad(true);
     }, { threshold: [0, 0.6, 1] });
-    observer.observe(video);
+    observer.observe(target);
     return () => observer.disconnect();
-  }, [isVideo]);
+  }, [path]);
 
   useEffect(() => {
-    if (!isVideo || !mediaRef.current) return;
-    const video = mediaRef.current;
+    if (!shouldLoad || !path || mediaUrl) return undefined;
+    let cancelled = false;
+    supabase.storage.from("social-posts").createSignedUrl(path, 3600).then(({ data, error }) => {
+      if (!cancelled) setMediaUrl(error ? "" : data?.signedUrl || "");
+    }).catch(() => {
+      if (!cancelled) setMediaUrl("");
+    });
+    return () => { cancelled = true; };
+  }, [shouldLoad, path, mediaUrl]);
+
+  useEffect(() => {
+    if (!isVideo || !videoRef.current) return;
+    const video = videoRef.current;
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-    if (visible && !reducedMotion) {
+    if (visible && mediaUrl && !reducedMotion) {
       video.play().catch(() => {});
     } else {
       video.pause();
     }
-  }, [isVideo, visible, src]);
+  }, [isVideo, visible, mediaUrl]);
 
-  if (!isVideo) return <img src={src} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />;
   return (
-    <video
-      ref={mediaRef}
-      src={src}
-      aria-label={alt}
-      muted
-      loop
-      playsInline
-      controls
-      preload="metadata"
-      className="absolute inset-0 h-full w-full object-cover"
-    />
+    <div ref={containerRef} className="absolute inset-0">
+      {!mediaUrl ? (
+        <div className="h-full w-full bg-gradient-to-br from-emerald-950 via-slate-900 to-fuchsia-950" aria-label={alt} />
+      ) : isVideo ? (
+        <video ref={videoRef} src={mediaUrl} aria-label={alt} muted loop playsInline controls preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <img src={mediaUrl} alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+    </div>
   );
 }
 
@@ -125,15 +136,9 @@ export default function Community() {
       ]);
       if (feedResult.error) throw feedResult.error;
       if (tripResult.error) throw tripResult.error;
-      const hydratedPosts = await Promise.all((feedResult.data || []).map(async (post) => {
-        let imageUrl = null;
-        if (post.image_path) {
-          const { data } = await supabase.storage.from("social-posts").createSignedUrl(post.image_path, 3600);
-          imageUrl = data?.signedUrl || null;
-        }
-        return { ...post, imageUrl };
-      }));
-      setPosts(hydratedPosts);
+      // Sign private media only when each post approaches the viewport.
+      // This avoids creating up to 100 signed URLs during the initial feed load.
+      setPosts((feedResult.data || []).map((post) => ({ ...post, imageUrl: null })));
       setSharedTrips(tripResult.data || []);
     } catch (error) {
       toast({ title: t("community.loadFailed"), description: error.message || t("community.migrationMissing"), variant: "destructive" });
@@ -412,7 +417,7 @@ export default function Community() {
         <section aria-label={t("community.posts")} className="community-swipe-feed">
           {loading ? <div className="flex h-full items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : posts.map((post) => (
             <article id={`post-${post.id}`} key={post.id} className="community-swipe-post relative mx-auto w-full max-w-[680px] overflow-hidden rounded-[26px] bg-slate-950 text-white shadow-xl ring-1 ring-black/10">
-              {post.imageUrl ? <FeedMedia src={post.imageUrl} path={post.image_path} alt={t("community.sharedMedia")} /> : <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-fuchsia-950"><p className="absolute inset-x-7 top-1/2 -translate-y-1/2 whitespace-pre-wrap break-words text-2xl font-semibold leading-relaxed sm:text-3xl">{post.caption}</p></div>}
+              {post.imageUrl ? <FeedMedia path={post.image_path} alt={t("community.sharedMedia")} /> : <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-fuchsia-950"><p className="absolute inset-x-7 top-1/2 -translate-y-1/2 whitespace-pre-wrap break-words text-2xl font-semibold leading-relaxed sm:text-3xl">{post.caption}</p></div>}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/85" />
               <div className="absolute left-4 right-14 top-4 flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/15">{post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}</span>
@@ -420,7 +425,7 @@ export default function Community() {
                 {post.author_id === user.id && <button type="button" onClick={() => deletePost(post)} aria-label={t("community.deletePost")} className="rounded-full bg-black/35 p-2 backdrop-blur"><Trash2 className="h-4 w-4" /></button>}
               </div>
               <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-black/15 backdrop-blur-[2px]">
-                {post.imageUrl && post.caption && <p className="px-3 pt-3 whitespace-pre-wrap text-sm leading-6 drop-shadow-md"><span className="mr-1.5 font-bold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
+                {post.image_path && post.caption && <p className="px-3 pt-3 whitespace-pre-wrap text-sm leading-6 drop-shadow-md"><span className="mr-1.5 font-bold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
                 <SocialPostActions key={post.id} post={post} user={user} variant="immersive" />
               </div>
             </article>
