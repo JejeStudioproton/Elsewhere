@@ -12,9 +12,27 @@ import { translate, LANG_CODE_MAP, preloadLanguage } from "@/lib/translations";
 const I18nContext = createContext(null);
 
 const STORAGE_KEY = "elsewhere_language";
+const DEFAULT_LANGUAGE = "English";
+
+function readStoredLanguage() {
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return LANG_CODE_MAP[stored] ? stored : DEFAULT_LANGUAGE;
+  } catch {
+    return DEFAULT_LANGUAGE;
+  }
+}
+
+function persistLanguage(language) {
+  try {
+    window.persistLanguage(language);
+  } catch {
+    // The app remains usable when storage is disabled or full.
+  }
+}
 
 export function I18nProvider({ children, initialLanguage }) {
-  const [language, setLanguageState] = useState(initialLanguage || localStorage.getItem(STORAGE_KEY) || "English");
+  const [language, setLanguageState] = useState(LANG_CODE_MAP[initialLanguage] ? initialLanguage : readStoredLanguage());
   const [, setTranslationRevision] = useState(0);
 
   // Persist to localStorage whenever the language changes
@@ -33,7 +51,7 @@ export function I18nProvider({ children, initialLanguage }) {
   }, [language]);
 
   const setLanguage = useCallback((lang) => {
-    setLanguageState(lang);
+    if (LANG_CODE_MAP[lang]) setLanguageState(lang);
   }, []);
 
   const t = useCallback((key, params) => translate(key, language, params), [language]);
