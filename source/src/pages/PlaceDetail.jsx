@@ -260,7 +260,7 @@ export default function PlaceDetail() {
           </Link>
         )}
       <button onClick={sharePlace} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition"><Share2 className="w-4 h-4" /> Compartir</button>
-        <button onClick={copyPlaceAddress} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition"><{copiedAddress ? "Check" : "Copy"} className="w-4 h-4" /> {copiedAddress ? "Copiada" : "Copiar dirección"}</button>
+        <button onClick={copyPlaceAddress} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">{copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copiedAddress ? "Copiada" : "Copiar dirección"}</button>
       </div>
       {shareNotice && <p role="status" className="text-sm text-muted-foreground -mt-5">{shareNotice}</p>}
 
