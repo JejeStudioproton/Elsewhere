@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Wallet, Compass } from "lucide-react";
+import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
