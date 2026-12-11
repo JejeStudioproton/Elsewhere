@@ -54,7 +54,7 @@ function schedule(task) {
 // Without a verified Wikidata/Wikipedia link we show a placeholder instead
 // of risking a photo of a different entity.
 const normalizeCategory = (value) => String(value || "")
-  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[_-]+/g, " ").trim();
 
 // These categories describe businesses or broad concepts, not a uniquely
