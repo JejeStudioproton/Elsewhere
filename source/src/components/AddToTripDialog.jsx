@@ -76,7 +76,7 @@ export default function AddToTripDialog({ place, open, onOpenChange, onAdded }) 
       }
 
       const existing = await base44.entities.Activity.filter({ trip_day_id: day }, "order", 100);
-      const order = (existing.length ? Math.max(...existing.map((activity) => Number(activity.order) || 0) : 0) + 1;
+      const order = (existing.length ? Math.max(...existing.map((activity) => Number(activity.order) || 0)) : 0) + 1;
       await saveActivityItem({
         trip_day_id: day,
         trip_id: tripId,
