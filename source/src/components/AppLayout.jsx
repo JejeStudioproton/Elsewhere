@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, MapPinned, Users, Bot } from "lucide-react";
+import { Home, Compass, Plus, Luggage, MapPinned } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
@@ -47,8 +47,6 @@ export default function AppLayout() {
     { to: "/plan", label: t("nav.plan"), icon: Plus, center: true },
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
     { to: "/travel-center", label: t("nav.travelCenter"), icon: MapPinned },
-    { to: "/community", label: "Comunidad", icon: Users },
-    { to: "/groq-chat", label: "Groq", icon: Bot },
   ];
 
   const profileImage = pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image;
