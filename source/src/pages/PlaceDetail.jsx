@@ -24,7 +24,7 @@ const NEARBY = [
 ];
 
 const normalizeCategory = (value) => String(value || "")
-  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[_-]+/g, " ").trim();
 
 export default function PlaceDetail() {
