@@ -53,7 +53,7 @@ export default function AppLayout() {
   const initials = (pref.name || user?.email || "?").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-background text-foreground">
       {/* Keep the same compact header on phones, tablets and desktop. */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
@@ -66,12 +66,12 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4">
+      <main className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-4 [scrollbar-gutter:stable]">
         <Outlet context={{ preference: pref, refreshPref: () => qc.invalidateQueries({ queryKey: ["my-preference"] }) }} />
       </main>
 
       {/* The primary navigation stays at the bottom at every screen width. */}
-      <nav aria-label={t("common.primaryNavigation")} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <nav aria-label={t("common.primaryNavigation")} className="relative z-40 shrink-0 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-end justify-around px-2">
           {navItems.map((item) => {
             const active = location.pathname === item.to ||
