@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Wallet, Compass } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
@@ -18,10 +17,35 @@ const titleFrom = (messages) => {
   return first ? (first.length > 38 ? `${first.slice(0, 38).trim()}…` : first) : "Nueva conversación";
 };
 
+function formatAssistantMarkdown(content) {
+  const lines = String(content || "").split("\n");
+  const output = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!/^\s*\|.*\|\s*$/.test(lines[i])) { output.push(lines[i]); continue; }
+    const rows = [];
+    while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+      rows.push(lines[i].trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim()));
+      i += 1;
+    }
+    i -= 1;
+    const cleanRows = rows.filter((row) => !row.every((cell) => /^:?-{3,}:?$/.test(cell)));
+    if (cleanRows.length < 2) { output.push(...rows.map((row) => row.join(" · "))); continue; }
+    const headers = cleanRows[0];
+    output.push("");
+    cleanRows.slice(1).forEach((row, index) => {
+      const fields = headers.map((header, cellIndex) => (header ? "**" + header + ":** " : "") + (row[cellIndex] || "—"));
+      output.push("**" + (index + 1) + ".** " + fields.join("  ·  "));
+      output.push("");
+    });
+  }
+  return output.join("\n");
+}
+
 function AssistantContent({ content }) {
+  const formattedContent = useMemo(() => formatAssistantMarkdown(content), [content]);
   return (
     <div className="groq-markdown min-w-0 text-sm leading-6">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
+      <ReactMarkdown components={{
         h1: ({ children }) => <h3 className="mb-2 mt-4 text-lg font-semibold">{children}</h3>,
         h2: ({ children }) => <h3 className="mb-2 mt-4 text-base font-semibold">{children}</h3>,
         h3: ({ children }) => <h4 className="mb-2 mt-3 font-semibold">{children}</h4>,
@@ -40,7 +64,7 @@ function AssistantContent({ content }) {
           ? <code className="block overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs">{children}</code>
           : <code className="rounded bg-background/80 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>,
         hr: () => <hr className="my-4 border-border" />,
-      }}>{content}</ReactMarkdown>
+      }}>{formattedContent}</ReactMarkdown>
     </div>
   );
 }
