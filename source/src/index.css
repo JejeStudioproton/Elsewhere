@@ -411,3 +411,9 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
   .community-chat-shell .community-chat-bubble { max-width: min(82%, 760px) !important; }
 }
 @media (prefers-reduced-motion: reduce) { .community-chat-bubble { transition: none !important; animation: none !important; } }
+
+/* Preserve Tailwind's mobile thread switch while keeping the sidebar flex-based. */
+.community-chat-shell > aside.hidden { display: none; }
+@media (min-width: 768px) {
+  .community-chat-shell > aside.hidden.md\\:block { display: flex; }
+}
