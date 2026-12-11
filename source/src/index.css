@@ -417,3 +417,17 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
 @media (min-width: 768px) {
   .community-chat-shell > aside.hidden { display: flex; }
 }
+
+
+/* App-like touch behavior: keep scroll inside the active pane and respect mobile safe areas. */
+html, body, #root { min-height: 100%; }
+html { overscroll-behavior-y: none; }
+body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+.app-native-scroll { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: thin; }
+@media (max-width: 767px) {
+  .app-native-scroll { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .app-native-nav { padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+}
