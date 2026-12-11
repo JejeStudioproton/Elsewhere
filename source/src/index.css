@@ -412,8 +412,8 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
 }
 @media (prefers-reduced-motion: reduce) { .community-chat-bubble { transition: none !important; animation: none !important; } }
 
-/* Preserve Tailwind's mobile thread switch while keeping the sidebar flex-based. */
+/* Keep the contact list hidden on mobile while restoring it on desktop. */
 .community-chat-shell > aside.hidden { display: none; }
 @media (min-width: 768px) {
-  .community-chat-shell > aside.hidden.md\\:block { display: flex; }
+  .community-chat-shell > aside.hidden { display: flex; }
 }
