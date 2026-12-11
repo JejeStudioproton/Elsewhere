@@ -15,13 +15,17 @@ import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 
 const NEARBY = [
-  { key: "todo", labelKey: "place.nearbyTodo", icon: Compass, categories: ["Landmark", "Experience", "Nature", "Park"] },
-  { key: "restaurants", labelKey: "place.nearbyRestaurants", icon: Utensils, categories: ["Restaurant", "Café"] },
-  { key: "hotels", labelKey: "place.nearbyHotels", icon: BedDouble, categories: ["Accommodation"] },
-  { key: "museums", labelKey: "place.nearbyMuseums", icon: Landmark, categories: ["Museum"] },
-  { key: "nightlife", labelKey: "place.nearbyNightlife", icon: Sparkles, categories: ["Nightlife"] },
-  { key: "shopping", labelKey: "place.nearbyShopping", icon: ShoppingBag, categories: ["Shopping", "Store", "Market"] },
+  { key: "todo", labelKey: "place.nearbyTodo", icon: Compass, categories: ["landmark", "experience", "nature", "park", "attraction", "viewpoint", "tourism", "monument"] },
+  { key: "restaurants", labelKey: "place.nearbyRestaurants", icon: Utensils, categories: ["restaurant", "cafe", "coffee", "food", "fast food", "bakery"] },
+  { key: "hotels", labelKey: "place.nearbyHotels", icon: BedDouble, categories: ["accommodation", "hotel", "hostel", "guest house", "guesthouse", "camping"] },
+  { key: "museums", labelKey: "place.nearbyMuseums", icon: Landmark, categories: ["museum", "gallery", "art", "cultural"] },
+  { key: "nightlife", labelKey: "place.nearbyNightlife", icon: Sparkles, categories: ["nightlife", "bar", "pub", "nightclub", "club"] },
+  { key: "shopping", labelKey: "place.nearbyShopping", icon: ShoppingBag, categories: ["shopping", "store", "market", "supermarket", "mall", "shop"] },
 ];
+
+const normalizeCategory = (value) => String(value || "")
+  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .toLowerCase().replace(/[_-]+/g, " ").trim();
 
 export default function PlaceDetail() {
   const { id } = useParams();
@@ -143,18 +147,25 @@ export default function PlaceDetail() {
       return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
     const merged = [...liveDiscovery, ...allPlaces];
-    const seen = new Set([String(place.name || "").toLowerCase()]);
-    return merged
-      .filter((p) => {
-        const key = String(p.name || "").trim().toLowerCase();
-        if (!key || seen.has(key)) return false;
-        seen.add(key);
-        const distance = distanceKm(p);
-        if (hasCoords && distance !== null) return distance <= 8;
-        return !place.destination || !p.destination || String(p.destination).toLowerCase().includes(String(place.destination).toLowerCase()) || String(place.destination).toLowerCase().includes(String(p.destination).toLowerCase());
-      })
+    const destination = String(place.destination || place.country || "").trim().toLowerCase();
+    const sorted = merged
       .map((p) => ({ ...p, distance_km: distanceKm(p), destination: p.destination || place.destination || place.country || "" }))
+      .filter((p) => {
+        const key = normalizeCategory(p.category);
+        if (!String(p.name || "").trim() || String(p.name).trim().toLowerCase() === String(place.name || "").trim().toLowerCase()) return false;
+        if (hasCoords && p.distance_km !== null) return p.distance_km <= 8;
+        const candidateDestination = String(p.destination || "").trim().toLowerCase();
+        return !destination || !candidateDestination || candidateDestination.includes(destination) || destination.includes(candidateDestination);
+      })
       .sort((a, b) => (a.distance_km ?? 999) - (b.distance_km ?? 999));
+    // Keep the closest duplicate when multiple providers return the same POI.
+    const seen = new Set();
+    return sorted.filter((p) => {
+      const key = normalizeCategory(p.name);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }, [allPlaces, liveDiscovery, place]);
 
   if (isLoading) return <Loader label={t("place.loadingPlace")} />;
@@ -277,9 +288,9 @@ export default function PlaceDetail() {
       {/* Live nearby places from OpenStreetMap, Foursquare and the catalogue */}
       {nearby.length > 0 && (
         <section className="space-y-8">
-          <h2 className="font-display text-2xl font-medium">{t("place.moreIn")} {place.destination}</h2>
+          <h2 className="font-display text-2xl font-medium">{t("place.moreIn")} {place.destination || place.country || place.name}</h2>
           {NEARBY.map(({ key, labelKey, icon: Icon, categories }) => {
-            const itemsList = nearby.filter((p) => categories.includes(p.category));
+            const itemsList = nearby.filter((p) => categories.includes(normalizeCategory(p.category)));
             if (itemsList.length === 0) return null;
             return (
               <div key={key}>
