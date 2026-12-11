@@ -66,12 +66,12 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-4 [scrollbar-gutter:stable]">
+      <main className="app-native-scroll mx-auto w-full max-w-5xl flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 [scrollbar-gutter:stable]">
         <Outlet context={{ preference: pref, refreshPref: () => qc.invalidateQueries({ queryKey: ["my-preference"] }) }} />
       </main>
 
       {/* The primary navigation stays at the bottom at every screen width. */}
-      <nav aria-label={t("common.primaryNavigation")} className="relative z-40 shrink-0 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <nav aria-label={t("common.primaryNavigation")} className="app-native-nav relative z-40 shrink-0 border-t border-border bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-end justify-around px-2">
           {navItems.map((item) => {
             const active = location.pathname === item.to ||

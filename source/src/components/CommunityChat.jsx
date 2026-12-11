@@ -93,6 +93,19 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "friend_chat_messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
         setMessages((old) => old.some((m) => m.id === payload.new.id) ? old : [...old, payload.new].sort((a,b) => new Date(a.created_at)-new Date(b.created_at)));
         setPreviews((old) => ({ ...old, [activeFriend?.id]: { ...payload.new, body: payload.new.body } }));
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "friend_chat_messages", filter: `chat_id=eq.${chatId}` }, (payload) => {
+        const deletedId = payload.old?.id;
+        if (!deletedId) return;
+        setMessages((old) => {
+          const remaining = old.filter((message) => message.id !== deletedId);
+          setPreviews((previewState) => {
+            const latest = remaining[remaining.length - 1];
+            return { ...previewState, [activeFriend?.id]: latest ? { ...latest } : { body: "" } };
+          });
+          return remaining;
+        });
+        setPinnedMessages((old) => old.filter((pin) => pin.message_id !== deletedId));
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [chatId, activeFriend?.id, user?.id]);
