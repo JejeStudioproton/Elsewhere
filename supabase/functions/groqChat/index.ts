@@ -148,15 +148,35 @@ Deno.serve(async (req) => {
     let conversation: any[] = [{ role: "system", content: system }, ...safeMessages];
     const actionResults: any[] = [];
     for (let round = 0; round < 4; round++) {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + groqKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: conversation, tools, tool_choice: "auto", parallel_tool_calls: false, temperature: 0.3, max_completion_tokens: 1600 }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        console.error("Groq API error", response.status, result?.error?.code || result?.error?.type || "provider_error");
-        if (response.status === 429) return json({ error: "Groq está recibiendo demasiadas solicitudes. Espera un poco y vuelve a intentarlo." }, 429);
+      // Si el modelo grande alcanza su límite, probar el modelo de 20B antes de fallar.
+      let response: Response | null = null;
+      let result: any = {};
+      let activeModel = "openai/gpt-oss-120b";
+      for (const model of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
+        activeModel = model;
+        response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + groqKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ model, messages: conversation, tools, tool_choice: "auto", parallel_tool_calls: false, temperature: 0.3, max_completion_tokens: 1200 }),
+        });
+        result = await response.json().catch(() => ({}));
+        if (response.ok || response.status !== 429 || model === "openai/gpt-oss-20b") break;
+        console.warn("Groq primary model rate-limited; trying fallback model.");
+      }
+      if (!response || !response.ok) {
+        const status = response?.status || 502;
+        const code = String(result?.error?.code || result?.error?.type || "");
+        console.error("Groq API error", status, code || "provider_error", activeModel);
+        if (status === 429) {
+          const retryAfter = response?.headers.get("retry-after");
+          const isQuota = /quota|billing|credit/i.test(code + " " + String(result?.error?.message || ""));
+          return json({
+            error: isQuota
+              ? "El límite de uso de Groq se ha agotado por ahora. Prueba más tarde o revisa los límites de tu cuenta de Groq."
+              : "Groq ha limitado temporalmente las solicitudes incluso con el modelo alternativo. Espera un poco y vuelve a intentarlo.",
+            retry_after_seconds: retryAfter ? Number(retryAfter) || null : null,
+          }, 429);
+        }
         return json({ error: "Groq no ha podido responder ahora mismo. Inténtalo de nuevo más tarde." }, 502);
       }
       const message = result?.choices?.[0]?.message;
