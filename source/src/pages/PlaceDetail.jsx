@@ -110,16 +110,20 @@ export default function PlaceDetail() {
   // Resolve image/description for places without one
   const [resolved, setResolved] = useState(null);
   useEffect(() => {
-    if (!place) return;
-    if (place.image && place.description) return;
+    // Clear metadata immediately when the selected place changes, otherwise
+    // a slow lookup can briefly show the previous place's photo/details.
+    setResolved(null);
+    if (!place || (place.image && place.description)) return undefined;
     let active = true;
-    // Misma regla de fuentes que las tarjetas: si el lugar no tiene fuente
-    // verificable no se busca nada y se queda el marco de marca.
-    Promise.resolve(resolveImageForPlace(place)).then((r) => {
-      if (active) setResolved(r);
-    });
+    Promise.resolve(resolveImageForPlace(place))
+      .then((result) => {
+        if (active) setResolved(result || null);
+      })
+      .catch(() => {
+        if (active) setResolved(null);
+      });
     return () => { active = false; };
-  }, [place]);
+  }, [id, place?.name, place?.image, place?.description, place?.destination, place?.lat, place?.lng, place?.latitude, place?.longitude]);
 
   useEffect(() => {
     if (place) trackPlaceView(place);
@@ -161,6 +165,12 @@ export default function PlaceDetail() {
 
   const heroImg = place.image || resolved?.image || PLACEHOLDER_IMG;
   const aboutText = place.description || resolved?.description;
+  const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
+  const longitude = place.longitude ?? place.lng ?? resolved?.longitude;
+  const mapQuery = Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
+    ? `${Number(latitude)},${Number(longitude)}`
+    : [place.name, place.address, place.destination || place.country].filter(Boolean).join(", ");
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`;
 
   // Normalize place data for save/add dialogs
   const placeForDialogs = {
@@ -196,6 +206,9 @@ export default function PlaceDetail() {
           {isSaved ? <BookmarkCheck className="w-4 h-4 text-primary" /> : <Bookmark className="w-4 h-4" />}
           {isSaved ? t("place.saved") : t("place.save")}
         </button>
+        <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">
+          <Compass className="w-4 h-4" /> Cómo llegar
+        </a>
         {place.destination && (
           <Link to={`/explore?destination=${encodeURIComponent(place.destination)}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">
             {t("place.exploreDest")} {place.destination}
@@ -218,9 +231,9 @@ export default function PlaceDetail() {
             <MapPin className="w-4 h-4 text-muted-foreground" /> {place.destination || place.country}
           </div>
         )}
-        {place.lat && place.lng && (
+        {Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) && (
           <a
-            href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`}
+            href={`https://www.openstreetmap.org/?mlat=${Number(latitude)}&mlon=${Number(longitude)}#map=16/${Number(latitude)}/${Number(longitude)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2.5 rounded-2xl bg-card border border-border text-sm inline-flex items-center gap-2 hover:border-primary/40 transition"
@@ -253,7 +266,8 @@ export default function PlaceDetail() {
           <InfoRow label={t("place.priceLevel")} value={place.price_level > 0 ? priceDots(place.price_level) : ""} />
           <InfoRow label={t("place.openingHours")} value={place.tags?.opening_hours || ""} unavailable={t("place.checkSources")} />
           <InfoRow label={t("place.entryFee")} value={place.tags?.fee === "no" ? t("place.free") : ""} unavailable={t("place.checkSources")} />
-          <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline">{place.website || resolved.website}</a> : ""} />
+          <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline break-all">{place.website || resolved.website}</a> : ""} />
+          <InfoRow label="Teléfono" value={(place.phone || resolved?.phone) ? <a href={`tel:${place.phone || resolved.phone}`} className="underline">{place.phone || resolved.phone}</a> : ""} />
         </div>
         <p className="text-xs text-muted-foreground mt-4">
           {t("place.verifiedNote")}
