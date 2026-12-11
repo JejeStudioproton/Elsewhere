@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, Search, RefreshCw } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, RefreshCw } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
@@ -113,8 +113,6 @@ export default function Community() {
   const [posts, setPosts] = useState([]);
   const [sharedTrips, setSharedTrips] = useState([]);
   const [feedTab, setFeedTab] = useState("posts");
-  const [feedQuery, setFeedQuery] = useState("");
-  const [mediaFilter, setMediaFilter] = useState("all");
   const [composerOpen, setComposerOpen] = useState(false);
   const [friends, setFriends] = useState([]);
   const [friendStatuses, setFriendStatuses] = useState([]);
@@ -317,15 +315,10 @@ export default function Community() {
   if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">{t("community.title")}</h1><p className="mt-3 text-muted-foreground">{t("community.sessionRequired")}</p></div>;
   
   const scrollToComposer = () => setComposerOpen(true);
-  const normalizedQuery = feedQuery.trim().toLocaleLowerCase();
-  const visiblePosts = posts.filter((post) => {
-    const matchesQuery = !normalizedQuery || `${post.author_name || ""} ${post.caption || ""}`.toLocaleLowerCase().includes(normalizedQuery);
-    const matchesMedia = mediaFilter === "all" || (mediaFilter === "media" ? Boolean(post.image_path) : !post.image_path);
-    return matchesQuery && matchesMedia;
-  });
+  const visiblePosts = posts;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 pb-28 pt-0 sm:pt-4">
+    <main className={`community-page ${feedTab === "posts" ? "community-page-feed-active" : ""} mx-auto w-full max-w-none space-y-3 pb-24 pt-0 sm:pt-2">
       <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
         <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{t("community.tagline")}</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t("community.title")}<span className="text-primary">.</span></Link></div>
         <div className="flex items-center gap-2">
@@ -335,6 +328,11 @@ export default function Community() {
         </div>
       </header>
 
+      <div className="community-section-tabs grid grid-cols-3">
+        <button type="button" onClick={() => setFeedTab("posts")} className={`community-section-tab ${feedTab === "posts" ? "is-active" : ""}`}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
+        <button type="button" onClick={() => setFeedTab("trips")} className={`community-section-tab ${feedTab === "trips" ? "is-active" : ""}`}><MapPinned className="h-4 w-4" />{t("community.trips")}</button>
+        <button type="button" onClick={() => setFeedTab("chat")} className={`community-section-tab ${feedTab === "chat" ? "is-active" : ""}`}><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>
+      </div>
 
       <section aria-label={t("community.friends")} className="mb-4 bg-transparent px-0 py-2">
         <div className="flex gap-4 overflow-x-auto pb-1">
@@ -396,12 +394,6 @@ export default function Community() {
         </form>
       </div>}
 
-      <div className="community-section-tabs grid grid-cols-3">
-        <button type="button" onClick={() => setFeedTab("posts")} className={`community-section-tab ${feedTab === "posts" ? "is-active" : ""}`}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
-        <button type="button" onClick={() => setFeedTab("trips")} className={`community-section-tab ${feedTab === "trips" ? "is-active" : ""}`}><MapPinned className="h-4 w-4" />{t("community.trips")}</button>
-        <button type="button" onClick={() => setFeedTab("chat")} className={`community-section-tab ${feedTab === "chat" ? "is-active" : ""}`}><MessageCircle className="h-4 w-4" />{t("community.messages")}</button>
-      </div>
-
       {feedTab === "chat" ? <CommunityChat friends={friends} statuses={friendStatuses} initialFriendId={selectedChatFriendId} /> : feedTab === "trips" ? (
 
         <section className="space-y-4">
@@ -424,21 +416,10 @@ export default function Community() {
         </section>
       ) : (
         <section aria-label={t("community.posts")} className="space-y-4">
-          <div className="mx-auto w-full max-w-[600px] space-y-3 rounded-2xl border border-border/80 bg-card p-3 shadow-sm sm:p-4">
-            <label className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2.5 focus-within:ring-2 focus-within:ring-ring">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <input value={feedQuery} onChange={(event) => setFeedQuery(event.target.value)} placeholder={t("community.feedSearchPlaceholder")} aria-label={t("community.feedSearchLabel")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-              {feedQuery && <button type="button" onClick={() => setFeedQuery("")} aria-label={t("community.clearSearch")} className="rounded-full p-1 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}
-            </label>
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("community.filterPosts")}>
-              {[{ value: "all", label: t("community.filterAll") }, { value: "media", label: t("community.filterMedia") }, { value: "text", label: t("community.filterText") }].map((filter) => <button key={filter.value} type="button" aria-pressed={mediaFilter === filter.value} onClick={() => setMediaFilter(filter.value)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${mediaFilter === filter.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{filter.label}</button>)}
-              <span className="ml-auto text-xs text-muted-foreground">{t("community.resultCount", { count: visiblePosts.length })}</span>
-            </div>
-          </div>
-          <div className="community-instagram-feed">
+          <div className="community-instagram-feed community-fullscreen-feed">
           {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : visiblePosts.length === 0 ? <div className="flex min-h-48 w-full max-w-[600px] flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center"><Search className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSearchResults")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.noSearchResultsHint")}</p><button type="button" onClick={() => { setFeedQuery(""); setMediaFilter("all"); }} className="mt-4 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">{t("community.clearFilters")}</button></div> : visiblePosts.map((post) => (
-            <article id={`post-${post.id}`} key={post.id} className="community-instagram-post">
-              <header className="flex items-center gap-3 px-3 py-3 sm:px-4">
+            <article id={`post-${post.id}`} key={post.id} className="community-instagram-post community-fullscreen-post">
+              <header className="community-fullscreen-post-header flex items-center gap-3 px-3 py-3 sm:px-4">
                 <span className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
                   {post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}
                 </span>
@@ -448,10 +429,10 @@ export default function Community() {
                 </span>
                 {post.author_id === user.id && <button type="button" onClick={() => deletePost(post)} aria-label={t("community.deletePost")} className="rounded-full p-2 text-muted-foreground transition hover:bg-secondary hover:text-foreground"><Trash2 className="h-4 w-4" /></button>}
               </header>
-              {post.image_path && <div className="community-instagram-media relative aspect-[4/5] w-full overflow-hidden bg-muted">
+              {post.image_path && <div className="community-instagram-media community-fullscreen-media relative w-full overflow-hidden bg-muted">
                 <FeedMedia path={post.image_path} alt={t("community.sharedMedia")} />
               </div>}
-              <SocialPostActions key={post.id} post={post} user={user} />
+              <SocialPostActions key={post.id} post={post} user={user} variant="immersive" />
             </article>
           ))}
           </div>
