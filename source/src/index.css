@@ -246,3 +246,122 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
   .community-chat-shell .community-chat-threads { max-height: 300px !important; }
   .community-chat-shell .community-chat-bubble { max-width: 90% !important; }
 }
+
+
+/* Immersive Community feed: one edge-to-edge post per viewport. */
+.community-fullscreen-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  height: calc(100dvh - 255px);
+  min-height: 430px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.community-fullscreen-feed::-webkit-scrollbar { display: none; }
+.community-fullscreen-post {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #101413;
+  color: #fff;
+  animation: none;
+}
+.community-fullscreen-post-header {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  padding: 14px 16px;
+  color: #fff;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.62), transparent);
+}
+.community-fullscreen-post-header .text-muted-foreground { color: rgb(255 255 255 / 0.78); }
+.community-fullscreen-post-header .community-post-avatar { border-color: rgb(255 255 255 / 0.5); }
+.community-fullscreen-post-header button { color: #fff; }
+.community-fullscreen-media {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  background: #17211f;
+}
+.community-fullscreen-media > div { position: absolute; inset: 0; }
+.community-fullscreen-media img,
+.community-fullscreen-media video { width: 100%; height: 100%; object-fit: cover; }
+.community-fullscreen-post:has(.community-fullscreen-media)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 45% 0 0;
+  pointer-events: none;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+}
+.community-fullscreen-post:not(:has(.community-fullscreen-media)) {
+  background: radial-gradient(ellipse at 20% 20%, #24544a, #101413 70%);
+}
+.community-fullscreen-post .social-post-actions-immersive {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0;
+  padding: 48px 16px max(16px, env(safe-area-inset-bottom));
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.68) 22%);
+}
+.community-fullscreen-post .social-post-actions-immersive > div:first-child {
+  border: 0;
+  padding-top: 0;
+}
+.community-fullscreen-post .social-post-actions-immersive button,
+.community-fullscreen-post .social-post-actions-immersive .text-muted-foreground {
+  color: #fff;
+}
+.community-fullscreen-post .social-post-actions-immersive button[aria-pressed="true"] { color: #ff477e; }
+.community-fullscreen-post .social-post-actions-immersive p { color: #fff; }
+.community-fullscreen-post .social-post-actions-immersive > button {
+  color: rgb(255 255 255 / 0.86);
+}
+.community-fullscreen-post .social-post-actions-immersive [aria-expanded="true"] + span { color: #fff; }
+.community-fullscreen-post .social-post-actions-immersive form input {
+  color: #171717;
+}
+.community-page .community-section-tabs {
+  position: sticky;
+  top: 60px;
+  z-index: 19;
+  margin: 0 -0.75rem;
+  padding: 8px 12px;
+  background: hsl(var(--background) / 0.96);
+  backdrop-filter: blur(16px);
+}
+@media (min-width: 640px) {
+  .community-fullscreen-feed {
+    height: calc(100dvh - 280px);
+    min-height: 500px;
+  }
+  .community-page .community-section-tabs {
+    margin-inline: 0;
+    border-radius: 14px;
+  }
+}
+@media (max-width: 639px) {
+  .community-page > header { border-radius: 0; }
+  .community-page-feed-active .community-fullscreen-feed { height: calc(100dvh - 255px - env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community-fullscreen-feed { scroll-behavior: auto; }
+}
