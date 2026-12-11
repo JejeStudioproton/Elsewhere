@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, MapPin, Clock, Bookmark, BookmarkCheck, Plus, Compass, Utensils, BedDouble, Landmark, Sparkles, ShoppingBag, Star, Globe, Phone } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Bookmark, BookmarkCheck, Plus, Compass, Utensils, BedDouble, Landmark, Sparkles, ShoppingBag, Star, Globe, Phone, Search, Share2, Copy, Check } from "lucide-react";
 import { priceDots } from "@/lib/constants";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveImageForPlace } from "@/lib/placeImages";
@@ -35,6 +35,10 @@ export default function PlaceDetail() {
   const { t } = useI18n();
   const [addOpen, setAddOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [nearbyFilter, setNearbyFilter] = useState("todo");
+  const [nearbySearch, setNearbySearch] = useState("");
+  const [copiedAddress, setCopiedAddress] = useState(false);
+  const [shareNotice, setShareNotice] = useState("");
 
   // External (OSM) places are passed via router state — they don't have a
   // database entity, so we render them from the passed data + Wikipedia.
@@ -137,7 +141,7 @@ export default function PlaceDetail() {
     if (!place) return [];
     const currentLat = Number(place.latitude ?? place.lat);
     const currentLng = Number(place.longitude ?? place.lng);
-    const hasCoords = Number.isFinite(currentLat) && Number.isFinite(currentLng);
+    const hasCoords = Number.isFinite(currentLat) && Number.isFinite(currentLng) && Math.abs(currentLat) <= 90 && Math.abs(currentLng) <= 180 && (place.latitude ?? place.lat) !== "" && (place.longitude ?? place.lng) !== "";
     const toRad = (v) => v * Math.PI / 180;
     const distanceKm = (p) => {
       const lat = Number(p.latitude ?? p.lat), lng = Number(p.longitude ?? p.lng);
@@ -185,6 +189,33 @@ export default function PlaceDetail() {
     ? `${Number(latitude)},${Number(longitude)}`
     : [place.name, place.address, place.destination || place.country].filter(Boolean).join(", ");
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`;
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const copyPlaceAddress = async () => {
+    const text = [place.name, place.address, place.destination || place.country].filter(Boolean).join(", ");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAddress(true);
+      setShareNotice("Dirección copiada");
+    } catch {
+      setShareNotice("No se pudo copiar automáticamente. Selecciona la dirección para copiarla.");
+    }
+  };
+  const sharePlace = async () => {
+    const text = [place.name, place.address, place.destination || place.country].filter(Boolean).join(", ");
+    try {
+      if (navigator.share) await navigator.share({ title: place.name, text, url: shareUrl });
+      else {
+        await navigator.clipboard.writeText(`${text} — ${shareUrl}`);
+        setShareNotice("Enlace del lugar copiado");
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") setShareNotice("No se pudo compartir este lugar desde el dispositivo.");
+    }
+  };
+  const filteredNearby = nearby.filter((item) => {
+    const term = nearbySearch.trim().toLocaleLowerCase();
+    return !term || `${item.name || ""} ${item.category || ""} ${item.address || ""}`.toLocaleLowerCase().includes(term);
+  });
 
   // Normalize place data for save/add dialogs
   const placeForDialogs = {
@@ -196,15 +227,15 @@ export default function PlaceDetail() {
   };
 
   return (
-    <div className="space-y-8 pt-2 pb-6">
+    <div className="mx-auto w-full max-w-7xl space-y-8 pt-2 pb-8 min-w-0">
       <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="w-4 h-4" /> {t("common.back")}
       </button>
 
       {/* Cinematic hero */}
-      <div className="relative rounded-[2rem] overflow-hidden h-72 md:h-96 cover-img" style={{ backgroundImage: `url(${heroImg})` }}>
+      <div className="relative isolate rounded-[2rem] overflow-hidden min-h-[22rem] md:min-h-[30rem] cover-img bg-secondary/30" style={{ backgroundImage: `url(${heroImg})`, backgroundPosition: "center", backgroundSize: "cover" }}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-        <div className="absolute bottom-6 left-6 right-6 text-white">
+        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 md:p-10 text-white bg-gradient-to-t from-black/85 via-black/35 to-transparent">
           <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/90 text-primary">{place.category}</span>
           <h1 className="font-display text-3xl md:text-5xl font-medium mt-3 text-balance">{place.name}</h1>
           <p className="inline-flex items-center gap-1.5 mt-2 text-sm opacity-90"><MapPin className="w-4 h-4" />{place.address || place.destination || place.country || ""}</p>
@@ -212,7 +243,7 @@ export default function PlaceDetail() {
       </div>
 
       {/* Actions */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <button onClick={() => setAddOpen(true)} className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
           <Plus className="w-4 h-4" /> {t("place.addToTrip")}
         </button>
@@ -228,10 +259,13 @@ export default function PlaceDetail() {
             {t("place.exploreDest")} {place.destination}
           </Link>
         )}
+      <button onClick={sharePlace} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition"><Share2 className="w-4 h-4" /> Compartir</button>
+        <button onClick={copyPlaceAddress} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">{copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copiedAddress ? "Copiada" : "Copiar dirección"}</button>
       </div>
+      {shareNotice && <p role="status" className="text-sm text-muted-foreground -mt-5">{shareNotice}</p>}
 
       {/* Quick facts */}
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
         {place.estimated_duration && (
           <div className="px-4 py-2.5 rounded-2xl bg-card border border-border text-sm inline-flex items-center gap-2">
             <Clock className="w-4 h-4 text-muted-foreground" /> {place.estimated_duration}
@@ -289,11 +323,18 @@ export default function PlaceDetail() {
       </section>
 
       {/* Live nearby places from OpenStreetMap, Foursquare and the catalogue */}
-      {nearby.length > 0 && (
-        <section className="space-y-8">
-          <h2 className="font-display text-2xl font-medium">{t("place.moreIn")} {place.destination || place.country || place.name}</h2>
-          {NEARBY.map(({ key, labelKey, icon: Icon, categories }) => {
-            const itemsList = nearby.filter((p) => categories.includes(normalizeCategory(p.category)));
+      {(nearby.length > 0 || loadingLiveDiscovery) && (
+        <section className="space-y-6 min-w-0">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div><p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Descubre alrededor</p><h2 className="font-display text-2xl md:text-3xl font-medium mt-1">{t("place.moreIn")} {place.destination || place.country || place.name}</h2><p className="text-sm text-muted-foreground mt-2">Lugares cercanos ordenados por distancia cuando hay coordenadas disponibles.</p></div>
+            <label className="relative block w-full md:max-w-sm"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><input value={nearbySearch} onChange={(event) => setNearbySearch(event.target.value)} placeholder="Buscar por nombre o categoría" className="h-11 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></label>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" aria-label="Filtrar lugares cercanos">
+            <button onClick={() => setNearbyFilter("todo")} className={`shrink-0 rounded-full px-4 py-2 text-sm border transition ${nearbyFilter === "todo" ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50"}`}>Todo</button>
+            {NEARBY.filter((item) => item.key !== "todo").map(({ key, labelKey, icon: Icon }) => <button key={key} onClick={() => setNearbyFilter(key)} className={`shrink-0 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm border transition ${nearbyFilter === key ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50"}`}><Icon className="w-4 h-4" />{t(labelKey) === labelKey ? key : t(labelKey)}</button>)}
+          </div>
+          {NEARBY.filter(({ key }) => nearbyFilter === "todo" || nearbyFilter === key).map(({ key, labelKey, icon: Icon, categories }) => {
+            const itemsList = filteredNearby.filter((p) => categories.includes(normalizeCategory(p.category)));
             if (itemsList.length === 0) return null;
             return (
               <div key={key}>
@@ -314,9 +355,8 @@ export default function PlaceDetail() {
         </section>
       )}
 
-      {loadingLiveDiscovery && (
-        <p className="text-xs text-muted-foreground">{t("search.searching")}</p>
-      )}
+      {loadingLiveDiscovery && <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">{t("search.searching")} — buscando lugares y servicios próximos…</div>}
+      {!loadingLiveDiscovery && nearby.length === 0 && <div className="rounded-2xl border border-dashed border-border p-6 text-center"><MapPin className="mx-auto mb-2 h-6 w-6 text-muted-foreground" /><p className="font-medium">Todavía no hay lugares cercanos disponibles</p><p className="mt-1 text-sm text-muted-foreground">Prueba a abrir la ubicación en el mapa o explora el destino para descubrir más opciones.</p><Link to={`/explore?destination=${encodeURIComponent(place.destination || place.country || place.name)}`} className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground">{t("place.exploreDest")} {place.destination || place.country || place.name}</Link></div>}
       {!loadingLiveDiscovery && liveDiscoveryError && nearby.length === 0 && (
         <p className="text-xs text-muted-foreground">{t("place.checkSources")}</p>
       )}
