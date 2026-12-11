@@ -31,16 +31,21 @@ function formatAssistantMarkdown(content) {
     const cleanRows = rows.filter((row) => !row.every((cell) => /^:?-{3,}:?$/.test(cell)));
     if (cleanRows.length < 2) { output.push(...rows.map((row) => row.join(" · "))); continue; }
     const headers = cleanRows[0];
-    output.push("");
+    const nameIndex = headers.findIndex((header) => /^(nombre|viaje|destino)$/i.test(header));
+    const hiddenHeaders = /^(#|id)$/i;
     cleanRows.slice(1).forEach((row, index) => {
-      const fields = headers.map((header, cellIndex) => (header ? "**" + header + ":** " : "") + (row[cellIndex] || "—"));
-      output.push("**" + (index + 1) + ".** " + fields.join("  ·  "));
+      const heading = (nameIndex >= 0 ? row[nameIndex] : "") || "Viaje " + (index + 1);
+      output.push("", "### " + heading, "");
+      headers.forEach((header, cellIndex) => {
+        const value = row[cellIndex];
+        if (!value || hiddenHeaders.test(header) || cellIndex === nameIndex || /^(requisitos especiales)$/i.test(header) && /^(\(ninguno\)|ninguno|—|-)$/i.test(value)) return;
+        output.push("- **" + header + ":** " + value);
+      });
       output.push("");
     });
   }
   return output.join("\n");
 }
-
 function AssistantContent({ content }) {
   const formattedContent = useMemo(() => formatAssistantMarkdown(content), [content]);
   return (
