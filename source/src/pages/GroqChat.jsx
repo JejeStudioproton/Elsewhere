@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
 const starters = [
@@ -44,8 +44,18 @@ export default function GroqChat() {
     setError("");
     try {
       const history = next.slice(-20).map(({ role, content }) => ({ role, content }));
-      const result = await base44.functions.invoke("groqChat", { messages: history });
-      const reply = result?.data?.reply;
+      if (!supabase) throw new Error("La conexión con el servidor no está configurada.");
+      const { data, error: invokeError } = await supabase.functions.invoke("groqChat", {
+        body: { messages: history },
+      });
+      if (invokeError) {
+        const details = invokeError.context && typeof invokeError.context.json === "function"
+          ? await invokeError.context.json().catch(() => null)
+          : null;
+        throw new Error(details?.error || invokeError.message || "No se pudo conectar con el servidor de Groq.");
+      }
+      if (data?.error) throw new Error(data.error);
+      const reply = data?.reply;
       if (!reply || typeof reply !== "string") throw new Error("Groq no devolvió una respuesta válida. Inténtalo otra vez.");
       setMessages((current) => [...current, { role: "assistant", content: reply, id: crypto.randomUUID() }]);
     } catch (e) {

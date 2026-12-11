@@ -43,24 +43,24 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: "Eres Groq, el asistente de IA integrado en Elsewhere, una aplicación para descubrir destinos y planificar viajes. Responde en el idioma del usuario, normalmente español. Sé útil, concreto y honesto; no inventes precios, horarios, disponibilidad ni datos en tiempo real. Ayuda con destinos, itinerarios, presupuestos, transporte, equipaje, seguridad general y decisiones de viaje. Si una recomendación requiere datos actuales que no tienes, dilo claramente y explica cómo comprobarlos. No afirmes que has consultado los datos privados de la app ni que has modificado viajes, reservas o perfiles: en este chat solo puedes conversar y aconsejar. No solicites datos personales innecesarios. Mantén respuestas legibles, estructuradas y adaptadas a la pregunta." },
           ...safeMessages,
         ],
         temperature: 0.6,
-        max_tokens: 1200,
+        max_completion_tokens: 1200,
       }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Groq API error", response.status, result?.error?.type || result?.error?.code || "provider_error");
+      console.error("Groq API error", response.status, result?.error?.code || result?.error?.type || "provider_error");
       if (response.status === 429) return json({ error: "Groq está recibiendo demasiadas solicitudes. Espera un poco y vuelve a intentarlo." }, 429);
       return json({ error: "Groq no ha podido responder ahora mismo. Inténtalo de nuevo más tarde." }, 502);
     }
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) return json({ error: "Groq devolvió una respuesta vacía. Inténtalo otra vez." }, 502);
-    return json({ reply: reply.trim(), model: "llama-3.3-70b-versatile" });
+    return json({ reply: reply.trim(), model: "openai/gpt-oss-120b" });
   } catch (error) {
     console.error("groqChat failed", error instanceof Error ? error.message : "unknown_error");
     return json({ error: "No se pudo completar la respuesta de Groq. Comprueba la conexión e inténtalo otra vez." }, 500);
