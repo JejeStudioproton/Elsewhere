@@ -365,3 +365,49 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
 @media (prefers-reduced-motion: reduce) {
   .community-fullscreen-feed { scroll-behavior: auto; }
 }
+
+/* Responsive private chat: viewport-aware panels, readable long messages and touch actions. */
+.community-chat-card { min-width: 0; width: 100%; }
+.community-chat-shell { width: 100%; height: clamp(520px, 72dvh, 850px); min-height: 0 !important; grid-template-rows: minmax(0, 1fr); }
+.community-chat-shell > aside, .community-chat-shell .community-chat-thread { min-width: 0; min-height: 0; }
+.community-chat-shell > aside { display: flex; flex-direction: column; overflow: hidden; }
+.community-chat-shell .community-chat-threads { flex: 1 1 auto; min-height: 0; max-height: none !important; }
+.community-chat-shell .community-chat-thread { height: 100%; }
+.community-chat-messages { overscroll-behavior: contain; scrollbar-gutter: stable; }
+.community-chat-message-wrap { display: flex; flex-direction: column; width: fit-content; max-width: 100%; }
+.community-chat-bubble { max-width: 100% !important; padding: 0.55rem 0.8rem !important; }
+.community-chat-bubble p:first-child { line-height: 1.48 !important; overflow-wrap: anywhere; }
+.community-chat-message-footer { flex-wrap: wrap; }
+.community-message-actions button { flex: 0 0 auto; }
+.community-chat-composer { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.community-chat-input { max-height: min(30dvh, 10rem); overflow-y: auto; overflow-wrap: anywhere; }
+.community-pinned-strip { min-width: 0; }
+@media (max-width: 767px) {
+  .community-chat-card { border-radius: 18px !important; }
+  .community-chat-shell { height: calc(100dvh - 230px - env(safe-area-inset-bottom)); min-height: 390px !important; max-height: 780px; grid-template-rows: minmax(0, 1fr); }
+  .community-chat-shell > aside:not(.hidden) { min-height: 0; }
+  .community-chat-shell > aside:not(.hidden) .community-chat-threads { max-height: none !important; }
+  .community-chat-shell .community-chat-thread { min-height: 0; }
+  .community-chat-shell .community-chat-bubble { max-width: min(92vw, 680px) !important; }
+  .community-chat-header { padding: 0.7rem 0.8rem; }
+  .community-chat-messages { padding: 0.75rem; }
+  .community-chat-composer { gap: 0.5rem; padding: 0.65rem; }
+  .community-chat-input { min-height: 2.75rem; padding: 0.7rem 0.9rem; }
+}
+@media (max-width: 380px) {
+  .community-chat-shell { height: calc(100dvh - 205px - env(safe-area-inset-bottom)); min-height: 360px !important; }
+  .community-chat-bubble { font-size: 0.875rem !important; }
+  .community-pinned-strip button { max-width: 205px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .community-chat-shell { height: calc(100dvh - 125px); min-height: 260px !important; }
+  .community-chat-header { padding-block: 0.45rem; }
+  .community-chat-composer { padding-block: 0.45rem; }
+  .community-chat-input { max-height: 24dvh; }
+}
+@media (min-width: 768px) {
+  .community-chat-shell { height: clamp(520px, 74dvh, 850px); }
+  .community-chat-shell .community-chat-threads { max-height: none !important; }
+  .community-chat-shell .community-chat-bubble { max-width: min(82%, 760px) !important; }
+}
+@media (prefers-reduced-motion: reduce) { .community-chat-bubble { transition: none !important; animation: none !important; } }
