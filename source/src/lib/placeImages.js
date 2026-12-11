@@ -53,7 +53,18 @@ function schedule(task) {
 // Categories whose names are rarely unique on Wikipedia (e.g. "Casa Pepe").
 // Without a verified Wikidata/Wikipedia link we show a placeholder instead
 // of risking a photo of a different entity.
-const NO_SEARCH_CATEGORIES = new Set(["Restaurant", "Café", "Nightlife", "Accommodation", "Shopping", "Experience", "Place"]);
+const normalizeCategory = (value) => String(value || "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[_-]+/g, " ").trim();
+
+// These categories describe businesses or broad concepts, not a uniquely
+// identifiable landmark. Do not search Wikipedia by name for them: common
+// names such as "Central Cafe" can otherwise inherit an unrelated article photo.
+const NO_SEARCH_CATEGORIES = new Set([
+  "restaurant", "cafe", "nightlife", "accommodation", "shopping", "experience", "place",
+  "food", "fast food", "bakery", "hotel", "hostel", "bar", "pub", "shop", "store",
+  "market", "supermarket", "guest house", "guesthouse", "camping",
+]);
 
 // De dónde puede venir la foto de un lugar, en orden de confianza. Ninguna
 // otra fuente está permitida: nada de fotos de stock genéricas ni búsquedas
@@ -63,7 +74,7 @@ export const PLACE_IMAGE_SOURCES = [
   { id: "stored", label: "Foto guardada en el catálogo", test: (p) => Boolean(p?.image) },
   { id: "wikidata", label: "Wikidata (P18) del elemento enlazado al lugar", test: (p) => Boolean(p?.wikidata || p?.tags?.wikidata) },
   { id: "wikipedia_link", label: "Artículo de Wikipedia enlazado en el propio lugar", test: (p) => Boolean(p?.wikipedia || p?.tags?.wikipedia) },
-  { id: "wikipedia_title", label: "Artículo de Wikipedia con título exacto (solo lugares con artículo propio)", test: (p) => !NO_SEARCH_CATEGORIES.has(p?.category) },
+  { id: "wikipedia_title", label: "Artículo de Wikipedia con título exacto (solo lugares con artículo propio)", test: (p) => !NO_SEARCH_CATEGORIES.has(normalizeCategory(p?.category)) },
   { id: "none", label: "Sin foto verificable → marco de marca", test: () => true },
 ];
 
@@ -163,9 +174,11 @@ export async function resolveImageForPlace(place) {
   if (wikipedia) payload.wikipedia = wikipedia;
   // Coordenadas: permiten al servidor comprobar que el artículo es de ESTE
   // lugar y no de otro con el mismo nombre en otra ciudad.
-  const lat = typeof place.lat === "number" ? place.lat : place.latitude;
-  const lng = typeof place.lng === "number" ? place.lng : place.longitude;
-  if (typeof lat === "number" && typeof lng === "number") {
+  const rawLat = place.lat ?? place.latitude;
+  const rawLng = place.lng ?? place.longitude;
+  const lat = rawLat !== null && rawLat !== undefined && rawLat !== "" ? Number(rawLat) : NaN;
+  const lng = rawLng !== null && rawLng !== undefined && rawLng !== "" ? Number(rawLng) : NaN;
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
     payload.lat = lat;
     payload.lng = lng;
   }
