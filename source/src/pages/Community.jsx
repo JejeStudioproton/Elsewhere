@@ -318,7 +318,7 @@ export default function Community() {
   const visiblePosts = posts;
 
   return (
-    <main className={`community-page ${feedTab === "posts" ? "community-page-feed-active" : ""} mx-auto w-full max-w-none space-y-3 pb-24 pt-0 sm:pt-2">
+    <main className={`community-page ${feedTab === "posts" ? "community-page-feed-active" : ""} mx-auto w-full max-w-none space-y-3 pb-24 pt-0 sm:pt-2`}>
       <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
         <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{t("community.tagline")}</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t("community.title")}<span className="text-primary">.</span></Link></div>
         <div className="flex items-center gap-2">
