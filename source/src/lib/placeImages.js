@@ -135,7 +135,12 @@ async function invokeResolve(payload) {
   if (inflight.has(key)) return inflight.get(key);
   const request = schedule(() => withTimeout(supabase.functions.invoke("resolvePlaceImage", { body: payload }), MAX_WAIT_MS))
     .then((res) => {
-      const data = res.data?.image ? res.data : null;
+      // Keep verified descriptive metadata even when the source has no
+      // usable photo. PlaceDetail can then show an explanation alongside a
+      // catalogue image without replacing that image with an unverified one.
+      const data = res.data && (res.data.image || res.data.description || res.data.wikipedia_url)
+        ? res.data
+        : null;
       cache.set(key, data);
       return data;
     })
@@ -162,13 +167,16 @@ export async function resolvePlaceImage(name, destination = "") {
  */
 export async function resolveImageForPlace(place) {
   const source = expectedImageSource(place);
-  // "stored" ya tiene foto y "none" no tiene fuente legítima: no se busca nada.
-  if (source === "stored") return null;
-  // Ask the server for a verified place-specific photo. It can check the linked
-  // Wikipedia/Wikidata entity and Foursquare's exact-name + nearby-coordinate match.
-  // Never borrow a random image from a similarly named business.
   const wikidata = place.wikidata || place.tags?.wikidata || "";
   const wikipedia = place.wikipedia || place.tags?.wikipedia || "";
+  // A stored catalogue image needs no lookup unless the place has a direct,
+  // verifiable Wikipedia/Wikidata link and still lacks a description.
+  // Generic categories without an entity link must never trigger name-only
+  // lookups, which can return a namesake's article.
+  if (source === "none") return null;
+  if (source === "stored" && (place.description || (!wikidata && !wikipedia))) return null;
+  // Ask the server for verified place-specific metadata; linked identifiers
+  // are the only route used to enrich an already-imaged place.
   const payload = { name: place.name, destination: place.destination || "", strict: true };
   if (wikidata) payload.wikidata = wikidata;
   if (wikipedia) payload.wikipedia = wikipedia;
