@@ -178,7 +178,10 @@ export default function PlaceDetail() {
   const aboutText = place.description || resolved?.description;
   const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
   const longitude = place.longitude ?? place.lng ?? resolved?.longitude;
-  const mapQuery = Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
+  const hasCoordinates = latitude !== null && latitude !== undefined && latitude !== "" &&
+    longitude !== null && longitude !== undefined && longitude !== "" &&
+    Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude));
+  const mapQuery = hasCoordinates
     ? `${Number(latitude)},${Number(longitude)}`
     : [place.name, place.address, place.destination || place.country].filter(Boolean).join(", ");
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`;
@@ -242,7 +245,7 @@ export default function PlaceDetail() {
             <MapPin className="w-4 h-4 text-muted-foreground" /> {place.destination || place.country}
           </div>
         )}
-        {Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) && (
+        {hasCoordinates && (
           <a
             href={`https://www.openstreetmap.org/?mlat=${Number(latitude)}&mlon=${Number(longitude)}#map=16/${Number(latitude)}/${Number(longitude)}`}
             target="_blank"
