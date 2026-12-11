@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, RefreshCw } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, RefreshCw, Bot, ArrowUpRight } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
@@ -327,6 +327,12 @@ export default function Community() {
           <Link to="/friends" aria-label={t("community.friends")} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-3 text-sm transition hover:bg-secondary"><Users className="h-4 w-4" /><span className="hidden sm:inline">{t("community.friends")}</span></Link>
         </div>
       </header>
+
+      <Link to="/groq-chat" className="group flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[0.06] p-3 transition hover:border-primary/40 hover:bg-primary/[0.09] sm:p-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Bot className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Habla con la IA de Groq</span><span className="mt-0.5 block text-xs text-muted-foreground">Pregunta, organiza tu viaje y descubre destinos.</span></span>
+        <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground transition group-hover:text-primary" />
+      </Link>
 
       <div className="community-section-tabs grid grid-cols-3">
         <button type="button" onClick={() => setFeedTab("posts")} className={`community-section-tab ${feedTab === "posts" ? "is-active" : ""}`}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
