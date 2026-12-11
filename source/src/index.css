@@ -360,7 +360,7 @@ main.max-w-5xl > .grid.grid-cols-3.rounded-2xl.border > button:active {
 }
 @media (max-width: 639px) {
   .community-page > header { border-radius: 0; }
-  .community-page-feed-active .community-fullscreen-feed { height: calc(100dvh - 255px - env(safe-area-inset-bottom)); }
+  .community-page-feed-active .community-fullscreen-feed { height: calc(100dvh - 330px - env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .community-fullscreen-feed { scroll-behavior: auto; }
