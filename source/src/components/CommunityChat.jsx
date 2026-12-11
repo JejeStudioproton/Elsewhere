@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { MessageCircle, Send, ArrowLeft, Loader2, Search } from "lucide-react";
+import { MessageCircle, Send, ArrowLeft, Loader2, Search, Copy, Pin, PinOff, Check } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 
 const initials = (name = "?") => name.trim().slice(0, 1).toUpperCase();
@@ -19,6 +19,8 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [previews, setPreviews] = useState({});
+  const [pinnedMessages, setPinnedMessages] = useState([]);
+  const [copiedMessageId, setCopiedMessageId] = useState("");
   const messagesEndRef = useRef(null);
 
   const visibleFriends = useMemo(() => friends.filter((f) => (f.full_name || "").toLowerCase().includes(search.toLowerCase())), [friends, search]);
@@ -76,6 +78,9 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
       if (cancelled) return;
       setChatId(id);
       await loadMessages(id);
+      const { data: pins, error: pinsError } = await supabase.from("friend_chat_pins").select("message_id,chat_id,pinned_by,created_at,message:friend_chat_messages!friend_chat_pins_message_id_fkey(id,body,sender_id,created_at)").eq("chat_id", id).order("created_at", { ascending: false }).limit(20);
+      if (pinsError) { console.warn("Could not load pinned messages:", pinsError.message); setPinnedMessages([]); }
+      else setPinnedMessages((pins || []).map((pin) => ({ ...pin, message: Array.isArray(pin.message) ? pin.message[0] : pin.message })).filter((pin) => pin.message));
     };
     openChat().catch((error) => toast({ title: t("chat.openFailed"), description: error.message || t("common.connectionTryAgain"), variant: "destructive" })).finally(() => { if (!cancelled) setLoadingMessages(false); });
     return () => { cancelled = true; };
@@ -90,6 +95,45 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [chatId, activeFriend?.id, user?.id]);
+
+  const copyMessage = async (message) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(message.body);
+      else {
+        const area = document.createElement("textarea");
+        area.value = message.body; area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.appendChild(area); area.select();
+        const copied = document.execCommand("copy"); area.remove();
+        if (!copied) throw new Error("El navegador no permite copiar el mensaje.");
+      }
+      setCopiedMessageId(message.id);
+      window.setTimeout(() => setCopiedMessageId((current) => current === message.id ? "" : current), 1600);
+      toast({ title: "Mensaje copiado" });
+    } catch (error) {
+      toast({ title: "No se pudo copiar", description: error.message || "Prueba a mantener pulsado el texto.", variant: "destructive" });
+    }
+  };
+
+  const togglePin = async (message) => {
+    if (!chatId || !user?.id) return;
+    const existing = pinnedMessages.find((pin) => pin.message_id === message.id);
+    try {
+      if (existing) {
+        const { error } = await supabase.from("friend_chat_pins").delete().eq("message_id", message.id).eq("chat_id", chatId);
+        if (error) throw error;
+        setPinnedMessages((old) => old.filter((pin) => pin.message_id !== message.id));
+        toast({ title: "Mensaje desfijado" });
+      } else {
+        const { data, error } = await supabase.from("friend_chat_pins").insert({ chat_id: chatId, message_id: message.id, pinned_by: user.id }).select("message_id,chat_id,pinned_by,created_at,message:friend_chat_messages!friend_chat_pins_message_id_fkey(id,body,sender_id,created_at)").single();
+        if (error) throw error;
+        const pin = { ...data, message: Array.isArray(data.message) ? data.message[0] : data.message };
+        setPinnedMessages((old) => [pin, ...old.filter((item) => item.message_id !== message.id)].slice(0, 20));
+        toast({ title: "Mensaje fijado" });
+      }
+    } catch (error) {
+      toast({ title: "No se pudo fijar el mensaje", description: error.message || "Comprueba la conexión e inténtalo de nuevo.", variant: "destructive" });
+    }
+  };
 
   const sendMessage = async (e) => {
     e.preventDefault();
@@ -107,11 +151,11 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
     } finally { setSending(false); }
   };
 
-  return <section className="overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-sm">
-    <div className="community-chat-shell grid md:grid-cols-[minmax(220px,0.78fr)_minmax(0,1.65fr)]">
+  return <section className="community-chat-card overflow-hidden rounded-[24px] border border-border/80 bg-card shadow-sm">
+    <div className="community-chat-shell grid min-w-0 md:grid-cols-[minmax(220px,0.78fr)_minmax(0,1.65fr)]">
       <aside className={`border-b border-border/70 md:border-b-0 md:border-r ${activeFriend ? "hidden md:block" : ""}`}>
         <div className="border-b border-border/70 p-4"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-primary"/><h3 className="font-semibold">{t("community.messages")}</h3></div><p className="mt-1 text-xs text-muted-foreground">{t("chat.privateChats")}</p><div className="relative mt-3"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder={t("chat.searchFriend")} className="h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"/></div></div>
-        <div className="community-chat-threads max-h-[270px] overflow-y-auto p-2">
+        <div className="community-chat-threads overflow-y-auto p-2">
           {visibleFriends.length ? visibleFriends.map((friend) => {
             const status = statuses.find((s) => s.user_id === friend.id);
             return <button key={friend.id} onClick={() => setActiveFriend(friend)} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${activeFriend?.id === friend.id ? "bg-primary/10 ring-1 ring-primary/15" : "hover:bg-secondary/40"}`}>
@@ -121,14 +165,15 @@ export default function CommunityChat({ friends = [], statuses = [], initialFrie
           }) : <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("chat.addFriendsToStart")}</p>}
         </div>
       </aside>
-      <div className={`community-chat-thread flex min-h-0 flex-col ${activeFriend ? "" : "hidden md:flex"}`}>
+      <div className={"community-chat-thread flex min-w-0 min-h-0 flex-col " + (activeFriend ? "" : "hidden md:flex")}>
         {activeFriend ? <>
-          <header className="flex items-center gap-3 border-b border-border/70 p-4"><button className="rounded-full p-2 hover:bg-secondary md:hidden" onClick={()=>setActiveFriend(null)} aria-label={t("chat.backToList")}><ArrowLeft className="h-4 w-4"/></button><span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-secondary">{activeFriend.avatar_url ? <img src={activeFriend.avatar_url} alt="" className="h-full w-full object-cover"/> : initials(activeFriend.full_name)}</span><div className="min-w-0 flex-1"><h3 className="truncate font-semibold">{activeFriend.full_name}</h3><p className="text-xs text-muted-foreground">{statuses.find((s)=>s.user_id===activeFriend.id)?.status_text || t("chat.friendsOnElsewhere")}</p></div></header>
-          <div className="flex-1 space-y-2 overflow-y-auto bg-[#efeae2] bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.55)_0,transparent_24%),radial-gradient(circle_at_80%_70%,rgba(255,255,255,0.38)_0,transparent_20%)] p-3 sm:p-4 dark:bg-slate-950">
-            {loadingMessages ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin"/></div> : messages.length ? messages.map((message)=><div key={message.id} className={`flex ${message.sender_id===user.id ? "justify-end" : "justify-start"}`}><div className={`community-chat-bubble max-w-[96%] rounded-[15px] px-3.5 py-1 text-sm leading-5 shadow-sm ring-1 ring-black/[0.03] transition-all duration-200 animate-in fade-in slide-in-from-bottom-1 ${message.sender_id===user.id ? "rounded-br-[5px] bg-[#d9fdd3] text-[#173b26] dark:bg-emerald-900 dark:text-emerald-50" : "rounded-bl-[5px] bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100"}`}><p className="whitespace-pre-wrap break-words">{message.body}</p><p className={`community-chat-time mt-0.5 text-right text-[10px] ${message.sender_id===user.id ? "text-emerald-900/60 dark:text-emerald-100/60" : "text-slate-500 dark:text-slate-400"}`}>{new Date(message.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p></div></div>) : <div className="flex h-full flex-col items-center justify-center py-16 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><MessageCircle className="h-6 w-6"/></span><h4 className="mt-4 font-semibold">{t("chat.startConversation")}</h4><p className="mt-1 max-w-xs text-sm text-muted-foreground">{t("chat.conversationHint")}</p></div>}
+          <header className="community-chat-header flex shrink-0 items-center gap-3 border-b border-border/70 p-3 sm:p-4"><button className="rounded-full p-2 hover:bg-secondary md:hidden" onClick={()=>setActiveFriend(null)} aria-label={t("chat.backToList")}><ArrowLeft className="h-4 w-4"/></button><span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-secondary">{activeFriend.avatar_url ? <img src={activeFriend.avatar_url} alt="" className="h-full w-full object-cover"/> : initials(activeFriend.full_name)}</span><div className="min-w-0 flex-1"><h3 className="truncate font-semibold">{activeFriend.full_name}</h3><p className="text-xs text-muted-foreground">{statuses.find((s)=>s.user_id===activeFriend.id)?.status_text || t("chat.friendsOnElsewhere")}</p></div></header>
+          {pinnedMessages.length > 0 && <div className="community-pinned-strip shrink-0 border-b border-border/70 bg-card px-3 py-2 sm:px-4"><div className="mb-1 flex items-center gap-2 text-xs font-semibold text-primary"><Pin className="h-3.5 w-3.5"/><span>Mensajes fijados</span><span className="text-muted-foreground">· {pinnedMessages.length}</span></div><div className="flex gap-2 overflow-x-auto pb-1">{pinnedMessages.map((pin) => <button key={pin.message_id} onClick={() => document.getElementById("community-message-" + pin.message_id)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="min-w-0 max-w-[260px] shrink-0 rounded-xl border border-primary/15 bg-primary/[0.045] px-3 py-2 text-left text-xs hover:bg-primary/10"><span className="block truncate font-medium">{pin.message?.body || "Mensaje fijado"}</span><span className="mt-1 block text-[10px] text-muted-foreground">{pin.message?.sender_id === user.id ? "Tú" : activeFriend.full_name}</span></button>)}</div></div>}
+          <div className="community-chat-messages min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#f0eee8] bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.55)_0,transparent_24%),radial-gradient(circle_at_80%_70%,rgba(255,255,255,0.38)_0,transparent_20%)] p-3 sm:p-4 dark:bg-slate-950">
+            {loadingMessages ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin"/></div> : messages.length ? messages.map((message) => { const isMine = message.sender_id === user.id; const isPinned = pinnedMessages.some((pin) => pin.message_id === message.id); return <div id={"community-message-" + message.id} key={message.id} className={"community-chat-message-row group flex min-w-0 " + (isMine ? "justify-end" : "justify-start")}><div className={"community-chat-message-wrap min-w-0 max-w-[96%] " + (isMine ? "items-end" : "items-start")}><div className={"community-chat-bubble relative rounded-[17px] px-3.5 py-2 text-sm leading-5 shadow-sm ring-1 ring-black/[0.04] transition-all duration-200 animate-in fade-in slide-in-from-bottom-1 " + (isMine ? "rounded-br-[5px] bg-[#d9fdd3] text-[#173b26] dark:bg-emerald-900 dark:text-emerald-50" : "rounded-bl-[5px] bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100") + (isPinned ? " ring-2 ring-primary/40" : "")}><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.body}</p><div className="community-chat-message-footer mt-1 flex items-center justify-between gap-3"><span className={"text-[10px] " + (isMine ? "text-emerald-900/60 dark:text-emerald-100/60" : "text-slate-500 dark:text-slate-400")}>{new Date(message.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}{isPinned && <span className="ml-1.5 inline-flex items-center gap-1 font-semibold"><Pin className="h-2.5 w-2.5"/>Fijado</span>}</span><div className="community-message-actions flex items-center gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"><button type="button" onClick={() => copyMessage(message)} title="Copiar mensaje" aria-label="Copiar mensaje" className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-white/10">{copiedMessageId === message.id ? <Check className="h-3.5 w-3.5"/> : <Copy className="h-3.5 w-3.5"/>}</button><button type="button" onClick={() => togglePin(message)} title={isPinned ? "Desfijar mensaje" : "Fijar mensaje"} aria-label={isPinned ? "Desfijar mensaje" : "Fijar mensaje"} className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-white/10">{isPinned ? <PinOff className="h-3.5 w-3.5"/> : <Pin className="h-3.5 w-3.5"/>}</button></div></div></div></div></div>}) : <div className="flex h-full flex-col items-center justify-center py-16 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><MessageCircle className="h-6 w-6"/></span><h4 className="mt-4 font-semibold">{t("chat.startConversation")}</h4><p className="mt-1 max-w-xs text-sm text-muted-foreground">{t("chat.conversationHint")}</p></div>}
             <div ref={messagesEndRef} />
           </div>
-          <form onSubmit={sendMessage} className="flex items-end gap-2 border-t border-border/70 bg-[#f7f5f0] p-3 dark:bg-slate-900"><textarea value={draft} onChange={(e)=>setDraft(e.target.value)} maxLength={50000} rows={1} placeholder={t("chat.messagePlaceholder")} className="max-h-28 min-h-11 flex-1 resize-none rounded-[22px] border border-input bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring dark:bg-slate-800"/><button disabled={!draft.trim()||sending} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40" aria-label={t("chat.sendMessage")}>{sending?<Loader2 className="h-4 w-4 animate-spin"/>:<Send className="h-4 w-4"/>}</button></form>
+          <form onSubmit={sendMessage} className="community-chat-composer flex shrink-0 items-end gap-2 border-t border-border/70 bg-[#f7f5f0] p-3 sm:p-4 dark:bg-slate-900"><textarea value={draft} onChange={(e)=>setDraft(e.target.value)} maxLength={50000} rows={1} placeholder={t("chat.messagePlaceholder")} className="community-chat-input max-h-40 min-h-11 min-w-0 flex-1 resize-y rounded-[22px] border border-input bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring dark:bg-slate-800"/><button disabled={!draft.trim()||sending} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40" aria-label={t("chat.sendMessage")}>{sending?<Loader2 className="h-4 w-4 animate-spin"/>:<Send className="h-4 w-4"/>}</button></form>
         </> : <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center md:flex"><span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary"><MessageCircle className="h-7 w-7"/></span><h3 className="mt-4 font-display text-2xl">{t("chat.nextTripStartsTalking")}</h3><p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">{t("chat.selectFriendHint")}</p></div>}
       </div>
     </div>
