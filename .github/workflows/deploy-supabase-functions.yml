@@ -39,6 +39,7 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
           FOURSQUARE_API_KEY: ${{ secrets.FOURSQUARE_API_KEY }}
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           if [ -n "$FOURSQUARE_API_KEY" ]; then
             supabase secrets set "FOURSQUARE_API_KEY=$FOURSQUARE_API_KEY" --project-ref "$SUPABASE_PROJECT_ID" --yes
@@ -52,6 +53,12 @@ jobs:
           else
             echo "UNSPLASH_ACCESS_KEY GitHub secret not set; destination images will use existing fallbacks."
           fi
+          if [ -n "$GROQ_API_KEY" ]; then
+            supabase secrets set "GROQ_API_KEY=$GROQ_API_KEY" --project-ref "$SUPABASE_PROJECT_ID" --yes
+            echo "Configured Groq provider secret."
+          else
+            echo "GROQ_API_KEY GitHub secret not set; using any existing Supabase Groq secret."
+          fi
 
       - name: Deploy functions
         env:
@@ -62,6 +69,7 @@ jobs:
           supabase functions deploy discoverPlaces --project-ref "$SUPABASE_PROJECT_ID" --yes
           supabase functions deploy resolvePlaceImage --project-ref "$SUPABASE_PROJECT_ID" --yes
           supabase functions deploy generateItinerary --project-ref "$SUPABASE_PROJECT_ID" --yes
+          supabase functions deploy groqChat --project-ref "$SUPABASE_PROJECT_ID" --yes
 
       - name: Smoke test public place discovery
         env:

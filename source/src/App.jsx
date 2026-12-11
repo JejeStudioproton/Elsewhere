@@ -33,6 +33,7 @@ import Connect from '@/pages/Connect';
 import Community from '@/pages/Community';
 import FriendsPage from '@/pages/Friends';
 import AccountSettings from '@/pages/AccountSettings';
+import GroqChat from '@/pages/GroqChat';
 import PrivacySettings from '@/pages/PrivacySettings';
 import { Navigate } from 'react-router-dom';
 import { I18nProvider } from '@/lib/I18nContext';
@@ -90,6 +91,7 @@ const AuthenticatedApp = () => {
           <Route path="/profile" element={<Profile />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route path="/account-settings" element={<AccountSettings />} />
+          <Route path="/groq-chat" element={<GroqChat />} />
           <Route path="/privacy-settings" element={<PrivacySettings />} />
           <Route path="/community" element={<Community />} />
           <Route path="/preferences" element={<Preferences />} />
