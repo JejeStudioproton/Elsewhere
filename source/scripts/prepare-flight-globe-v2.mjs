@@ -35,54 +35,55 @@ try {
 
   const layerPath = join(target, "scene/LiveFlightLayer.tsx");
   let layerSource = readFileSync(layerPath, "utf8");
-  const oldImport = "import { Color, DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Shape, ShapeGeometry, Vector3 } from 'three';";
-  const newImport = "import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshBasicMaterial, Shape, ShapeGeometry, Vector3 } from 'three';";
-  if (layerSource.includes(oldImport)) layerSource = layerSource.replace(oldImport, newImport);
+  // Insert and verify actual trail rendering; never silently publish an unchanged layer.
+  layerSource = layerSource.replace(/import \{([^}]+)\} from ['"]three['"];/, (match, names) => {
+    const existing = names.split(",").map((part) => part.trim());
+    const required = ["BufferAttribute", "BufferGeometry", "LineBasicMaterial", "LineSegments"];
+    const additions = required.filter((name) => !existing.includes(name));
+    return additions.length ? "import { " + names.trim() + ", " + additions.join(", ") + " } from 'three';" : match;
+  });
   if (!layerSource.includes("function buildObservedTrails(")) {
     const insertBefore = "/**\n * Verified live aircraft.";
-    const trailCode = `function buildObservedTrails(flights: LiveFlight[]) {
-  const positions: number[] = [];
-  const a = new Vector3();
-  const b = new Vector3();
-  const point = new Vector3();
-  for (const flight of flights) {
-    if (flight.onGround || !flight.trail || flight.trail.length < 2) continue;
-    const points = flight.trail.slice(-24);
-    for (let i = 1; i < points.length; i++) {
-      const previous = points[i - 1];
-      const current = points[i];
-      latLonToVec3(previous.lat, previous.lon, 1.008, a);
-      latLonToVec3(current.lat, current.lon, 1.008, b);
-      // Ignore discontinuities rather than drawing a misleading line across the planet.
-      if (a.dot(b) < 0.94) continue;
-      const steps = 8;
-      for (let step = 0; step < steps; step++) {
-        const t0 = step / steps;
-        const t1 = (step + 1) / steps;
-        point.copy(a).lerp(b, t0).normalize().multiplyScalar(1.008);
-        positions.push(point.x, point.y, point.z);
-        point.copy(a).lerp(b, t1).normalize().multiplyScalar(1.008);
-        positions.push(point.x, point.y, point.z);
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  const material = new LineBasicMaterial({ color: 0x9fe5d0, transparent: true, opacity: 0.76, depthWrite: false });
-  const lines = new LineSegments(geometry, material);
-  lines.frustumCulled = false;
-  lines.renderOrder = 5;
-  return lines;
-}
-
-`;
-    if (!layerSource.includes(insertBefore)) throw new Error("Could not locate live-flight layer insertion point.");
+    const trailCode = [
+      "function buildObservedTrails(flights: LiveFlight[]) {",
+      "  const positions: number[] = []; const a = new Vector3(); const b = new Vector3(); const point = new Vector3();",
+      "  for (const flight of flights) {",
+      "    if (flight.onGround || !flight.trail || flight.trail.length < 2) continue;",
+      "    const points = flight.trail.slice(-24);",
+      "    for (let i = 1; i < points.length; i++) {",
+      "      latLonToVec3(points[i - 1].lat, points[i - 1].lon, 1.008, a); latLonToVec3(points[i].lat, points[i].lon, 1.008, b);",
+      "      if (a.dot(b) < 0.94) continue;",
+      "      for (let step = 0; step < 8; step++) {",
+      "        point.copy(a).lerp(b, step / 8).normalize().multiplyScalar(1.008); positions.push(point.x, point.y, point.z);",
+      "        point.copy(a).lerp(b, (step + 1) / 8).normalize().multiplyScalar(1.008); positions.push(point.x, point.y, point.z);",
+      "      }",
+      "    }",
+      "  }",
+      "  const geometry = new BufferGeometry(); geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));",
+      "  const material = new LineBasicMaterial({ color: 0x9fe5d0, transparent: true, opacity: 0.86, depthWrite: false });",
+      "  const lines = new LineSegments(geometry, material); lines.frustumCulled = false; lines.renderOrder = 5; return lines;",
+      "}",
+      ""
+    ].join("\n");
+    if (!layerSource.includes(insertBefore)) throw new Error("Could not locate live-aircraft layer insertion point.");
     layerSource = layerSource.replace(insertBefore, trailCode + insertBefore);
-    layerSource = layerSource.replace(
-      "  const { mesh, geo, mat } = useMemo(() => {",
-      "  const trails = useMemo(() => buildObservedTrails(flights), [flights]);\n\n  useEffect(() => () => { trails.geometry.dispose(); (trails.material as LineBasicMaterial).dispose(); }, [trails]);\n\n  const { mesh, geo, mat } = useMemo(() => {",
-    );
-    layerSource = layerSource.replace("  return <primitive object={mesh} />;", "  return (<> <primitive object={trails} /> <primitive object={mesh} /> </>);");
+  }
+  if (!layerSource.includes("const observedTrailLines = useMemo(")) {
+    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
+    if (componentStart < 0) throw new Error("Could not locate LiveFlightLayer component.");
+    const returnIndex = layerSource.indexOf("return", componentStart);
+    if (returnIndex < 0) throw new Error("Could not locate LiveFlightLayer render.");
+    layerSource = layerSource.slice(0, returnIndex) + "const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\n  " + layerSource.slice(returnIndex);
+  }
+  if (!layerSource.includes("<primitive object={observedTrailLines}")) {
+    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
+    const returnIndex = layerSource.indexOf("return", componentStart);
+    const groupMatch = layerSource.slice(returnIndex).match(/return\s*\(\s*<group([^>]*)>/);
+    if (!groupMatch) throw new Error("Could not locate root group in LiveFlightLayer; refusing to publish invisible trails.");
+    const insertion = returnIndex + groupMatch.index + groupMatch[0].length;
+    layerSource = layerSource.slice(0, insertion) + "\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
+  }
+  if (!layerSource.includes("<primitive object={observedTrailLines}")) throw new Error("Aircraft trail rendering was not inserted.");
     writeFileSync(layerPath, layerSource);
   }
   console.log("ELSEWHERE Flight Globe v2 prepared with observed aircraft trails.");
