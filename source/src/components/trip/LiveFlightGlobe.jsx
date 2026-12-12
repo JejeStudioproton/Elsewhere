@@ -31,7 +31,7 @@ export default function LiveFlightGlobe() {
       setError(data.sourceStatus === "live" ? "" : (data.message || "El proveedor no ha devuelto posiciones ahora mismo."));
     } catch (e) {
       setStatus("error");
-      setError(e?.message || "No se pudo conectar con OpenSky.");
+      setError(e?.message || "No se pudo conectar con los proveedores de posiciones ADS-B.");
     } finally {
       setRefreshing(false);
     }
@@ -69,7 +69,7 @@ export default function LiveFlightGlobe() {
   useEffect(() => {
     loadLive();
     loadAirports();
-    const timer = setInterval(() => loadLive(true), 20000);
+    const timer = setInterval(() => loadLive(true), 180000);
     return () => clearInterval(timer);
   }, [loadLive, loadAirports]);
 
@@ -106,7 +106,7 @@ export default function LiveFlightGlobe() {
       const speedRaw = item.speedMps ?? item.velocity;
       return {
         id: String(item.icao24 || item.id || item.callsign || `${lat},${lon}`),
-        provider: "OpenSky Network · ADS-B",
+        provider: item.provider || "ADS-B · posición recibida",
         callsign: item.callsign || undefined,
         lat,
         lon,
@@ -139,7 +139,7 @@ export default function LiveFlightGlobe() {
 
       <div aria-label="Leyenda del globo" style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", margin: "0 0 12px", fontSize: "13px" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(33,112,83,.12)", color: "var(--text-primary, #183b35)" }}>
-          <span aria-hidden="true" style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2b9b70", display: "inline-block" }} /> Aviones: posiciones ADS-B recibidas
+          <span aria-hidden="true" style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2b9b70", display: "inline-block" }} /> Aviones: posiciones ADS-B observadas
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(130,130,130,.12)", color: "var(--text-secondary, #626b66)" }}>
           <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Solo posiciones observadas; sin rutas inventadas
@@ -167,10 +167,10 @@ export default function LiveFlightGlobe() {
 
       <aside className="live-flight-original-note">
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
-        <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? "El proveedor ha devuelto posiciones ADS-B en directo." : status === "loading" ? "Consultando el proveedor de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
+        <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? "Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo." : status === "loading" ? "Consultando el proveedor de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones recibidas de OpenSky; no se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y el proveedor puede no mostrar todas las aeronaves.</p>
-        <small><Plane size={13} /> Actualización automática cada 20 segundos · cobertura ADS-B no garantizada</small>
+        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B recibidas de adsb.lol, con OpenSky como respaldo. No se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y puede no incluir todas las aeronaves. Los datos de adsb.lol se publican bajo ODbL 1.0.</p>
+        <small><Plane size={13} /> Actualización automática cada 3 minutos · cobertura ADS-B no garantizada</small>
       </aside>
     </section>
   );
