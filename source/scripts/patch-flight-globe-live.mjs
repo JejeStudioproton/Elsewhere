@@ -54,14 +54,26 @@ await edit("engine/GlobeEngine.ts",[
     this.airports.forEach((m) => this.airportById.set(m.id, m));`],
 ["    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.05, COLOR_IVORY, COLOR_GREEN, 0);", "    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.012, COLOR_IVORY, COLOR_GREEN, 0);\n    this.airportPoints.geometry.setDrawRange(0, Math.min(500, this.airports.length));"],
 ["  setLayers(layers: GlobeLayers) {",`  setAircraft(aircraft: Array<{latitude:number;longitude:number;onGround?:boolean;heading?:number|null}>) {
+    const valid = aircraft.filter(a => !a.onGround && Number.isFinite(a.latitude) && Number.isFinite(a.longitude) && Math.abs(a.latitude)<=90 && Math.abs(a.longitude)<=180);
+    if (!valid.length) {
+      if (this.liveAircraftPoints) this.liveAircraftPoints.geometry.setDrawRange(0, 0);
+      return;
+    }
+    const existing = this.liveAircraftPoints?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (this.liveAircraftPoints && existing && existing.count >= valid.length) {
+      const values = existing.array as Float32Array;
+      valid.forEach((a,i) => { const p=latLonToVec3(a.latitude,a.longitude,1.012); values[i*3]=p.x; values[i*3+1]=p.y; values[i*3+2]=p.z; });
+      existing.needsUpdate = true;
+      this.liveAircraftPoints.geometry.setDrawRange(0, valid.length);
+      this.liveAircraftPoints.visible = this.layers.flights;
+      return;
+    }
     if (this.liveAircraftPoints) {
       this.globe.remove(this.liveAircraftPoints);
       this.liveAircraftPoints.geometry.dispose();
       (this.liveAircraftPoints.material as THREE.Material).dispose();
       this.liveAircraftPoints = null;
     }
-    const valid = aircraft.filter(a => !a.onGround && Number.isFinite(a.latitude) && Number.isFinite(a.longitude) && Math.abs(a.latitude)<=90 && Math.abs(a.longitude)<=180);
-    if (!valid.length) return;
     const positions = new Float32Array(valid.length*3);
     valid.forEach((a,i) => { const p=latLonToVec3(a.latitude,a.longitude,1.012); positions.set([p.x,p.y,p.z],i*3); });
     const geometry = new THREE.BufferGeometry();

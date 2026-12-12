@@ -95,10 +95,11 @@ export default function LiveFlightGlobe() {
       meta: {
         isDemo: true,
         sourceLabel: "Aeropuertos de referencia + rutas ilustrativas; ADS-B consultado por separado",
-        updatedAt: updatedAt || undefined,
       },
     };
-  }, [airports, updatedAt]);
+  // El dataset del globo solo depende del catálogo. La marca temporal se pinta fuera:
+  // incluir updatedAt aquí reconstruía el dataset cada 20 s y podía reiniciar la escena 3D.
+  }, [airports]);
 
   const airborne = aircraft.filter((item) => !item.onGround).length;
   const lastUpdated = updatedAt
