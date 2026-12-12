@@ -123,7 +123,7 @@ async function liveAircraft() {
       source: "adsb.lol · red comunitaria ADS-B",
       license: "Open Database License (ODbL 1.0)",
       generatedAt: new Date().toISOString(),
-      sourceTimestamp: payload.now ? new Date(Number(payload.now)).toISOString() : null,
+      sourceTimestamp: payload.now ? new Date(Number(payload.now) < 1e12 ? Number(payload.now) * 1000 : Number(payload.now)).toISOString() : null,
       aircraft,
       count: aircraft.length,
       message: "",
@@ -132,15 +132,16 @@ async function liveAircraft() {
     return body;
   } catch (adsbError) {
     // OpenSky queda como respaldo si la fuente principal falla o alcanza su límite.
-    const response = await fetch("https://opensky-network.org/api/states/all", {
-      headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) {
-      if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: `Los proveedores no responden; se muestran datos de la última consulta disponible.` };
-      throw new Error(`Fallaron adsb.lol y OpenSky (HTTP ${response.status}).`);
-    }
-    const payload = await response.json();
+    try {
+      const response = await fetch("https://opensky-network.org/api/states/all", {
+        headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!response.ok) {
+        if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "Los proveedores no responden; se muestran datos de la última consulta disponible." };
+        throw new Error(`OpenSky respondió HTTP ${response.status}.`);
+      }
+      const payload = await response.json();
     if (!Array.isArray(payload?.states)) throw new Error("OpenSky no devolvió estados de aeronaves.");
     const aircraft = payload.states
       .filter((s: unknown[]) => Array.isArray(s) && s[5] != null && s[6] != null && Number.isFinite(Number(s[5])) && Number.isFinite(Number(s[6])))
@@ -168,8 +169,12 @@ async function liveAircraft() {
       count: aircraft.length,
       message: "Fuente principal no disponible; se utiliza OpenSky como respaldo.",
     };
-    liveCache = { at: Date.now(), body };
-    return body;
+      liveCache = { at: Date.now(), body };
+      return body;
+    } catch (fallbackError) {
+      if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "Los proveedores no responden; se muestran datos de la última consulta disponible." };
+      throw new Error("Fallaron adsb.lol y OpenSky; no hay una lectura previa disponible.");
+    }
   }
 }
 
