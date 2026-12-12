@@ -84,7 +84,7 @@ async function getAirportCatalog(): Promise<Airport[]> {
 
 async function liveAircraft() {
   // OpenSky ofrece una vista global. Se limita la frecuencia para respetar la cuota anónima.
-  const cacheTtlMs = 14 * 60 * 1000;
+  const cacheTtlMs = 4 * 60 * 1000;
   if (liveCache && Date.now() - liveCache.at < cacheTtlMs) return liveCache.body;
 
   try {

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,72 @@ try {
   mkdirSync(dirname(target), { recursive: true });
   rmSync(target, { recursive: true, force: true });
   cpSync(extracted, target, { recursive: true });
-  console.log("ELSEWHERE Flight Globe v2 prepared from the supplied archive.");
+
+  // Add real observed-position trails without modifying the user's supplied archive.
+  const typesPath = join(target, "types.ts");
+  let typesSource = readFileSync(typesPath, "utf8");
+  if (!typesSource.includes("trail?: Array<{ lat: number; lon: number }>")) {
+    typesSource = typesSource.replace(
+      "export interface LiveFlight {",
+      "export interface LiveFlight {\n  /** Recent observed positions for a real aircraft; never extrapolated. */\n  trail?: Array<{ lat: number; lon: number }>; ",
+    );
+    writeFileSync(typesPath, typesSource);
+  }
+
+  const layerPath = join(target, "scene/LiveFlightLayer.tsx");
+  let layerSource = readFileSync(layerPath, "utf8");
+  const oldImport = "import { Color, DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Shape, ShapeGeometry, Vector3 } from 'three';";
+  const newImport = "import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshBasicMaterial, Shape, ShapeGeometry, Vector3 } from 'three';";
+  if (layerSource.includes(oldImport)) layerSource = layerSource.replace(oldImport, newImport);
+  if (!layerSource.includes("function buildObservedTrails(")) {
+    const insertBefore = "/**\n * Verified live aircraft.";
+    const trailCode = `function buildObservedTrails(flights: LiveFlight[]) {
+  const positions: number[] = [];
+  const a = new Vector3();
+  const b = new Vector3();
+  const point = new Vector3();
+  for (const flight of flights) {
+    if (flight.onGround || !flight.trail || flight.trail.length < 2) continue;
+    const points = flight.trail.slice(-24);
+    for (let i = 1; i < points.length; i++) {
+      const previous = points[i - 1];
+      const current = points[i];
+      latLonToVec3(previous.lat, previous.lon, 1.008, a);
+      latLonToVec3(current.lat, current.lon, 1.008, b);
+      // Ignore discontinuities rather than drawing a misleading line across the planet.
+      if (a.dot(b) < 0.94) continue;
+      const steps = 8;
+      for (let step = 0; step < steps; step++) {
+        const t0 = step / steps;
+        const t1 = (step + 1) / steps;
+        point.copy(a).lerp(b, t0).normalize().multiplyScalar(1.008);
+        positions.push(point.x, point.y, point.z);
+        point.copy(a).lerp(b, t1).normalize().multiplyScalar(1.008);
+        positions.push(point.x, point.y, point.z);
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  const material = new LineBasicMaterial({ color: 0x9fe5d0, transparent: true, opacity: 0.76, depthWrite: false });
+  const lines = new LineSegments(geometry, material);
+  lines.frustumCulled = false;
+  lines.renderOrder = 5;
+  return lines;
+}
+
+`;
+    if (!layerSource.includes(insertBefore)) throw new Error("Could not locate live-flight layer insertion point.");
+    layerSource = layerSource.replace(insertBefore, trailCode + insertBefore);
+    layerSource = layerSource.replace(
+      "  const { mesh, geo, mat } = useMemo(() => {",
+      "  const trails = useMemo(() => buildObservedTrails(flights), [flights]);\n\n  useEffect(() => () => { trails.geometry.dispose(); (trails.material as LineBasicMaterial).dispose(); }, [trails]);\n\n  const { mesh, geo, mat } = useMemo(() => {",
+    );
+    layerSource = layerSource.replace("  return <primitive object={mesh} />;", "  return (<> <primitive object={trails} /> <primitive object={mesh} /> </>);");
+    writeFileSync(layerPath, layerSource);
+  }
+  console.log("ELSEWHERE Flight Globe v2 prepared with observed aircraft trails.");
+
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
