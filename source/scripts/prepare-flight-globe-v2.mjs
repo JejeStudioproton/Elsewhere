@@ -43,7 +43,7 @@ try {
     return additions.length ? "import { " + names.trim() + ", " + additions.join(", ") + " } from 'three';" : match;
   });
   if (!layerSource.includes("function buildObservedTrails(")) {
-    const insertBefore = "/**\\n * Verified live aircraft.";
+    const insertBefore = "/**\n * Verified live aircraft.";
     const trailCode = [
       "function buildObservedTrails(flights: LiveFlight[]) {",
       "  const positions: number[] = []; const a = new Vector3(); const b = new Vector3(); const point = new Vector3();",
@@ -64,24 +64,24 @@ try {
       "  const lines = new LineSegments(geometry, material); lines.frustumCulled = false; lines.renderOrder = 5; return lines;",
       "}",
       ""
-    ].join("\\n");
+    ].join("\n");
     if (!layerSource.includes(insertBefore)) throw new Error("Could not locate live-aircraft layer insertion point.");
     layerSource = layerSource.replace(insertBefore, trailCode + insertBefore);
   }
   if (!layerSource.includes("const observedTrailLines = useMemo(")) {
-    const componentStart = layerSource.search(/function LiveFlightLayer\\b/);
+    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
     if (componentStart < 0) throw new Error("Could not locate LiveFlightLayer component.");
     const returnIndex = layerSource.indexOf("return", componentStart);
     if (returnIndex < 0) throw new Error("Could not locate LiveFlightLayer render.");
-    layerSource = layerSource.slice(0, returnIndex) + "const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\\n  " + layerSource.slice(returnIndex);
+    layerSource = layerSource.slice(0, returnIndex) + "const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\n  " + layerSource.slice(returnIndex);
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) {
-    const componentStart = layerSource.search(/function LiveFlightLayer\\b/);
+    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
     const returnIndex = layerSource.indexOf("return", componentStart);
-    const groupMatch = layerSource.slice(returnIndex).match(/return\\s*\\(\\s*<group([^>]*)>/);
+    const groupMatch = layerSource.slice(returnIndex).match(/return\s*\(\s*<group([^>]*)>/);
     if (!groupMatch) throw new Error("Could not locate root group in LiveFlightLayer; refusing to publish invisible trails.");
     const insertion = returnIndex + groupMatch.index + groupMatch[0].length;
-    layerSource = layerSource.slice(0, insertion) + "\\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
+    layerSource = layerSource.slice(0, insertion) + "\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) throw new Error("Aircraft trail rendering was not inserted.");
     writeFileSync(layerPath, layerSource);
