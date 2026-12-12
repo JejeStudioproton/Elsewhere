@@ -106,6 +106,9 @@ export default function LiveFlightGlobe() {
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
       const heading = Number(item.heading ?? item.headingDeg ?? 0);
       const timestampRaw = Number(item.timestamp ?? item.lastContact ?? Date.now());
+      // OpenSky entrega baroAltitude y velocity; convertirlos al contrato del globo evita perder altitud y velocidad.
+      const altitudeRaw = item.altitudeM ?? item.baroAltitude;
+      const speedRaw = item.speedMps ?? item.velocity;
       return {
         id: String(item.icao24 || item.id || item.callsign || `${lat},${lon}`),
         provider: "OpenSky Network · ADS-B",
@@ -113,8 +116,8 @@ export default function LiveFlightGlobe() {
         lat,
         lon,
         headingDeg: Number.isFinite(heading) ? heading : 0,
-        altitudeM: Number.isFinite(Number(item.altitudeM)) ? Number(item.altitudeM) : undefined,
-        speedMps: Number.isFinite(Number(item.speedMps)) ? Number(item.speedMps) : undefined,
+        altitudeM: altitudeRaw == null || !Number.isFinite(Number(altitudeRaw)) ? undefined : Number(altitudeRaw),
+        speedMps: speedRaw == null || !Number.isFinite(Number(speedRaw)) ? undefined : Number(speedRaw),
         timestamp: timestampRaw < 100000000000 ? timestampRaw * 1000 : timestampRaw,
         onGround: Boolean(item.onGround),
       };
