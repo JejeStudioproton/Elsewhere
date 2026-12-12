@@ -83,68 +83,33 @@ async function getAirportCatalog(): Promise<Airport[]> {
 }
 
 async function liveAircraft() {
-  // ADSB.lol ofrece posiciones ADS-B comunitarias. El intervalo respeta su cuota gratuita de 500 solicitudes/día.
-  if (liveCache && Date.now() - liveCache.at < 175000) return liveCache.body;
-
-  const normalizeAdsbLol = (row: Record<string, unknown>) => {
-    const lat = Number(row.lat);
-    const lon = Number(row.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    const altitudeFeet = typeof row.alt_baro === "number" ? row.alt_baro : (typeof row.alt_geom === "number" ? row.alt_geom : null);
-    const speedKnots = Number(row.gs);
-    const track = Number(row.track);
-    const seenSeconds = Number(row.seen_pos ?? row.seen ?? 0);
-    return {
-      icao24: String(row.hex || ""),
-      callsign: String(row.flight || "").trim(),
-      longitude: lon,
-      latitude: lat,
-      baroAltitude: altitudeFeet == null ? null : altitudeFeet * 0.3048,
-      onGround: Boolean(row.onground),
-      velocity: Number.isFinite(speedKnots) ? speedKnots * 0.514444 : null,
-      heading: Number.isFinite(track) ? track : null,
-      lastContact: Math.floor((Date.now() - (Number.isFinite(seenSeconds) ? seenSeconds : 0) * 1000) / 1000),
-      provider: "adsb.lol",
-    };
-  };
+  // OpenSky ofrece una vista global. Se limita la frecuencia para respetar la cuota anónima.
+  const cacheTtlMs = 14 * 60 * 1000;
+  if (liveCache && Date.now() - liveCache.at < cacheTtlMs) return liveCache.body;
 
   try {
-    const response = await fetch("https://api.adsb.lol/v2/aircraft", {
+    const response = await fetch("https://opensky-network.org/api/states/all", {
       headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
       signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok) throw new Error(`adsb.lol respondió HTTP ${response.status}`);
+    if (!response.ok) {
+      if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "OpenSky no responde ahora; se muestran las últimas posiciones recibidas." };
+      throw new Error(`OpenSky respondió HTTP ${response.status}.`);
+    }
+
     const payload = await response.json();
-    if (!Array.isArray(payload?.ac)) throw new Error("adsb.lol devolvió una respuesta de aeronaves no válida.");
-    const aircraft = payload.ac.map((row: Record<string, unknown>) => normalizeAdsbLol(row)).filter(Boolean).slice(0, 12000);
-    if (!aircraft.length) throw new Error("adsb.lol no devolvió posiciones con coordenadas válidas.");
-    const body = {
-      sourceStatus: "live",
-      source: "adsb.lol · red comunitaria ADS-B",
-      license: "Open Database License (ODbL 1.0)",
-      generatedAt: new Date().toISOString(),
-      sourceTimestamp: payload.now ? new Date(Number(payload.now) < 1e12 ? Number(payload.now) * 1000 : Number(payload.now)).toISOString() : null,
-      aircraft,
-      count: aircraft.length,
-      message: "",
-    };
-    liveCache = { at: Date.now(), body };
-    return body;
-  } catch (adsbError) {
-    // OpenSky queda como respaldo si la fuente principal falla o alcanza su límite.
-    try {
-      const response = await fetch("https://opensky-network.org/api/states/all", {
-        headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!response.ok) {
-        if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "Los proveedores no responden; se muestran datos de la última consulta disponible." };
-        throw new Error(`OpenSky respondió HTTP ${response.status}.`);
-      }
-      const payload = await response.json();
     if (!Array.isArray(payload?.states)) throw new Error("OpenSky no devolvió estados de aeronaves.");
+
     const aircraft = payload.states
-      .filter((s: unknown[]) => Array.isArray(s) && s[5] != null && s[6] != null && Number.isFinite(Number(s[5])) && Number.isFinite(Number(s[6])))
+      .filter((s: unknown[]) =>
+        Array.isArray(s) &&
+        s[5] != null &&
+        s[6] != null &&
+        Number.isFinite(Number(s[5])) &&
+        Number.isFinite(Number(s[6])) &&
+        Number(s[5]) >= -180 && Number(s[5]) <= 180 &&
+        Number(s[6]) >= -90 && Number(s[6]) <= 90
+      )
       .slice(0, 12000)
       .map((s: unknown[]) => ({
         icao24: String(s[0] || ""),
@@ -160,24 +125,23 @@ async function liveAircraft() {
         verticalRate: s[11] == null ? null : Number(s[11]),
         provider: "OpenSky Network",
       }));
-    const body = {
+
+    const result = {
       sourceStatus: "live",
-      source: "OpenSky Network · respaldo",
+      source: "OpenSky Network · cobertura global observada",
       generatedAt: new Date().toISOString(),
       sourceTimestamp: payload.time ? new Date(Number(payload.time) * 1000).toISOString() : null,
       aircraft,
       count: aircraft.length,
-      message: "Fuente principal no disponible; se utiliza OpenSky como respaldo.",
+      message: "",
     };
-      liveCache = { at: Date.now(), body };
-      return body;
-    } catch (fallbackError) {
-      if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "Los proveedores no responden; se muestran datos de la última consulta disponible." };
-      throw new Error("Fallaron adsb.lol y OpenSky; no hay una lectura previa disponible.");
-    }
+    liveCache = { at: Date.now(), body: result };
+    return result;
+  } catch (error) {
+    if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "No se pudo actualizar la fuente; se muestran las últimas posiciones recibidas." };
+    throw new Error(error instanceof Error ? error.message : "OpenSky no está disponible.");
   }
 }
-
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Use POST." }, 405);

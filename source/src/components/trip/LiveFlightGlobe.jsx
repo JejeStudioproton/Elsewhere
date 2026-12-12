@@ -69,7 +69,7 @@ export default function LiveFlightGlobe() {
   useEffect(() => {
     loadLive();
     loadAirports();
-    const timer = setInterval(() => loadLive(true), 180000);
+    const timer = setInterval(() => loadLive(true), 900000);
     return () => clearInterval(timer);
   }, [loadLive, loadAirports]);
 
@@ -169,8 +169,8 @@ export default function LiveFlightGlobe() {
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? <>Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo.</> : status === "loading" ? "Consultando proveedores de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B recibidas de adsb.lol, con OpenSky como respaldo. No se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y puede no incluir todas las aeronaves. Los datos de adsb.lol se publican bajo ODbL 1.0.</p>
-        <small><Plane size={13} /> Actualización automática cada 3 minutos · cobertura ADS-B no garantizada</small>
+        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones globales observadas por OpenSky. No se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y puede no incluir todas las aeronaves. La cobertura depende de los receptores y de los límites de consulta de OpenSky.</p>
+        <small><Plane size={13} /> Actualización automática cada 15 minutos · cobertura ADS-B no garantizada</small>
       </aside>
     </section>
   );
