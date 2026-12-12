@@ -14,6 +14,17 @@ const toVector = (lat, lon, radius = 1.025) => {
   );
 };
 
+function clearGroup(group) {
+  while (group.children.length) {
+    const child = group.children[0];
+    group.remove(child);
+    child.traverse?.((object) => {
+      object.geometry?.dispose?.();
+      if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach((material) => material.dispose?.());
+    });
+  }
+}
+
 function GlobeScene({ aircraft, airports, selectedAirport, onPickAirport }) {
   const hostRef = useRef(null);
   const sceneApi = useRef(null);
@@ -141,7 +152,7 @@ function GlobeScene({ aircraft, airports, selectedAirport, onPickAirport }) {
   useEffect(() => {
     const api = sceneApi.current;
     if (!api) return;
-    api.planeLayer.clear();
+    clearGroup(api.planeLayer);
     const positions = [];
     aircraft.forEach((plane) => {
       if (Number.isFinite(Number(plane.latitude)) && Number.isFinite(Number(plane.longitude))) {
@@ -159,11 +170,11 @@ function GlobeScene({ aircraft, airports, selectedAirport, onPickAirport }) {
   useEffect(() => {
     const api = sceneApi.current;
     if (!api) return;
-    api.airportLayer.clear();
+    clearGroup(api.airportLayer);
     airports.forEach((airport) => {
       const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(airport.iata_code === selectedAirport?.iata_code ? 0.018 : 0.009, 10, 8),
-        new THREE.MeshBasicMaterial({ color: airport.iata_code === selectedAirport?.iata_code ? "#f1b86c" : "#c5e9dd" }),
+        new THREE.SphereGeometry(selectedAirport?.id === airport.id ? 0.018 : 0.009, 10, 8),
+        new THREE.MeshBasicMaterial({ color: selectedAirport?.id === airport.id ? "#f1b86c" : "#c5e9dd" }),
       );
       marker.position.copy(toVector(airport.latitude_deg, airport.longitude_deg, 1.012));
       marker.userData.airport = airport;
