@@ -7,7 +7,7 @@ const corsHeaders = {
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "public, max-age=30" },
   });
 }
 
@@ -47,7 +47,7 @@ async function getAirportCatalog(): Promise<Airport[]> {
     airportsCache = (async () => {
       const response = await fetch("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", {
         headers: { "User-Agent": "ElsewhereTravelApp/1.0" },
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(20000),
       });
       if (!response.ok) throw new Error(`Airport catalogue HTTP ${response.status}`);
       const csv = await response.text();
@@ -145,9 +145,11 @@ Deno.serve(async (request: Request) => {
     }
 
     const query = String(body?.query || "").trim().toLowerCase().slice(0, 120);
+    const offset = Math.max(0, Math.floor(Number(body?.offset) || 0));
+    const limit = Math.max(100, Math.min(10000, Math.floor(Number(body?.limit) || 8000)));
     const all = await getAirportCatalog();
     const matches = all.filter((airport) => {
-      if (!query) return airport.type === "large_airport";
+      if (!query) return true;
       const haystack = [airport.iata_code, airport.ident, airport.name, airport.municipality, airport.iso_country]
         .filter(Boolean).join(" ").toLowerCase();
       return haystack.includes(query);
@@ -157,9 +159,9 @@ Deno.serve(async (request: Request) => {
       return rank(a) - rank(b) || a.name.localeCompare(b.name);
     });
     return json({
-      source: "OurAirports",
-      generatedAt: new Date().toISOString(),
-      airports: matches.slice(0, query ? 40 : 35),
+      source: "OurAirports", generatedAt: new Date().toISOString(), total: matches.length,
+      offset, limit, hasMore: offset + limit < matches.length,
+      airports: matches.slice(offset, offset + limit),
     });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Flight intelligence service failed" }, 502);
