@@ -70,7 +70,7 @@ export default function LiveFlightGlobe() {
   useEffect(() => {
     loadLive();
     loadAirports();
-    const timer = setInterval(() => loadLive(true), 45000);
+    const timer = setInterval(() => loadLive(true), 20000);
     return () => clearInterval(timer);
   }, [loadLive, loadAirports]);
 
