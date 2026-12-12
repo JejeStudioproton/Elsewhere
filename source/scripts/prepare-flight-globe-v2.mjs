@@ -78,10 +78,13 @@ try {
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) {
     const componentStart = layerSource.search(/function LiveFlightLayer\b/);
-    const jsxReturnMatch = layerSource.slice(componentStart).match(/\breturn\s*(?:\(\s*)?<group([^>]*)>/);
-    if (!jsxReturnMatch) throw new Error("Could not locate JSX root group in LiveFlightLayer; refusing to publish invisible trails.");
-    const insertion = componentStart + jsxReturnMatch.index + jsxReturnMatch[0].length;
-    layerSource = layerSource.slice(0, insertion) + "\\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
+    // The supplied component may wrap its JSX in fragments or helper expressions.
+    // Insert into the first actual Three.js group in this component instead of assuming
+    // that the group immediately follows the return keyword.
+    const jsxGroupMatch = layerSource.slice(componentStart).match(/<group\b([^>]*)>/);
+    if (!jsxGroupMatch) throw new Error("Could not locate a JSX group in LiveFlightLayer; refusing to publish invisible trails.");
+    const insertion = componentStart + jsxGroupMatch.index + jsxGroupMatch[0].length;
+    layerSource = layerSource.slice(0, insertion) + "\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) throw new Error("Aircraft trail rendering was not inserted.");
     writeFileSync(layerPath, layerSource);
