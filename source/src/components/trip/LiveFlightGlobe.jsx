@@ -194,8 +194,8 @@ export default function LiveFlightGlobe() {
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? <>Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo.</> : status === "loading" ? "Consultando proveedores de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones globales observadas por OpenSky. No se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y puede no incluir todas las aeronaves. La cobertura depende de los receptores y de los límites de consulta de OpenSky.</p>
-        <small><Plane size={13} /> Actualización automática cada 5 minutos · trayectorias basadas en posiciones observadas</small>
+        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B observadas por {aircraft[0]?.provider || "la fuente disponible"}. No se dibujan rutas ni destinos ficticios. {aircraft[0]?.provider === "ADSB.lol" ? "La fuente alternativa combina cuatro zonas con cobertura y no representa todos los aviones del planeta. Datos de ADSB.lol bajo licencia ODbL." : "La cobertura de OpenSky depende de los receptores y de los límites de consulta; puede no incluir todas las aeronaves."}</p>
+        <small><Plane size={13} /> Consulta automática cada 5 minutos · la fuente alternativa puede conservar la lectura hasta 15 minutos · trayectorias basadas en posiciones observadas</small>
       </aside>
     </section>
   );
