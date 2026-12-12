@@ -290,54 +290,54 @@ export default function LiveFlightGlobe() {
   const lastUpdated = updatedAt ? new Date(updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
 
   return (
-    <section className="overflow-hidden rounded-[1.75rem] border border-[#234c4b] bg-[#071b24] text-[#f7f4ee] shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-white/10 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+    <section className="overflow-hidden rounded-[1.75rem] border border-[#d8c7a6]/70 bg-[#f7f4ee] text-[#202522] shadow-[0_18px_50px_rgba(24,59,53,0.10)]">
+      <div className="flex flex-col gap-4 border-b border-[#d8c7a6]/60 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#a6cfc3]">ELSEWHERE · LIVE AIR TRAFFIC</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#183b35]">ELSEWHERE · LIVE AIR TRAFFIC</p>
           <h2 className="mt-1 font-display text-2xl font-medium sm:text-3xl">El planeta en vuelo</h2>
-          <p className="mt-1 max-w-xl text-sm text-white/65">Explora el mapa terrestre y consulta posiciones de aeronaves recibidas en directo.</p>
+          <p className="mt-1 max-w-xl text-sm text-[#626963]">Explora el mapa terrestre y consulta posiciones de aeronaves recibidas en directo.</p>
         </div>
-        <button type="button" onClick={() => loadLive()} disabled={refreshing} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/20 px-4 text-sm transition hover:bg-white/10 disabled:opacity-50">
+        <button type="button" onClick={() => loadLive()} disabled={refreshing} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#183b35] px-4 text-sm font-medium text-[#f7f4ee] transition hover:bg-[#24544b] disabled:opacity-50">
           <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} /> Actualizar
         </button>
       </div>
       <GlobeScene aircraft={aircraft} airports={airports} selectedAirport={selectedAirport} onPickAirport={setSelectedAirport} />
-      <div className="grid grid-cols-2 gap-3 border-y border-white/10 px-4 py-4 sm:grid-cols-4 sm:px-6">
-        <div className="rounded-xl bg-white/[0.06] p-3"><p className="text-xs text-white/55">Aeronaves detectadas</p><p className="mt-1 text-2xl font-semibold tabular-nums">{aircraft.length.toLocaleString()}</p></div>
-        <div className="rounded-xl bg-white/[0.06] p-3"><p className="text-xs text-white/55">En vuelo</p><p className="mt-1 text-2xl font-semibold tabular-nums">{airborne.toLocaleString()}</p></div>
-        <div className="rounded-xl bg-white/[0.06] p-3"><p className="text-xs text-white/55">Aeropuertos encontrados</p><p className="mt-1 text-2xl font-semibold tabular-nums">{airports.length.toLocaleString()}</p></div>
-        <div className="rounded-xl bg-white/[0.06] p-3"><p className="text-xs text-white/55">Última actualización</p><p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums"><Clock3 className="h-4 w-4 text-[#a6cfc3]" />{lastUpdated}</p></div>
+      <div className="grid grid-cols-2 gap-3 border-y border-[#d8c7a6]/60 bg-white/40 px-4 py-4 sm:grid-cols-4 sm:px-6">
+        <div className="rounded-xl border border-[#d8c7a6]/50 bg-white/75 p-3"><p className="text-xs text-[#68716b]">Aeronaves detectadas</p><p className="mt-1 text-2xl font-semibold tabular-nums">{aircraft.length.toLocaleString()}</p></div>
+        <div className="rounded-xl border border-[#d8c7a6]/50 bg-white/75 p-3"><p className="text-xs text-[#68716b]">En vuelo</p><p className="mt-1 text-2xl font-semibold tabular-nums">{airborne.toLocaleString()}</p></div>
+        <div className="rounded-xl border border-[#d8c7a6]/50 bg-white/75 p-3"><p className="text-xs text-[#68716b]">Aeropuertos encontrados</p><p className="mt-1 text-2xl font-semibold tabular-nums">{airports.length.toLocaleString()}</p></div>
+        <div className="rounded-xl border border-[#d8c7a6]/50 bg-white/75 p-3"><p className="text-xs text-[#68716b]">Última actualización</p><p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums"><Clock3 className="h-4 w-4 text-[#183b35]" />{lastUpdated}</p></div>
       </div>
-      <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="space-y-3">
           <label htmlFor="flight-airport-search" className="text-sm font-medium">Buscar aeropuerto</label>
-          <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3">
-            <Search className="h-4 w-4 shrink-0 text-white/45" />
-            <input id="flight-airport-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Código, ciudad o nombre…" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/35" />
+          <div className="flex items-center gap-2 rounded-xl border border-[#d8c7a6] bg-white px-3 focus-within:border-[#183b35] focus-within:ring-2 focus-within:ring-[#183b35]/10">
+            <Search className="h-4 w-4 shrink-0 text-[#7a817c]" />
+            <input id="flight-airport-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Código, ciudad o nombre…" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#8b918c]" />
           </div>
           <div className="max-h-60 space-y-1 overflow-y-auto pr-1">
             {airportStatus === "loading" && <p className="p-3 text-sm text-white/55">Buscando aeropuertos…</p>}
-            {airportStatus === "error" && <p className="p-3 text-sm text-amber-100/80">No se pudo cargar el catálogo de aeropuertos.</p>}
+            {airportStatus === "error" && <p className="p-3 text-sm text-amber-800">No se pudo cargar el catálogo de aeropuertos.</p>}
             {airportStatus === "ready" && airports.length === 0 && <p className="p-3 text-sm text-white/55">No hay coincidencias.</p>}
             {airports.map((airport) => (
               <button key={airport.id} type="button" onClick={() => setSelectedAirport(airport)} className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-white/10 ${selectedAirport?.id === airport.id ? "bg-white/10 ring-1 ring-[#a6cfc3]/40" : ""}`}>
                 <span className="flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-[#c4dfd4]/10 text-xs font-semibold text-[#c4dfd4]">{airport.iata_code || airport.ident}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{airport.name}</span><span className="block truncate text-xs text-white/50">{airport.municipality || airport.iso_country || "Ubicación disponible"}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{airport.name}</span><span className="block truncate text-xs text-[#737b75]">{airport.municipality || airport.iso_country || "Ubicación disponible"}</span></span>
                 <MapPin className="h-4 w-4 shrink-0 text-white/35" />
               </button>
             ))}
           </div>
         </div>
-        <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5">
-          <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-[#a6cfc3]" /><h3 className="font-medium">Estado de la conexión</h3></div>
+        <div className="min-w-0 rounded-2xl border border-[#d8c7a6]/60 bg-white/75 p-4 sm:p-5">
+          <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-[#183b35]" /><h3 className="font-medium">Estado de la conexión</h3></div>
           <div className="mt-3 flex items-center gap-2 text-sm">
             <span className={`h-2 w-2 rounded-full ${flightStatus === "live" ? "bg-emerald-400" : flightStatus === "loading" ? "bg-amber-300" : "bg-rose-400"}`} />
             {flightStatus === "live" ? "Datos recibidos del proveedor" : flightStatus === "loading" ? "Conectando con OpenSky…" : "Datos en directo no disponibles"}
           </div>
-          {error && <p className="mt-3 flex gap-2 text-sm text-amber-100/80"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
-          {selectedAirport && <div className="mt-4 rounded-xl bg-white/[0.06] p-3"><p className="text-xs uppercase tracking-wide text-white/45">Aeropuerto seleccionado</p><p className="mt-1 font-medium">{selectedAirport.name}</p><p className="text-sm text-white/60">{selectedAirport.iata_code || selectedAirport.ident} · {selectedAirport.municipality || selectedAirport.iso_country}</p><button type="button" onClick={() => setSelectedAirport(null)} className="mt-2 text-xs text-[#b8dacf] underline underline-offset-2">Quitar selección</button></div>}
-          <p className="mt-4 text-xs leading-relaxed text-white/45">Fuente: OpenSky Network (ADS-B) y OurAirports. Las posiciones dependen de la cobertura y de los límites del proveedor. Esto no sustituye la información oficial de aerolíneas o aeropuertos; no se muestran tarifas, puertas ni retrasos confirmados.</p>
-          <div className="mt-3 flex items-center gap-2 text-xs text-white/45"><Wifi className="h-3.5 w-3.5" /> Actualización automática cada 45 segundos cuando el servicio responde.</div>
+          {error && <p className="mt-3 flex gap-2 text-sm text-amber-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
+          {selectedAirport && <div className="mt-4 rounded-xl bg-[#f7f4ee] p-3"><p className="text-xs uppercase tracking-wide text-[#7a817c]">Aeropuerto seleccionado</p><p className="mt-1 font-medium">{selectedAirport.name}</p><p className="text-sm text-[#626963]">{selectedAirport.iata_code || selectedAirport.ident} · {selectedAirport.municipality || selectedAirport.iso_country}</p><button type="button" onClick={() => setSelectedAirport(null)} className="mt-2 text-xs font-medium text-[#183b35] underline underline-offset-2">Quitar selección</button></div>}
+          <p className="mt-4 text-xs leading-relaxed text-[#7a817c]">Fuente: OpenSky Network (ADS-B) y OurAirports. Las posiciones dependen de la cobertura y de los límites del proveedor. Esto no sustituye la información oficial de aerolíneas o aeropuertos; no se muestran tarifas, puertas ni retrasos confirmados.</p>
+          <div className="mt-3 flex items-center gap-2 text-xs text-[#7a817c]"><Wifi className="h-3.5 w-3.5" /> Actualización automática cada 45 segundos cuando el servicio responde.</div>
         </div>
       </div>
     </section>
