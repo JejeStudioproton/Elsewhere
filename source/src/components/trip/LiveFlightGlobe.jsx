@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertCircle, Clock3, Plane, RefreshCw } from "lucide-react";
-import { ElsewhereFlightGlobe } from "@/components/ElsewhereFlightGlobe";
-import { demoDataset } from "@/components/ElsewhereFlightGlobe/demo/demoData";
+import {
+  ElsewhereFlightGlobe,
+  DEMO_AIRPORTS,
+  DEMO_ROUTES,
+} from "@/components/ElsewhereFlightGlobeV2/elsewhere-globe";
 import { supabase } from "@/lib/supabaseClient";
 import "./LiveFlightGlobe.css";
 
@@ -74,32 +77,49 @@ export default function LiveFlightGlobe() {
     return () => clearInterval(timer);
   }, [loadLive, loadAirports]);
 
-  const dataset = useMemo(() => {
-    const liveAirports = airports
+  const globeAirports = useMemo(() => {
+    const mapped = airports
       .filter((p) => Number.isFinite(Number(p.latitude_deg)) && Number.isFinite(Number(p.longitude_deg)))
+      .filter((p) => !p.type || p.type !== "closed")
       .map((p) => ({
         id: `ourairports-${p.id}`,
-        code: p.iata_code || p.ident || undefined,
+        icao: p.ident || undefined,
+        iata: p.iata_code || undefined,
         name: p.name || p.ident || "Aeropuerto",
         city: p.municipality || p.iso_region || p.iso_country || "Ubicación no disponible",
-        country: p.iso_country || "",
+        country: p.iso_country || "Desconocido",
+        countryCode: p.iso_country || undefined,
         lat: Number(p.latitude_deg),
         lon: Number(p.longitude_deg),
+        tier: p.type === "large_airport" ? 2 : p.type === "medium_airport" ? 3 : p.type === "small_airport" ? 5 : 4,
+        provenance: "static",
       }));
     const byId = new Map();
-    [...demoDataset.airports, ...liveAirports].forEach((airport) => byId.set(airport.id, airport));
-    return {
-      airports: [...byId.values()],
-      destinations: demoDataset.destinations,
-      routes: demoDataset.routes,
-      meta: {
-        isDemo: true,
-        sourceLabel: "Aeropuertos de referencia + rutas ilustrativas; ADS-B consultado por separado",
-      },
-    };
-  // El dataset del globo solo depende del catálogo. La marca temporal se pinta fuera:
-  // incluir updatedAt aquí reconstruía el dataset cada 20 s y podía reiniciar la escena 3D.
+    [...DEMO_AIRPORTS, ...mapped].forEach((airport) => byId.set(airport.id, airport));
+    return [...byId.values()];
   }, [airports]);
+
+  const liveFlights = useMemo(() => aircraft
+    .map((item) => {
+      const lat = Number(item.latitude ?? item.lat);
+      const lon = Number(item.longitude ?? item.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+      const heading = Number(item.heading ?? item.headingDeg ?? 0);
+      const timestampRaw = Number(item.timestamp ?? item.lastContact ?? Date.now());
+      return {
+        id: String(item.icao24 || item.id || item.callsign || `${lat},${lon}`),
+        provider: "OpenSky Network · ADS-B",
+        callsign: item.callsign || undefined,
+        lat,
+        lon,
+        headingDeg: Number.isFinite(heading) ? heading : 0,
+        altitudeM: Number.isFinite(Number(item.altitudeM)) ? Number(item.altitudeM) : undefined,
+        speedMps: Number.isFinite(Number(item.speedMps)) ? Number(item.speedMps) : undefined,
+        timestamp: timestampRaw < 100000000000 ? timestampRaw * 1000 : timestampRaw,
+        onGround: Boolean(item.onGround),
+      };
+    })
+    .filter(Boolean), [aircraft]);
 
   const airborne = aircraft.filter((item) => !item.onGround).length;
   const lastUpdated = updatedAt
@@ -112,7 +132,7 @@ export default function LiveFlightGlobe() {
         <div>
           <p className="live-flight-eyebrow">ELSEWHERE · FLIGHT INTELLIGENCE</p>
           <h2>El mundo, en movimiento</h2>
-          <p>El globo 3D original, con textura detallada, capas interactivas, búsqueda, selección y controles de cámara.</p>
+          <p>Globo terráqueo 3D interactivo con detalle progresivo, búsqueda, selección y cámara controlable.</p>
         </div>
         <button className="live-flight-refresh" onClick={() => loadLive()} disabled={refreshing}>
           <RefreshCw size={16} className={refreshing ? "spin" : ""} /> Actualizar datos
@@ -126,16 +146,17 @@ export default function LiveFlightGlobe() {
         <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(130,130,130,.12)", color: "var(--text-secondary, #626b66)" }}>
           <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Rutas y destinos: ilustrativos
         </span>
-        <span style={{ color: "var(--text-secondary, #626b66)" }}>Las etiquetas de aeropuertos aparecen progresivamente al acercarte.</span>
+        <span style={{ color: "var(--text-secondary, #626b66)" }}>Los aeropuertos aparecen progresivamente al acercarte.</span>
       </div>
       <div className="live-flight-original-globe">
         <ElsewhereFlightGlobe
-          data={dataset}
-          aircraft={aircraft}
+          airports={globeAirports}
+          routes={DEMO_ROUTES}
+          liveFlights={liveFlights}
           title="Explora el mundo"
-          height="clamp(520px, 68vw, 780px)"
           autoRotate
-          showBrowser
+          quality="auto"
+          style={{ height: "clamp(520px, 68vw, 780px)", width: "100%" }}
         />
       </div>
 
@@ -150,7 +171,7 @@ export default function LiveFlightGlobe() {
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? "El proveedor ha devuelto posiciones ADS-B en directo." : status === "loading" ? "Consultando el proveedor de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo consultado. Las rutas y destinos que se muestran en el globo son ilustrativos: no confirman vuelos comerciales, horarios, tarifas ni disponibilidad. Los aviones pequeños representan posiciones ADS-B recibidas; la cobertura depende del proveedor. El catálogo incluye aeropuertos y aeródromos publicados por OurAirports. Las rutas siguen siendo ilustrativas.</p>
+        <p>Los aeropuertos proceden del catálogo consultado. Las rutas que se muestran son ilustrativas y no confirman vuelos comerciales ni horarios. Los aviones representan posiciones ADS-B recibidas; la cobertura depende del proveedor.</p>
         <small><Plane size={13} /> Actualización automática cada 20 segundos · cobertura ADS-B no garantizada</small>
       </aside>
     </section>
