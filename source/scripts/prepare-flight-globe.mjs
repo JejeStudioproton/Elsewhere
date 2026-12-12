@@ -3,7 +3,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = dirname(fileURLToPath(import.meta.url));
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const archive = resolve(root, "../interactive-3d-flight-globe.zip");
 const target = resolve(root, "src/components/ElsewhereFlightGlobe");
 if (!existsSync(archive)) {
