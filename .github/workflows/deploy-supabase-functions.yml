@@ -70,6 +70,7 @@ jobs:
           supabase functions deploy resolvePlaceImage --project-ref "$SUPABASE_PROJECT_ID" --yes
           supabase functions deploy generateItinerary --project-ref "$SUPABASE_PROJECT_ID" --yes
           supabase functions deploy groqChat --project-ref "$SUPABASE_PROJECT_ID" --yes
+          supabase functions deploy flight-intelligence --project-ref "$SUPABASE_PROJECT_ID" --yes
 
       - name: Smoke test public place discovery
         env:
