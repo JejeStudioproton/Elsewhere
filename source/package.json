@@ -12,7 +12,9 @@
     "i18n:audit": "node scripts/audit-i18n.mjs",
     "i18n:audit:json": "node scripts/audit-i18n.mjs --json",
     "i18n:check": "node scripts/check-i18n-catalog.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node scripts/prepare-flight-globe.mjs",
+    "prebuild": "node scripts/prepare-flight-globe.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.64",
