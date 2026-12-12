@@ -8,6 +8,7 @@ const SERVICE = "flight-intelligence";
 
 export default function LiveFlightGlobe() {
   const [aircraft, setAircraft] = useState([]);
+  const [trailHistory, setTrailHistory] = useState({});
   const [airports, setAirports] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -37,6 +38,28 @@ export default function LiveFlightGlobe() {
     }
   }, []);
 
+  // Keep only timestamped positions actually received from OpenSky. These points form the
+  // aircraft trails; no destination or future path is guessed.
+  useEffect(() => {
+    if (!aircraft.length) return;
+    setTrailHistory((previous) => {
+      const next = {};
+      for (const item of aircraft) {
+        if (item.onGround) continue;
+        const lat = Number(item.latitude ?? item.lat);
+        const lon = Number(item.longitude ?? item.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        const id = String(item.icao24 || item.id || item.callsign || (lat + "," + lon));
+        const rawTime = Number(item.lastContact ?? item.timestamp ?? Date.now() / 1000);
+        const timestamp = rawTime < 100000000000 ? rawTime * 1000 : rawTime;
+        const old = previous[id] || [];
+        const last = old[old.length - 1];
+        if (!last || timestamp > last.timestamp + 30000) next[id] = [...old, { lat, lon, timestamp }].slice(-24);
+        else next[id] = old;
+      }
+      return next;
+    });
+  }, [aircraft]);
   const loadAirports = useCallback(async () => {
     if (!supabase) return;
     try {
@@ -69,7 +92,7 @@ export default function LiveFlightGlobe() {
   useEffect(() => {
     loadLive();
     loadAirports();
-    const timer = setInterval(() => loadLive(true), 900000);
+    const timer = setInterval(() => loadLive(true), 300000);
     return () => clearInterval(timer);
   }, [loadLive, loadAirports]);
 
@@ -104,8 +127,10 @@ export default function LiveFlightGlobe() {
       // OpenSky entrega baroAltitude y velocity; convertirlos al contrato del globo evita perder altitud y velocidad.
       const altitudeRaw = item.altitudeM ?? item.baroAltitude;
       const speedRaw = item.speedMps ?? item.velocity;
+      const id = String(item.icao24 || item.id || item.callsign || (lat + "," + lon));
       return {
-        id: String(item.icao24 || item.id || item.callsign || `${lat},${lon}`),
+        id,
+        trail: trailHistory[id] || [],
         provider: item.provider || "ADS-B · posición recibida",
         callsign: item.callsign || undefined,
         lat,
@@ -117,7 +142,7 @@ export default function LiveFlightGlobe() {
         onGround: Boolean(item.onGround),
       };
     })
-    .filter(Boolean), [aircraft]);
+    .filter(Boolean), [aircraft, trailHistory]);
 
   const airborne = aircraft.filter((item) => !item.onGround).length;
   const lastUpdated = updatedAt
@@ -170,7 +195,7 @@ export default function LiveFlightGlobe() {
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? <>Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo.</> : status === "loading" ? "Consultando proveedores de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
         <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones globales observadas por OpenSky. No se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y puede no incluir todas las aeronaves. La cobertura depende de los receptores y de los límites de consulta de OpenSky.</p>
-        <small><Plane size={13} /> Actualización automática cada 15 minutos · cobertura ADS-B no garantizada</small>
+        <small><Plane size={13} /> Actualización automática cada 5 minutos · trayectorias basadas en posiciones observadas</small>
       </aside>
     </section>
   );
