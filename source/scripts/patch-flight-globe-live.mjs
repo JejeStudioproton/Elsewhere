@@ -50,11 +50,9 @@ await edit("engine/GlobeEngine.ts",[
     return { data, id: data.id, local: latLonToVec3(data.lat, data.lon, 1), index, label, state: 0 };`],
 ["      const el = m.label;\n      if (!layerOn || !want) {","      const el = m.label;\n      if (!el) return;\n      if (!layerOn || !want) {"],
 ["      for (const m of list) {\n        const w = this.v1.copy(m.local)","      for (const m of list) {\n        if (type === \"airport\" && m.index >= 1000) continue;\n        const w = this.v1.copy(m.local)"],
-["    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.05, COLOR_IVORY, COLOR_GREEN, 0);", `    const dotScore = (m: MarkerVis<Airport>) => { let h = 0; for (let i = 0; i < m.id.length; i++) h = (h * 31 + m.id.charCodeAt(i)) | 0; return Math.abs(h); };
-    const curatedAirportDots = this.airports.filter((m) => !m.id.startsWith("ourairports-"));
-    const catalogueDots = this.airports.filter((m) => { if (!m.id.startsWith("ourairports-")) return false; const code = m.data.code || ""; let h = 0; for (let i = 0; i < m.id.length; i++) h = (h * 31 + m.id.charCodeAt(i)) | 0; return /^[A-Z]{3}$/.test(code) ? Math.abs(h % 5) === 0 : Math.abs(h % 97) === 0; }).sort((a,b) => dotScore(a) - dotScore(b));
-    const airportDots = [...curatedAirportDots, ...catalogueDots].slice(0, 1100);
-    this.airportPoints = this.makeMarkerPoints(airportDots, 1.005, 0.022, COLOR_IVORY, COLOR_GREEN, 0);`],
+["    this.airports.forEach((m) => this.airportById.set(m.id, m));", `    this.airports.sort((a, b) => { const ac = /^[A-Z]{3}$/.test(a.data.code || "") ? 0 : 1; const bc = /^[A-Z]{3}$/.test(b.data.code || "") ? 0 : 1; return ac - bc || a.id.localeCompare(b.id); });
+    this.airports.forEach((m) => this.airportById.set(m.id, m));`],
+["    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.05, COLOR_IVORY, COLOR_GREEN, 0);", "    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.012, COLOR_IVORY, COLOR_GREEN, 0);\n    this.airportPoints.geometry.setDrawRange(0, Math.min(500, this.airports.length));"],
 ["  setLayers(layers: GlobeLayers) {",`  setAircraft(aircraft: Array<{latitude:number;longitude:number;onGround?:boolean;heading?:number|null}>) {
     if (this.liveAircraftPoints) {
       this.globe.remove(this.liveAircraftPoints);
@@ -79,6 +77,7 @@ await edit("engine/GlobeEngine.ts",[
   }
 
   setLayers(layers: GlobeLayers) {`],
-["    if (this.trailPoints) this.trailPoints.visible = this.layers.flights;\n","    if (this.trailPoints) this.trailPoints.visible = this.layers.flights;\n    if (this.liveAircraftPoints) this.liveAircraftPoints.visible = this.layers.flights;\n"]
+["    if (this.trailPoints) this.trailPoints.visible = this.layers.flights;\n","    if (this.trailPoints) this.trailPoints.visible = this.layers.flights;\n    if (this.liveAircraftPoints) this.liveAircraftPoints.visible = this.layers.flights;\n"],
+["    this.updateRoutes(dt, time);\n    this.updateAircraft(time);", "    if (this.airportPoints) { const count = this.dist > 2.9 ? 500 : this.dist > 2.45 ? 1200 : this.dist > 2.0 ? 3000 : this.dist > 1.65 ? 7000 : this.airports.length; this.airportPoints.geometry.setDrawRange(0, Math.min(count, this.airports.length)); }\n    this.updateRoutes(dt, time);\n    this.updateAircraft(time);"]
 ]);
 console.log("Live ADS-B layer patch script created.");
