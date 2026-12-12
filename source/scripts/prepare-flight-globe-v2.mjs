@@ -82,7 +82,7 @@ try {
     // Insert into the first actual Three.js group in this component instead of assuming
     // that the group immediately follows the return keyword.
     const jsxGroupMatch = layerSource.slice(componentStart).match(/<group\b([^>]*)>/);
-    if (!jsxGroupMatch) throw new Error("Could not locate a JSX group in LiveFlightLayer; refusing to publish invisible trails.");
+    if (!jsxGroupMatch) throw new Error("Could not locate a JSX group in LiveFlightLayer. Component source excerpt: " + layerSource.slice(componentStart, componentStart + 2400).replace(/\\s+/g, " "));
     const insertion = componentStart + jsxGroupMatch.index + jsxGroupMatch[0].length;
     layerSource = layerSource.slice(0, insertion) + "\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
   }
