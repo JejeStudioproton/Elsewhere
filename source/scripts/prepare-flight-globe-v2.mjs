@@ -86,7 +86,6 @@ try {
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) throw new Error("Aircraft trail rendering was not inserted.");
     writeFileSync(layerPath, layerSource);
-  }
   console.log("ELSEWHERE Flight Globe v2 prepared with observed aircraft trails.");
 
 } finally {
