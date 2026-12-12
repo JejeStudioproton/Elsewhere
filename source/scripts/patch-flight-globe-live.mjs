@@ -15,7 +15,7 @@ await edit("types.ts",[
 ["  data?: FlightGlobeDataset;\n","  data?: FlightGlobeDataset;\n  aircraft?: FlightAircraft[];\n"]
 ]);
 await edit("ElsewhereFlightGlobe.tsx",[
-["  FlightGlobeDataset,\n","  FlightGlobeDataset,\n  FlightAircraft,\n"],
+
 ["      data,\n      loadData,\n","      data,\n      aircraft = [],\n      loadData,\n"],
 ["    useEffect(() => {\n      engine?.setLayers(layers);\n    }, [engine, layers]);","    useEffect(() => {\n      engine?.setLayers(layers);\n    }, [engine, layers]);\n    useEffect(() => { if (engine) engine.setAircraft(aircraft); }, [engine, aircraft]);"]
 ]);
