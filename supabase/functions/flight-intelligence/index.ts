@@ -95,7 +95,7 @@ async function liveAircraft() {
   const payload = await response.json();
   if (!Array.isArray(payload?.states)) throw new Error("OpenSky no devolvió estados de aeronaves.");
   const aircraft = payload.states
-    .filter((s: unknown[]) => Array.isArray(s) && Number.isFinite(Number(s[5])) && Number.isFinite(Number(s[6])))
+    .filter((s: unknown[]) => Array.isArray(s) && s[5] != null && s[6] != null && Number.isFinite(Number(s[5])) && Number.isFinite(Number(s[6])))
     .slice(0, 12000)
     .map((s: unknown[]) => ({
       icao24: String(s[0] || ""),
