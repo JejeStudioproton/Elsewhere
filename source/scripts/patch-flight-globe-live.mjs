@@ -48,7 +48,7 @@ await edit("engine/GlobeEngine.ts",[
       this.opts.labelLayer.appendChild(label);
     }
     return { data, id: data.id, local: latLonToVec3(data.lat, data.lon, 1), index, label, state: 0 };`],
-["      const el = m.label;\n      if (!layerOn || !want || (el.className.includes("ewg-label--airport") && m.index >= (this.dist > 2.9 ? 30 : this.dist > 2.45 ? 100 : this.dist > 2.0 ? 250 : this.dist > 1.65 ? 500 : 1000))) {","      const el = m.label;\n      if (!el) return;\n      if (!layerOn || !want) {"],
+[`      const el = m.label;\n      if (!layerOn || !want || (el.className.includes("ewg-label--airport") && m.index >= (this.dist > 2.9 ? 30 : this.dist > 2.45 ? 100 : this.dist > 2.0 ? 250 : this.dist > 1.65 ? 500 : 1000))) {`,`      const el = m.label;\n      if (!el) return;\n      if (!layerOn || !want) {`],
 ["      for (const m of list) {\n        const w = this.v1.copy(m.local)","      for (const m of list) {\n        if (type === \"airport\" && m.index >= 1000) continue;\n        const w = this.v1.copy(m.local)"],
 ["    this.airports.forEach((m) => this.airportById.set(m.id, m));", `    this.airports.sort((a, b) => { const ac = /^[A-Z]{3}$/.test(a.data.code || "") ? 0 : 1; const bc = /^[A-Z]{3}$/.test(b.data.code || "") ? 0 : 1; return ac - bc || a.id.localeCompare(b.id); });
     this.airports.forEach((m) => this.airportById.set(m.id, m));`],
