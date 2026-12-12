@@ -72,6 +72,19 @@ jobs:
           supabase functions deploy groqChat --project-ref "$SUPABASE_PROJECT_ID" --yes
           supabase functions deploy flight-intelligence --project-ref "$SUPABASE_PROJECT_ID" --yes
 
+      - name: Smoke test live flight intelligence endpoint
+        env:
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          URL="https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/flight-intelligence"
+          STATUS=$(curl --silent --show-error --max-time 45 -o /tmp/flight-intelligence-response.json -w "%{http_code}" -X POST "$URL" -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" --data '{"mode":"airports","query":"Tenerife"}')
+          echo "flight-intelligence airport lookup HTTP status: $STATUS"
+          STATUS_CODE="$STATUS" node -e 'const fs=require("node:fs"); const raw=fs.readFileSync("/tmp/flight-intelligence-response.json","utf8"); console.log("Response preview:",raw.slice(0,1000)); if(process.env.STATUS_CODE!=="200") process.exit(1); const data=JSON.parse(raw); if(!Array.isArray(data.airports)||data.airports.length===0) { console.error("Airport lookup returned no results"); process.exit(1); } console.log("Airport results:",data.airports.length,"source:",data.source);'
+          STATUS=$(curl --silent --show-error --max-time 45 -o /tmp/flight-intelligence-live.json -w "%{http_code}" -X POST "$URL" -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" --data '{"mode":"live"}')
+          echo "flight-intelligence live snapshot HTTP status: $STATUS"
+          STATUS_CODE="$STATUS" node -e 'const fs=require("node:fs"); const raw=fs.readFileSync("/tmp/flight-intelligence-live.json","utf8"); console.log("Live response preview:",raw.slice(0,1000)); if(process.env.STATUS_CODE!=="200") process.exit(1); const data=JSON.parse(raw); if(!Array.isArray(data.aircraft)||!data.sourceStatus) { console.error("Live endpoint returned an unexpected response shape"); process.exit(1); } console.log("Source status:",data.sourceStatus,"aircraft:",data.aircraft.length,"updated:",data.generatedAt);'
+
       - name: Smoke test public place discovery
         env:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
