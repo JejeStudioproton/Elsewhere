@@ -41,11 +41,29 @@ export default function LiveFlightGlobe() {
   const loadAirports = useCallback(async () => {
     if (!supabase) return;
     try {
-      const { data, error: requestError } = await supabase.functions.invoke(SERVICE, { body: { mode: "airports", query: "" } });
-      if (requestError) throw requestError;
-      setAirports(Array.isArray(data?.airports) ? data.airports : []);
-    } catch {
-      setAirports([]);
+      const pageSize = 8000;
+      const first = await supabase.functions.invoke(SERVICE, { body: { mode: "airports", query: "", offset: 0, limit: pageSize } });
+      if (first.error) throw first.error;
+      if (!Array.isArray(first.data?.airports)) throw new Error(first.data?.error || "Catálogo de aeropuertos no válido");
+      const collected = [...first.data.airports];
+      const total = Number(first.data.total) || collected.length;
+      const offsets = [];
+      for (let offset = pageSize; offset < total; offset += pageSize) offsets.push(offset);
+      for (let i = 0; i < offsets.length; i += 3) {
+        const pages = await Promise.all(offsets.slice(i, i + 3).map((offset) =>
+          supabase.functions.invoke(SERVICE, { body: { mode: "airports", query: "", offset, limit: pageSize } })
+        ));
+        for (const page of pages) {
+          if (page.error) throw page.error;
+          if (!Array.isArray(page.data?.airports)) throw new Error(page.data?.error || "Página de aeropuertos no válida");
+          collected.push(...page.data.airports);
+        }
+      }
+      const unique = new Map();
+      for (const airport of collected) unique.set(String(airport.id), airport);
+      setAirports([...unique.values()]);
+    } catch (e) {
+      setError((current) => current || e?.message || "No se pudo cargar el catálogo mundial de aeropuertos.");
     }
   }, []);
 
@@ -103,6 +121,7 @@ export default function LiveFlightGlobe() {
       <div className="live-flight-original-globe">
         <ElsewhereFlightGlobe
           data={dataset}
+          aircraft={aircraft}
           title="Explora el mundo"
           height="clamp(520px, 68vw, 780px)"
           autoRotate
@@ -113,7 +132,7 @@ export default function LiveFlightGlobe() {
       <div className="live-flight-stats">
         <div><span>Posiciones ADS-B recibidas</span><strong>{aircraft.length.toLocaleString()}</strong></div>
         <div><span>Aeronaves en vuelo</span><strong>{airborne.toLocaleString()}</strong></div>
-        <div><span>Catálogo de aeropuertos</span><strong>{airports.length.toLocaleString()}</strong></div>
+        <div><span>Aeropuertos cargados</span><strong>{airports.length.toLocaleString()}</strong></div>
         <div><span><Clock3 size={14} /> Última lectura</span><strong className="live-flight-time">{lastUpdated}</strong></div>
       </div>
 
@@ -121,8 +140,8 @@ export default function LiveFlightGlobe() {
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? "El proveedor ha devuelto posiciones ADS-B en directo." : status === "loading" ? "Consultando el proveedor de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo consultado. Las rutas y destinos que se muestran en el globo son ilustrativos: no confirman vuelos comerciales, horarios, tarifas ni disponibilidad. El contador ADS-B refleja la respuesta del proveedor, pero las posiciones individuales todavía no se dibujan como aeronaves sobre este globo.</p>
-        <small><Plane size={13} /> Actualización automática cada 45 segundos · cobertura ADS-B no garantizada</small>
+        <p>Los aeropuertos proceden del catálogo consultado. Las rutas y destinos que se muestran en el globo son ilustrativos: no confirman vuelos comerciales, horarios, tarifas ni disponibilidad. Los aviones pequeños representan posiciones ADS-B recibidas; la cobertura depende del proveedor. El catálogo incluye aeropuertos y aeródromos publicados por OurAirports. Las rutas siguen siendo ilustrativas.</p>
+        <small><Plane size={13} /> Actualización automática cada 20 segundos · cobertura ADS-B no garantizada</small>
       </aside>
     </section>
   );
