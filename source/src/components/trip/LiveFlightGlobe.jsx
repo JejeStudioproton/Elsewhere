@@ -119,6 +119,15 @@ export default function LiveFlightGlobe() {
         </button>
       </header>
 
+      <div aria-label="Leyenda del globo" style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", margin: "0 0 12px", fontSize: "13px" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(33,112,83,.12)", color: "var(--text-primary, #183b35)" }}>
+          <span aria-hidden="true" style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2b9b70", display: "inline-block" }} /> Aviones: posiciones ADS-B recibidas
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(130,130,130,.12)", color: "var(--text-secondary, #626b66)" }}>
+          <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Rutas y destinos: ilustrativos
+        </span>
+        <span style={{ color: "var(--text-secondary, #626b66)" }}>Las etiquetas de aeropuertos aparecen progresivamente al acercarte.</span>
+      </div>
       <div className="live-flight-original-globe">
         <ElsewhereFlightGlobe
           data={dataset}

@@ -21,7 +21,7 @@ await edit("ElsewhereFlightGlobe.tsx",[
 ]);
 await edit("engine/GlobeEngine.ts",[
 ["  label: HTMLDivElement;\n","  label: HTMLDivElement | null;\n"],
-["  private airportPoints: THREE.Points | null = null;\n","  private airportPoints: THREE.Points | null = null;\n  private liveAircraftPoints: THREE.Points | null = null;\n"],
+["  private airportPoints: THREE.Points | null = null;\n","  private airportPoints: THREE.Points | null = null;\n  private liveAircraftPoints: THREE.InstancedMesh | null = null;\n"],
 ["    for (const m of [...this.airports, ...this.dests]) m.label.remove();","    for (const m of [...this.airports, ...this.dests]) m.label?.remove();"],
 [`    const label = document.createElement("div");
     label.className = \`ewg-label ewg-label--\${kind}\`;
@@ -37,7 +37,7 @@ await edit("engine/GlobeEngine.ts",[
       label,
       state: 0,
     };`,
-`    const shouldLabel = kind === "destination" || index < 600;
+`    const shouldLabel = kind === "destination" || index < 1000;
     let label: HTMLDivElement | null = null;
     if (shouldLabel) {
       label = document.createElement("div");
@@ -48,44 +48,59 @@ await edit("engine/GlobeEngine.ts",[
       this.opts.labelLayer.appendChild(label);
     }
     return { data, id: data.id, local: latLonToVec3(data.lat, data.lon, 1), index, label, state: 0 };`],
-["      const el = m.label;\n      if (!layerOn || !want) {","      const el = m.label;\n      if (!el) return;\n      if (!layerOn || !want) {"],
+[`      const el = m.label;\n      if (!layerOn || !want) {`,`      const el = m.label;\n      if (!el) return;\n      if (!layerOn || !want || (el.className.includes("ewg-label--airport") && m.index >= (this.dist > 2.9 ? 30 : this.dist > 2.45 ? 100 : this.dist > 2.0 ? 250 : this.dist > 1.65 ? 500 : 1000))) {`],
 ["      for (const m of list) {\n        const w = this.v1.copy(m.local)","      for (const m of list) {\n        if (type === \"airport\" && m.index >= 1000) continue;\n        const w = this.v1.copy(m.local)"],
 ["    this.airports.forEach((m) => this.airportById.set(m.id, m));", `    this.airports.sort((a, b) => { const ac = /^[A-Z]{3}$/.test(a.data.code || "") ? 0 : 1; const bc = /^[A-Z]{3}$/.test(b.data.code || "") ? 0 : 1; return ac - bc || a.id.localeCompare(b.id); });
     this.airports.forEach((m) => this.airportById.set(m.id, m));`],
 ["    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.05, COLOR_IVORY, COLOR_GREEN, 0);", "    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.012, COLOR_IVORY, COLOR_GREEN, 0);\n    this.airportPoints.geometry.setDrawRange(0, Math.min(500, this.airports.length));"],
 ["  setLayers(layers: GlobeLayers) {",`  setAircraft(aircraft: Array<{latitude:number;longitude:number;onGround?:boolean;heading?:number|null}>) {
     const valid = aircraft.filter(a => !a.onGround && Number.isFinite(a.latitude) && Number.isFinite(a.longitude) && Math.abs(a.latitude)<=90 && Math.abs(a.longitude)<=180);
-    if (!valid.length) {
-      if (this.liveAircraftPoints) this.liveAircraftPoints.geometry.setDrawRange(0, 0);
-      return;
+    if (!valid.length) { if (this.liveAircraftPoints) this.liveAircraftPoints.count = 0; return; }
+    if (!this.liveAircraftPoints || this.liveAircraftPoints.instanceMatrix.count < valid.length) {
+      if (this.liveAircraftPoints) {
+        this.globe.remove(this.liveAircraftPoints);
+        this.liveAircraftPoints.geometry.dispose();
+        (this.liveAircraftPoints.material as THREE.Material).dispose();
+      }
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.95); shape.lineTo(0.13, 0.12); shape.lineTo(0.62, -0.22);
+      shape.lineTo(0.62, -0.38); shape.lineTo(0.13, -0.22); shape.lineTo(0.12, -0.68);
+      shape.lineTo(0.27, -0.86); shape.lineTo(0.27, -0.96); shape.lineTo(0, -0.86);
+      shape.lineTo(-0.27, -0.96); shape.lineTo(-0.27, -0.86); shape.lineTo(-0.12, -0.68);
+      shape.lineTo(-0.13, -0.22); shape.lineTo(-0.62, -0.38); shape.lineTo(-0.62, -0.22);
+      shape.lineTo(-0.13, 0.12); shape.closePath();
+      const geometry = new THREE.ShapeGeometry(shape);
+      const material = new THREE.MeshBasicMaterial({ color: 0xf7f4ee, side: THREE.DoubleSide, transparent: true, opacity: 0.98, depthWrite: false });
+      this.liveAircraftPoints = new THREE.InstancedMesh(geometry, material, Math.max(valid.length, 256));
+      this.liveAircraftPoints.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.liveAircraftPoints.frustumCulled = false;
+      this.liveAircraftPoints.renderOrder = 8;
+      this.globe.add(this.liveAircraftPoints);
     }
-    const existing = this.liveAircraftPoints?.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
-    if (this.liveAircraftPoints && existing && existing.count >= valid.length) {
-      const values = existing.array as Float32Array;
-      valid.forEach((a,i) => { const p=latLonToVec3(a.latitude,a.longitude,1.012); values[i*3]=p.x; values[i*3+1]=p.y; values[i*3+2]=p.z; });
-      existing.needsUpdate = true;
-      this.liveAircraftPoints.geometry.setDrawRange(0, valid.length);
-      this.liveAircraftPoints.visible = this.layers.flights;
-      return;
-    }
-    if (this.liveAircraftPoints) {
-      this.globe.remove(this.liveAircraftPoints);
-      this.liveAircraftPoints.geometry.dispose();
-      (this.liveAircraftPoints.material as THREE.Material).dispose();
-      this.liveAircraftPoints = null;
-    }
-    const positions = new Float32Array(valid.length*3);
-    valid.forEach((a,i) => { const p=latLonToVec3(a.latitude,a.longitude,1.012); positions.set([p.x,p.y,p.z],i*3); });
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
-    const canvas=document.createElement("canvas"); canvas.width=32; canvas.height=32;
-    const ctx=canvas.getContext("2d");
-    if(ctx){ctx.translate(16,16);ctx.fillStyle="#fff8e9";ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(3,-3);ctx.lineTo(13,3);ctx.lineTo(13,6);ctx.lineTo(3,3);ctx.lineTo(2,11);ctx.lineTo(6,14);ctx.lineTo(6,16);ctx.lineTo(0,14);ctx.lineTo(-6,16);ctx.lineTo(-6,14);ctx.lineTo(-2,11);ctx.lineTo(-3,3);ctx.lineTo(-13,6);ctx.lineTo(-13,3);ctx.lineTo(-3,-3);ctx.closePath();ctx.fill();}
-    const texture=new THREE.CanvasTexture(canvas);
-    const material=new THREE.PointsMaterial({color:0xf7f4ee,map:texture,transparent:true,alphaTest:.18,size:9,sizeAttenuation:false,depthWrite:false});
-    this.liveAircraftPoints=new THREE.Points(geometry,material);
-    this.liveAircraftPoints.frustumCulled=false; this.liveAircraftPoints.renderOrder=8;
-    this.liveAircraftPoints.visible=this.layers.flights; this.globe.add(this.liveAircraftPoints);
+    const mesh = this.liveAircraftPoints;
+    const radial = new THREE.Vector3(), north = new THREE.Vector3(), east = new THREE.Vector3();
+    const forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
+    const basis = new THREE.Matrix4(), rotation = new THREE.Quaternion(), position = new THREE.Vector3();
+    const scale = new THREE.Vector3(), matrix = new THREE.Matrix4();
+    valid.forEach((a, i) => {
+      const lat = a.latitude * Math.PI / 180, lon = a.longitude * Math.PI / 180;
+      radial.copy(latLonToVec3(a.latitude, a.longitude, 1.014)).normalize();
+      north.set(-Math.sin(lat) * Math.cos(lon), Math.cos(lat), -Math.sin(lat) * Math.sin(lon)).normalize();
+      east.set(-Math.sin(lon), 0, Math.cos(lon)).normalize();
+      const heading = Number.isFinite(a.heading) ? (a.heading as number) * Math.PI / 180 : 0;
+      forward.copy(north).multiplyScalar(Math.cos(heading)).addScaledVector(east, Math.sin(heading)).normalize();
+      right.crossVectors(radial, forward).normalize();
+      up.copy(radial);
+      basis.makeBasis(right, forward, up);
+      rotation.setFromRotationMatrix(basis);
+      position.copy(radial).multiplyScalar(1.014);
+      scale.setScalar(0.009);
+      matrix.compose(position, rotation, scale);
+      mesh.setMatrixAt(i, matrix);
+    });
+    mesh.count = valid.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.visible = this.layers.flights;
   }
 
   setLayers(layers: GlobeLayers) {`],
