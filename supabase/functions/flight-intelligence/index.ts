@@ -95,7 +95,6 @@ async function fetchOpenSkySnapshot() {
     .filter((s: unknown[]) => Array.isArray(s) && s[5] != null && s[6] != null &&
       Number.isFinite(Number(s[5])) && Number.isFinite(Number(s[6])) &&
       Number(s[5]) >= -180 && Number(s[5]) <= 180 && Number(s[6]) >= -90 && Number(s[6]) <= 90)
-    )
     .slice(0, 12000)
     .map((s: unknown[]) => ({
       icao24: String(s[0] || ""), callsign: String(s[1] || "").trim(), originCountry: String(s[2] || ""),
