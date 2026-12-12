@@ -78,7 +78,7 @@ try {
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) {
     const componentStart = layerSource.search(/function LiveFlightLayer\b/);
-    const jsxReturnMatch = layerSource.slice(componentStart).match(/\\breturn\\s*(?:\\(\\s*)?<group([^>]*)>/);
+    const jsxReturnMatch = layerSource.slice(componentStart).match(/\breturn\s*(?:\(\s*)?<group([^>]*)>/);
     if (!jsxReturnMatch) throw new Error("Could not locate JSX root group in LiveFlightLayer; refusing to publish invisible trails.");
     const insertion = componentStart + jsxReturnMatch.index + jsxReturnMatch[0].length;
     layerSource = layerSource.slice(0, insertion) + "\\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
