@@ -90,7 +90,7 @@ async function liveAircraft() {
   try {
     const response = await fetch("https://opensky-network.org/api/states/all", {
       headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(25000),
     });
     if (!response.ok) {
       if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "OpenSky no responde ahora; se muestran las últimas posiciones recibidas." };
