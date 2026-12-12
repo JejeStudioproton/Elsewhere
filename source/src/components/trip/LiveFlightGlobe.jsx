@@ -293,7 +293,7 @@ export default function LiveFlightGlobe() {
     <section className="overflow-hidden rounded-[1.75rem] border border-[#d8c7a6]/70 bg-[#f7f4ee] text-[#202522] shadow-[0_18px_50px_rgba(24,59,53,0.10)]">
       <div className="flex flex-col gap-4 border-b border-[#d8c7a6]/60 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#183b35]">ELSEWHERE · LIVE AIR TRAFFIC</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#183b35]">ELSEWHERE · VUELOS EN DIRECTO</p>
           <h2 className="mt-1 font-display text-2xl font-medium sm:text-3xl">El planeta en vuelo</h2>
           <p className="mt-1 max-w-xl text-sm text-[#626963]">Explora el mapa terrestre y consulta posiciones de aeronaves recibidas en directo.</p>
         </div>
@@ -316,14 +316,14 @@ export default function LiveFlightGlobe() {
             <input id="flight-airport-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Código, ciudad o nombre…" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#8b918c]" />
           </div>
           <div className="max-h-60 space-y-1 overflow-y-auto pr-1">
-            {airportStatus === "loading" && <p className="p-3 text-sm text-white/55">Buscando aeropuertos…</p>}
+            {airportStatus === "loading" && <p className="p-3 text-sm text-[#737b75]">Buscando aeropuertos…</p>}
             {airportStatus === "error" && <p className="p-3 text-sm text-amber-800">No se pudo cargar el catálogo de aeropuertos.</p>}
-            {airportStatus === "ready" && airports.length === 0 && <p className="p-3 text-sm text-white/55">No hay coincidencias.</p>}
+            {airportStatus === "ready" && airports.length === 0 && <p className="p-3 text-sm text-[#737b75]">No hay coincidencias.</p>}
             {airports.map((airport) => (
-              <button key={airport.id} type="button" onClick={() => setSelectedAirport(airport)} className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-white/10 ${selectedAirport?.id === airport.id ? "bg-white/10 ring-1 ring-[#a6cfc3]/40" : ""}`}>
-                <span className="flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-[#c4dfd4]/10 text-xs font-semibold text-[#c4dfd4]">{airport.iata_code || airport.ident}</span>
+              <button key={airport.id} type="button" onClick={() => setSelectedAirport(airport)} className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-[#183b35]/5 ${selectedAirport?.id === airport.id ? "bg-[#183b35]/5 ring-1 ring-[#183b35]/25" : ""}`}>
+                <span className="flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-[#183b35]/8 text-xs font-semibold text-[#183b35]">{airport.iata_code || airport.ident}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{airport.name}</span><span className="block truncate text-xs text-[#737b75]">{airport.municipality || airport.iso_country || "Ubicación disponible"}</span></span>
-                <MapPin className="h-4 w-4 shrink-0 text-white/35" />
+                <MapPin className="h-4 w-4 shrink-0 text-[#7a817c]" />
               </button>
             ))}
           </div>
