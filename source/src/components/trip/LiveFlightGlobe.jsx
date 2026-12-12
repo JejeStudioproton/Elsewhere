@@ -54,14 +54,14 @@ function Globe({aircraft,airports,selected,onSelect,zoom,setZoom,rotation,setRot
     scene.add(new THREE.AmbientLight("#b5d5d0",1.25));const light=new THREE.DirectionalLight("#fff0d6",2.5);light.position.set(-3,2,4);scene.add(light);
     const airportLayer=new THREE.Group(), planeLayer=new THREE.Group(), routeLayer=new THREE.Group();world.add(routeLayer,airportLayer,planeLayer);
     const resize=()=>{const w=Math.max(1,el.clientWidth),h=Math.max(280,el.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};const ro=new ResizeObserver(resize);ro.observe(el);resize();
-    let dragging=false,moved=false,x=0,y=0,last=0,auto=true;
+    let dragging=false,moved=false,x=0,y=0,last=0;
     const down=e=>{dragging=true;moved=false;x=e.clientX;y=e.clientY;last=performance.now();renderer.domElement.setPointerCapture?.(e.pointerId)};
-    const move=e=>{if(!dragging)return;const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;world.rotation.y+=dx*.0045;world.rotation.x=THREE.MathUtils.clamp(world.rotation.x+dy*.004,-1.2,1.2);x=e.clientX;y=e.clientY;auto=false;setRotation(false)};
+    const move=e=>{if(!dragging)return;const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;world.rotation.y+=dx*.0045;world.rotation.x=THREE.MathUtils.clamp(world.rotation.x+dy*.004,-1.2,1.2);x=e.clientX;y=e.clientY;setRotation(false)};
     const up=()=>{dragging=false};const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
     const click=e=>{if(moved)return;const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(airportLayer.children,true).map(h=>h.object.userData.airport).find(Boolean);if(hit)onSelect(hit)};
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("click",click);
-    let frame;const animate=()=>{frame=requestAnimationFrame(animate);if(auto&&!dragging)world.rotation.y+=.00045;renderer.render(scene,camera)};animate();
-    api.current={world,camera,renderer,airportLayer,planeLayer,routeLayer};
+    let frame;const animate=()=>{frame=requestAnimationFrame(animate);if(api.current?.autoRotate&&!dragging)world.rotation.y+=.00045;renderer.render(scene,camera)};animate();
+    api.current={world,camera,renderer,airportLayer,planeLayer,routeLayer,autoRotate:rotation};
     return()=>{cancelAnimationFrame(frame);ro.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("click",click);scene.traverse(o=>{o.geometry?.dispose?.();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose?.())});renderer.dispose();renderer.domElement.remove();api.current=null;};
   },[onSelect,setRotation]);
   useEffect(()=>{const a=api.current;if(!a)return;a.camera.position.z=3.55/zoom;},[zoom]);
@@ -74,7 +74,7 @@ function Globe({aircraft,airports,selected,onSelect,zoom,setZoom,rotation,setRot
     const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(pts.flatMap(p=>{const v=point(p.latitude,p.longitude,1.023);return[v.x,v.y,v.z]}),3));
     a.planeLayer.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ffbf70",size:.028,sizeAttenuation:true,transparent:true,opacity:1})));
   },[aircraft]);
-  useEffect(()=>{const a=api.current;if(a&&!rotation){/* user-controlled rotation remains active */}},[rotation]);
+  useEffect(()=>{const a=api.current;if(a)a.autoRotate=rotation},[rotation]);
   return <div ref={host} className="live-flight-globe-stage" aria-label="Globo 3D interactivo con posiciones ADS-B reales"/>;
 }
 export default function LiveFlightGlobe(){
