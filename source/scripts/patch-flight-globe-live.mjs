@@ -89,7 +89,7 @@ await edit("engine/GlobeEngine.ts",[
       east.set(-Math.sin(lon), 0, Math.cos(lon)).normalize();
       const heading = Number.isFinite(a.heading) ? (a.heading as number) * Math.PI / 180 : 0;
       forward.copy(north).multiplyScalar(Math.cos(heading)).addScaledVector(east, Math.sin(heading)).normalize();
-      right.crossVectors(forward, radial).normalize();
+      right.crossVectors(radial, forward).normalize();
       up.copy(radial);
       basis.makeBasis(right, forward, up);
       rotation.setFromRotationMatrix(basis);
