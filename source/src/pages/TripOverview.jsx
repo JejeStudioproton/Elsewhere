@@ -12,6 +12,7 @@ import ItineraryDay from "@/components/itinerary/ItineraryDay";
 import ActivityEditor from "@/components/itinerary/ActivityEditor";
 import TripSettingsDialog from "@/components/itinerary/TripSettingsDialog";
 import TripFlights from "@/components/trip/TripFlights";
+import LiveFlightGlobe from "@/components/trip/LiveFlightGlobe";
 import TripAccommodation from "@/components/trip/TripAccommodation";
 import TripReservations from "@/components/trip/TripReservations";
 import TripBudget from "@/components/trip/TripBudget";
@@ -322,7 +323,7 @@ export default function TripOverview() {
       )}
 
       {tab === "map" && <TripMap trip={trip} days={sortedDays} activities={activities} />}
-      {tab === "flights" && <TripFlights tripId={id} currency={trip.currency} />}
+      {tab === "flights" && <section className="space-y-6"><LiveFlightGlobe /><TripFlights tripId={id} currency={trip.currency} /></section>}
       {tab === "accommodation" && <TripAccommodation tripId={id} currency={trip.currency} />}
       {tab === "reservations" && <TripReservations tripId={id} currency={trip.currency} />}
       {tab === "budget" && <TripBudget tripId={id} trip={trip} />}
