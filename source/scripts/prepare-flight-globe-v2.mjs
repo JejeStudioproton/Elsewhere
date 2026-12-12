@@ -70,21 +70,25 @@ try {
     layerSource = layerSource.replace(insertBefore, trailCode + insertBefore);
   }
   if (!layerSource.includes("const observedTrailLines = useMemo(")) {
-    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
+    const componentStart = layerSource.search(/function LiveFlightLayer\\b/);
     if (componentStart < 0) throw new Error("Could not locate LiveFlightLayer component.");
-    const returnIndex = layerSource.indexOf("return", componentStart);
-    if (returnIndex < 0) throw new Error("Could not locate LiveFlightLayer render.");
-    layerSource = layerSource.slice(0, returnIndex) + "const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\n  " + layerSource.slice(returnIndex);
+    // Place the hook in the component body, after the mesh-initialization useMemo,
+    // never inside that callback (React hooks must stay at component top level).
+    const effectIndex = layerSource.indexOf("\\n  useEffect(", componentStart);
+    if (effectIndex < 0) throw new Error("Could not locate component-level useEffect in LiveFlightLayer.");
+    layerSource = layerSource.slice(0, effectIndex) + "\\n  const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\\n" + layerSource.slice(effectIndex);
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) {
-    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
-    // The supplied component may wrap its JSX in fragments or helper expressions.
-    // Insert into the first actual Three.js group in this component instead of assuming
-    // that the group immediately follows the return keyword.
-    const jsxGroupMatch = layerSource.slice(componentStart).match(/<group\b([^>]*)>/);
-    if (!jsxGroupMatch) throw new Error("Could not locate a JSX group in LiveFlightLayer. Component source excerpt: " + layerSource.slice(componentStart, componentStart + 2400).replace(/\\s+/g, " "));
-    const insertion = componentStart + jsxGroupMatch.index + jsxGroupMatch[0].length;
-    layerSource = layerSource.slice(0, insertion) + "\n      <primitive object={observedTrailLines} />" + layerSource.slice(insertion);
+    const componentStart = layerSource.search(/function LiveFlightLayer\\b/);
+    if (componentStart < 0) throw new Error("Could not locate LiveFlightLayer component.");
+    // This component returns the aircraft InstancedMesh as a primitive, not a group.
+    // Render the observed trails as a sibling in a fragment so they share the scene
+    // without inheriting the aircraft mesh's transform or geometry.
+    const renderMatch = layerSource.slice(componentStart).match(/return\\s*<primitive\\s+object=\\{mesh\\}\\s*\\/>\\s*;/);
+    if (!renderMatch) throw new Error("Could not locate the LiveFlightLayer mesh return for trail rendering.");
+    const insertion = componentStart + renderMatch.index;
+    const replacement = "return <><primitive object={mesh} /><primitive object={observedTrailLines} /></>;";
+    layerSource = layerSource.slice(0, insertion) + replacement + layerSource.slice(insertion + renderMatch[0].length);
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) throw new Error("Aircraft trail rendering was not inserted.");
     writeFileSync(layerPath, layerSource);
