@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertCircle, Clock3, Plane, RefreshCw } from "lucide-react";
-import {
-  ElsewhereFlightGlobe,
-  DEMO_AIRPORTS,
-  DEMO_ROUTES,
-} from "@/components/ElsewhereFlightGlobeV2/elsewhere-globe";
+import { ElsewhereFlightGlobe } from "@/components/ElsewhereFlightGlobeV2/elsewhere-globe";
 import { supabase } from "@/lib/supabaseClient";
 import "./LiveFlightGlobe.css";
 
@@ -94,9 +90,8 @@ export default function LiveFlightGlobe() {
         tier: p.type === "large_airport" ? 2 : p.type === "medium_airport" ? 3 : p.type === "small_airport" ? 5 : 4,
         provenance: "static",
       }));
-    const byId = new Map();
-    [...DEMO_AIRPORTS, ...mapped].forEach((airport) => byId.set(airport.id, airport));
-    return [...byId.values()];
+    // Mostrar únicamente aeropuertos del catálogo real; no mezclar ubicaciones de demostración.
+    return mapped;
   }, [airports]);
 
   const liveFlights = useMemo(() => aircraft
@@ -147,14 +142,14 @@ export default function LiveFlightGlobe() {
           <span aria-hidden="true" style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2b9b70", display: "inline-block" }} /> Aviones: posiciones ADS-B recibidas
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(130,130,130,.12)", color: "var(--text-secondary, #626b66)" }}>
-          <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Rutas y destinos: ilustrativos
+          <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Solo posiciones observadas; sin rutas inventadas
         </span>
         <span style={{ color: "var(--text-secondary, #626b66)" }}>Los aeropuertos aparecen progresivamente al acercarte.</span>
       </div>
       <div className="live-flight-original-globe">
         <ElsewhereFlightGlobe
           airports={globeAirports}
-          routes={DEMO_ROUTES}
+          routes={[]}
           liveFlights={liveFlights}
           title="Explora el mundo"
           autoRotate
@@ -174,7 +169,7 @@ export default function LiveFlightGlobe() {
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? "El proveedor ha devuelto posiciones ADS-B en directo." : status === "loading" ? "Consultando el proveedor de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo consultado. Las rutas que se muestran son ilustrativas y no confirman vuelos comerciales ni horarios. Los aviones representan posiciones ADS-B recibidas; la cobertura depende del proveedor.</p>
+        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones recibidas de OpenSky; no se dibujan rutas ni destinos ficticios. La cobertura depende de los receptores disponibles y el proveedor puede no mostrar todas las aeronaves.</p>
         <small><Plane size={13} /> Actualización automática cada 20 segundos · cobertura ADS-B no garantizada</small>
       </aside>
     </section>
