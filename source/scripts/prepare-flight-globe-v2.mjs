@@ -70,21 +70,21 @@ try {
     layerSource = layerSource.replace(insertBefore, trailCode + insertBefore);
   }
   if (!layerSource.includes("const observedTrailLines = useMemo(")) {
-    const componentStart = layerSource.search(/function LiveFlightLayer\\b/);
+    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
     if (componentStart < 0) throw new Error("Could not locate LiveFlightLayer component.");
     // Place the hook in the component body, after the mesh-initialization useMemo,
     // never inside that callback (React hooks must stay at component top level).
-    const effectIndex = layerSource.indexOf("\\n  useEffect(", componentStart);
+    const effectIndex = layerSource.indexOf("\n  useEffect(", componentStart);
     if (effectIndex < 0) throw new Error("Could not locate component-level useEffect in LiveFlightLayer.");
-    layerSource = layerSource.slice(0, effectIndex) + "\\n  const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\\n" + layerSource.slice(effectIndex);
+    layerSource = layerSource.slice(0, effectIndex) + "\n  const observedTrailLines = useMemo(() => buildObservedTrails(flights), [flights]);\n" + layerSource.slice(effectIndex);
   }
   if (!layerSource.includes("<primitive object={observedTrailLines}")) {
-    const componentStart = layerSource.search(/function LiveFlightLayer\\b/);
+    const componentStart = layerSource.search(/function LiveFlightLayer\b/);
     if (componentStart < 0) throw new Error("Could not locate LiveFlightLayer component.");
     // This component returns the aircraft InstancedMesh as a primitive, not a group.
     // Render the observed trails as a sibling in a fragment so they share the scene
     // without inheriting the aircraft mesh's transform or geometry.
-    const renderMatch = layerSource.slice(componentStart).match(/return\\s*<primitive\\s+object=\\{mesh\\}\\s*\\/>\\s*;/);
+    const renderMatch = layerSource.slice(componentStart).match(/return\s*<primitive\s+object=\{mesh\}\s*\/>\s*;/);
     if (!renderMatch) throw new Error("Could not locate the LiveFlightLayer mesh return for trail rendering.");
     const insertion = componentStart + renderMatch.index;
     const replacement = "return <><primitive object={mesh} /><primitive object={observedTrailLines} /></>;";
