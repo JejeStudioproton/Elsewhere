@@ -136,7 +136,7 @@ async function liveAircraft() {
     { name: "South America", lat: -15, lon: -60 },
   ];
   const settled = await Promise.allSettled(regions.map(async (region) => {
-    const response = await fetch(`https://api.adsb.lol/v2/lat/${region.lat}/lon/${region.lon}/dist/250`, {
+    const response = await fetch(`https://api.adsb.lol/v2/point/${region.lat}/${region.lon}/250`, {
       headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
       signal: AbortSignal.timeout(5000),
     });
