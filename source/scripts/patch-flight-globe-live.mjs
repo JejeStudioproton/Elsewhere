@@ -54,6 +54,8 @@ await edit("engine/GlobeEngine.ts",[
     this.airports.forEach((m) => this.airportById.set(m.id, m));`],
 ["    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.05, COLOR_IVORY, COLOR_GREEN, 0);", "    this.airportPoints = this.makeMarkerPoints(this.airports, 1.005, 0.012, COLOR_IVORY, COLOR_GREEN, 0);\n    this.airportPoints.geometry.setDrawRange(0, Math.min(500, this.airports.length));"],
 ["  setLayers(layers: GlobeLayers) {",`  setAircraft(aircraft: Array<{latitude:number;longitude:number;onGround?:boolean;heading?:number|null}>) {
+    // La llegada de datos ADS-B activa la capa de vuelos para que los aviones no queden ocultos por el estado inicial de la interfaz.
+    this.layers.flights = true;
     const valid = aircraft.filter(a => !a.onGround && Number.isFinite(a.latitude) && Number.isFinite(a.longitude) && Math.abs(a.latitude)<=90 && Math.abs(a.longitude)<=180);
     if (!valid.length) { if (this.liveAircraftPoints) this.liveAircraftPoints.count = 0; return; }
     if (!this.liveAircraftPoints || this.liveAircraftPoints.instanceMatrix.count < valid.length) {
