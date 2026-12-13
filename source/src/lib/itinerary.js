@@ -7,11 +7,15 @@ import { bulkCreateActivities } from "@/lib/tripWrites";
 
 // Cache place lookup so we don't refetch on every apply call.
 let _placeCache = null;
+let _placeCacheAt = 0;
 async function getPlaceLookup() {
-  if (_placeCache) return _placeCache;
+  // Place records can be added while a trip is being planned. Keep the lookup
+  // briefly cached, but never let a long-lived tab use stale coordinates/images.
+  if (_placeCache && Date.now() - _placeCacheAt < 5 * 60 * 1000) return _placeCache;
   const places = await base44.entities.Place.list("-created_date", 500);
-  _placeCache = places;
-  return places;
+  _placeCache = Array.isArray(places) ? places : [];
+  _placeCacheAt = Date.now();
+  return _placeCache;
 }
 
 // Normalize names for matching without confusing two venues that merely
@@ -119,7 +123,12 @@ export async function applyGeneratedItinerary(tripId, generatedDays, destination
   // old plan remains untouched; delete old rows only after a successful insert.
   const previous = await base44.entities.Activity.filter({ trip_id: tripId }, "-created_date", 1000);
   const created = await bulkCreateActivities(activities);
-  const createdIds = new Set((created || []).map((item) => item.id).filter(Boolean));
+  // Never remove the existing itinerary unless the database confirms that all
+  // replacement rows were returned. This protects the plan from partial writes.
+  if (!Array.isArray(created) || created.length !== activities.length || created.some((item) => !item?.id)) {
+    throw new Error("No se pudo confirmar la creación completa del nuevo itinerario. Se ha conservado el plan anterior; vuelve a intentarlo.");
+  }
+  const createdIds = new Set(created.map((item) => item.id));
   await Promise.all(
     previous.filter((item) => item.id && !createdIds.has(item.id)).map((item) => base44.entities.Activity.delete(item.id))
   );
@@ -144,8 +153,8 @@ export async function applyDayPlan(tripId, dayId, generatedActivities, destinati
       place_id: matched?.id || "",
       place_name: act.place_name || matched?.name || "",
       place_image: matched?.image || "",
-      place_lat: matched?.latitude || osmMatch?.lat || null,
-      place_lng: matched?.longitude || osmMatch?.lng || null,
+      place_lat: matched?.latitude ?? osmMatch?.lat ?? null,
+      place_lng: matched?.longitude ?? osmMatch?.lng ?? null,
       start_time: act.start_time || "",
       end_time: act.end_time || "",
       duration: act.duration || "",
