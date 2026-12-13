@@ -176,13 +176,13 @@ export default function GroqChat() {
       if (invokeError) {
         const details = invokeError.context && typeof invokeError.context.json === "function"
           ? await invokeError.context.json().catch(() => null) : null;
-        throw new Error(details?.error || invokeError.message || "No se pudo conectar con el servidor de Groq.");
+        throw new Error(details?.error || invokeError.message || "No se pudo conectar con la IA de Elsewhere.");
       }
       if (data?.error) throw new Error(data.error);
-      if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("Groq no devolvió una respuesta válida. Inténtalo otra vez.");
+      if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("La IA de Elsewhere no devolvió una respuesta válida. Inténtalo otra vez.");
       updateActiveMessages(conversationId, [...next, { role: "assistant", content: data.reply, id: makeId() }]);
     } catch (e) {
-      setError(e?.message || "No se pudo conectar con Groq. Inténtalo de nuevo.");
+      setError(e?.message || "No se pudo conectar con la IA de Elsewhere. Inténtalo de nuevo.");
     } finally { setSending(false); }
   };
 
@@ -233,7 +233,7 @@ export default function GroqChat() {
 
       <header className="mb-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-card/70 p-4">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Bot className="h-5 w-5" /></div>
-        <div className="min-w-0"><h1 className="font-display text-xl font-medium">Groq <span className="text-primary">·</span> Elsewhere</h1><p className="mt-1 text-xs leading-5 text-muted-foreground">Consulta tus viajes y preferencias, y gestiona tu planificación hablando con naturalidad.</p></div>
+        <div className="min-w-0"><h1 className="font-display text-xl font-medium">Elsewhere <span className="text-primary">·</span> AI</h1><p className="mt-1 text-xs leading-5 text-muted-foreground">Consulta tus viajes y preferencias, y gestiona tu planificación hablando con naturalidad.</p></div>
       </header>
 
       <section className="flex min-h-[52vh] flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
@@ -256,7 +256,7 @@ export default function GroqChat() {
         </div>
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-border bg-card/95 p-3 sm:p-4">
           <div className="flex items-end gap-2 rounded-2xl border border-input bg-background p-2 shadow-sm transition focus-within:ring-2 focus-within:ring-ring/40">
-            <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Pregunta por tus viajes o escribe una idea…" aria-label="Mensaje para Groq" className="max-h-36 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground" />
+            <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Pregunta por tus viajes o escribe una idea…" aria-label="Mensaje para la IA de Elsewhere" className="max-h-36 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground" />
             <button type="submit" disabled={!input.trim() || sending} aria-label="Enviar mensaje" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"><Send className="h-4 w-4" /></button>
           </div>
           <p className="mt-2 px-1 text-[11px] text-muted-foreground">Conversaciones guardadas en este dispositivo. Intro para enviar · Mayús+Intro para nueva línea.</p>
