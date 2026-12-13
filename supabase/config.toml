@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.searchFlightOffers]
 verify_jwt = true
+
+[functions.searchHotelOffers]
+verify_jwt = true
