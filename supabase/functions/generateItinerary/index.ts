@@ -30,6 +30,50 @@ function cleanPlace(place: any, source: string) {
     source,
   };
 }
+
+function normalizePlaceName(value: unknown) {
+  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+}
+
+function distanceKm(a: any, b: any) {
+  if (![a?.lat, a?.lng, b?.lat, b?.lng].every((v) => Number.isFinite(Number(v)))) return Number.POSITIVE_INFINITY;
+  const rad = (n: number) => n * Math.PI / 180;
+  const dLat = rad(Number(b.lat) - Number(a.lat));
+  const dLng = rad(Number(b.lng) - Number(a.lng));
+  const lat1 = rad(Number(a.lat));
+  const lat2 = rad(Number(b.lat));
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+/**
+ * Select distinct real places for one day, prioritizing requested must-sees
+ * and then clustering nearby coordinates. No fabricated distances or hours.
+ */
+function selectPlacesForDay(places: any[], count: number, usedNames: Set<string>, origin: any, mustSee: string[] = []) {
+  const available = places.filter((place) => place.name && !usedNames.has(normalizePlaceName(place.name)));
+  if (!available.length) return [];
+  const mustSeeKeys = mustSee.map(normalizePlaceName).filter(Boolean);
+  const selected: any[] = [];
+  let pool = [...available];
+  const required = pool.filter((place) => mustSeeKeys.some((key) => {
+    const name = normalizePlaceName(place.name);
+    return name === key || name.includes(key) || key.includes(name);
+  }));
+  for (const place of required) {
+    if (selected.length >= count) break;
+    selected.push(place);
+    pool = pool.filter((candidate) => normalizePlaceName(candidate.name) !== normalizePlaceName(place.name));
+  }
+  let anchor = selected[selected.length - 1] || origin;
+  while (selected.length < count && pool.length) {
+    pool.sort((a, b) => distanceKm(anchor, a) - distanceKm(anchor, b));
+    const next = pool.shift();
+    selected.push(next);
+    anchor = next;
+  }
+  return selected;
+}
 function buildActivities(places: any[], count: number, start: number, end: number, language = "Spanish") {
   const spanish = /^Spanish|^es$/i.test(language);
   if (!places.length) return [];
@@ -93,7 +137,9 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
       "Return only valid JSON with keys overview and days.",
       "Return exactly one day object for each supplied day, preserving day_id and day_number.",
       "Use only names from available_real_places for every activity's place_name; never invent a venue or claim an unlisted place is verified.",
-      "Distribute stops sensibly by geography and avoid repeating a place unless necessary.",
+      "Distribute stops sensibly by geography and avoid repeating a place across the whole trip unless the available verified catalogue is too small.",
+      "Prioritize each requested must-see place once, on an appropriate day; do not claim a requested place is verified unless its name appears in available_real_places.",
+      "Use geographic coordinates to group close places on the same day. Avoid zig-zagging between distant parts of the destination.",
       "Make the sequence realistic for the destination and stated interests. Do not invent opening hours, prices, bookings, transit durations, or current conditions.",
       "Each activity must have title, place_name, start_time (HH:MM), end_time (HH:MM), duration, notes, order.",
       "Keep activity times within the daily window and leave time for meals and moving between stops.",
@@ -417,10 +463,26 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    const usedPlaceNames = new Set<string>();
+    const origin = { lat: Number(geo?.lat), lng: Number(geo?.lng) };
+    const requestedMustSees = Array.isArray(trip.must_see_places)
+      ? trip.must_see_places.map((place: any) => String(place || "").trim()).filter(Boolean)
+      : [];
     const itineraryDays = days.map((day: any, index: number) => {
-      const offset = (index * paceCount) % realPlaces.length;
-      const rotated = [...realPlaces.slice(offset), ...realPlaces.slice(0, offset)];
-      const activities = buildActivities(rotated, paceCount, start, safeEnd, outputLanguage);
+      // Spread the must-see places across the first days, then choose nearby
+      // stops and avoid repeating venues until the real-place catalogue is used.
+      const places = selectPlacesForDay(
+        realPlaces,
+        paceCount,
+        usedPlaceNames,
+        index === 0 ? origin : null,
+        requestedMustSees
+      );
+      places.forEach((place) => usedPlaceNames.add(normalizePlaceName(place.name)));
+      // Very long trips can outnumber available real places. Only then reuse
+      // places, choosing a compact cluster rather than repeating an arbitrary list.
+      const selected = places.length ? places : selectPlacesForDay(realPlaces, paceCount, new Set(), origin, []);
+      const activities = buildActivities(selected, paceCount, start, safeEnd, outputLanguage);
       return {
         day_id: day.id,
         day_number: day.day_number,
