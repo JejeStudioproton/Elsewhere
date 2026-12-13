@@ -38,14 +38,15 @@ Deno.serve(async (request: Request) => {
 
   try {
     const body = await request.json();
-    const cityCode = clean(body.cityCode, 3).toUpperCase();
+    const requestedCity = clean(body.cityName || body.cityCode, 100);
+    let cityCode = /^[A-Za-z]{3}$/.test(requestedCity) ? requestedCity.toUpperCase() : "";
     const checkInDate = clean(body.checkInDate, 10);
     const checkOutDate = clean(body.checkOutDate, 10);
     const adults = Math.max(1, Math.min(9, Math.floor(Number(body.adults) || 1)));
     const rooms = Math.max(1, Math.min(8, Math.floor(Number(body.rooms) || 1)));
     const currency = /^[A-Z]{3}$/.test(clean(body.currency, 3).toUpperCase()) ? clean(body.currency, 3).toUpperCase() : "EUR";
 
-    if (!/^[A-Z]{3}$/.test(cityCode)) return json({ code: "INVALID_CITY_CODE", error: "Introduce el código IATA de la ciudad (por ejemplo, PAR para París o MAD para Madrid)." }, 400);
+    if (!cityCode && requestedCity.length < 2) return json({ code: "INVALID_CITY", error: "Escribe el nombre de una ciudad válida." }, 400);
     if (!validDate(checkInDate) || !validDate(checkOutDate) || checkInDate < new Date().toISOString().slice(0, 10) || checkOutDate <= checkInDate) {
       return json({ code: "INVALID_STAY_DATES", error: "Selecciona fechas válidas; la salida debe ser posterior a la entrada." }, 400);
     }
@@ -60,6 +61,17 @@ Deno.serve(async (request: Request) => {
     if (!tokenResponse.ok) return json({ code: "PROVIDER_AUTH_FAILED", error: "El proveedor no ha aceptado las credenciales de búsqueda." }, 502);
     const token = await tokenResponse.json();
     const auth = { Authorization: "Bearer " + token.access_token, Accept: "application/json" };
+
+    if (!cityCode) {
+      const cityParams = new URLSearchParams({ subType: "CITY", keyword: requestedCity, "page[limit]": "5" });
+      const cityResponse = await fetch(host + "/v1/reference-data/locations?" + cityParams, { headers: auth, signal: AbortSignal.timeout(12000) });
+      const cityPayload = await cityResponse.json().catch(() => ({}));
+      const cities = Array.isArray(cityPayload.data) ? cityPayload.data : [];
+      const normalizedQuery = requestedCity.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+      const match = cities.find((item: any) => String(item.name || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase() === normalizedQuery) || cities[0];
+      cityCode = clean(match?.address?.cityCode || match?.iataCode, 3).toUpperCase();
+      if (!/^[A-Z]{3}$/.test(cityCode)) return json({ code: "CITY_NOT_FOUND", error: "El proveedor no reconoce esa ciudad. Prueba con su nombre más habitual o con un código IATA de ciudad." }, 404);
+    }
 
     const hotelParams = new URLSearchParams({ cityCode, radius: "20", radiusUnit: "KM", hotelSource: "ALL" });
     const hotelsResponse = await fetch(host + "/v1/reference-data/locations/hotels/by-city?" + hotelParams, {
