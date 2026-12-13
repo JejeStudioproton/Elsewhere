@@ -294,6 +294,28 @@ export default function Explore() {
       )}
 
 
+      {/* Category filter (landing view) */}
+      {!destination && (
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+          <button
+           onClick={() => setTab("overview")}
+           className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === "overview" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
+          >
+          {t("explore.all")}
+          </button>
+          {DESTINATION_TABS.filter((tb) => tb.key !== "overview" && tb.key !== "all" && tb.key !== "saved").map((tb) => (
+            <button
+              key={tb.key}
+              onClick={() => setTab(tb.key)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
+            >
+              {t(tb.labelKey)}
+            </button>
+          ))}
+        </div>
+      )}
+
+
       {/* Featured destinations — always visible directly below the search */}
       {!destination && tab === "overview" && (
         <section className="space-y-4">
@@ -319,27 +341,6 @@ export default function Explore() {
             ))}
           </div>
         </section>
-      )}
-
-      {/* Category filter (landing view) */}
-      {!destination && (
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
-          <button
-           onClick={() => setTab("overview")}
-           className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === "overview" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
-          >
-          {t("explore.all")}
-          </button>
-          {DESTINATION_TABS.filter((tb) => tb.key !== "overview" && tb.key !== "all" && tb.key !== "saved").map((tb) => (
-            <button
-              key={tb.key}
-              onClick={() => setTab(tb.key)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
-            >
-              {t(tb.labelKey)}
-            </button>
-          ))}
-        </div>
       )}
 
       {/* Category results (landing view) */}
