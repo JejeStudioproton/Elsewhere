@@ -196,7 +196,10 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
         )}
       </div>
 
-      {voiceError && <p role="status" className="mt-2 px-2 text-xs text-muted-foreground">{voiceError}</p>}\n      {isListening && <p role="status" className="mt-2 px-2 text-xs text-primary">Escuchando… habla para buscar un destino.</p>}\n\n      {open && query.trim().length >= 2 && (
+      {voiceError && <p role="status" className="mt-2 px-2 text-xs text-muted-foreground">{voiceError}</p>}
+      {isListening && <p role="status" className="mt-2 px-2 text-xs text-primary">Escuchando… habla para buscar un destino.</p>}
+
+      {open && query.trim().length >= 2 && (
         <div id="destination-search-results" role="listbox" aria-label={t("search.resultsAria")} className="absolute z-50 top-full mt-2.5 w-full rounded-2xl bg-card border border-border/80 shadow-xl shadow-black/[0.08] overflow-hidden">
           <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-border/60">
             <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
