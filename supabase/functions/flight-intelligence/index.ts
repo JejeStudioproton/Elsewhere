@@ -83,30 +83,45 @@ async function getAirportCatalog(): Promise<Airport[]> {
 }
 
 async function fetchOpenSkySnapshot() {
-  const response = await fetch("https://opensky-network.org/api/states/all", {
+  // FreeFlight API agrega redes ADS-B comunitarias y una instantánea global.
+  // El endpoint público no requiere una clave mientras FREEFLIGHT_API_KEYS esté vacío.
+  const response = await fetch("https://elsewhere-free-flight-api.onrender.com/v1/flights/world?limit=12000", {
     headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
-    // The global OpenSky response has repeatedly exceeded 25 seconds from the Edge Runtime.
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(25000),
   });
-  if (!response.ok) throw new Error(`OpenSky responded HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(`FreeFlight API respondió HTTP ${response.status}.`);
   const payload = await response.json();
-  if (!Array.isArray(payload?.states)) throw new Error("OpenSky did not return aircraft states.");
-  const aircraft = payload.states
-    .filter((s: unknown[]) => Array.isArray(s) && s[5] != null && s[6] != null &&
-      Number.isFinite(Number(s[5])) && Number.isFinite(Number(s[6])) &&
-      Number(s[5]) >= -180 && Number(s[5]) <= 180 && Number(s[6]) >= -90 && Number(s[6]) <= 90)
+  if (!Array.isArray(payload?.aircraft)) throw new Error("FreeFlight API no devolvió una lista de aeronaves.");
+  const nowSeconds = Date.now() / 1000;
+  const aircraft = payload.aircraft
+    .filter((a: Record<string, unknown>) => a.lat != null && a.lon != null &&
+      Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon)) &&
+      Number(a.lat) >= -90 && Number(a.lat) <= 90 && Number(a.lon) >= -180 && Number(a.lon) <= 180)
     .slice(0, 12000)
-    .map((s: unknown[]) => ({
-      icao24: String(s[0] || ""), callsign: String(s[1] || "").trim(), originCountry: String(s[2] || ""),
-      lastContact: Number(s[4]) || null, longitude: Number(s[5]), latitude: Number(s[6]),
-      baroAltitude: s[7] == null ? null : Number(s[7]), onGround: Boolean(s[8]),
-      velocity: s[9] == null ? null : Number(s[9]), heading: s[10] == null ? null : Number(s[10]),
-      verticalRate: s[11] == null ? null : Number(s[11]), provider: "OpenSky Network",
-    }));
+    .map((a: Record<string, unknown>) => {
+      const seen = Number(a.seen_pos_s);
+      const altitudeFt = a.altitude_ft == null ? null : Number(a.altitude_ft);
+      const speedKt = a.ground_speed_kt == null ? null : Number(a.ground_speed_kt);
+      return {
+        icao24: String(a.hex || ""),
+        callsign: String(a.callsign || "").trim(),
+        originCountry: String(a.origin_country || ""),
+        lastContact: Number.isFinite(seen) ? nowSeconds - Math.max(0, seen) : nowSeconds,
+        longitude: Number(a.lon),
+        latitude: Number(a.lat),
+        baroAltitude: altitudeFt == null || !Number.isFinite(altitudeFt) ? null : altitudeFt * 0.3048,
+        onGround: Boolean(a.on_ground),
+        velocity: speedKt == null || !Number.isFinite(speedKt) ? null : speedKt * 0.514444,
+        heading: a.track == null ? null : Number(a.track),
+        verticalRate: a.vertical_rate_fpm == null ? null : Number(a.vertical_rate_fpm),
+        provider: "FreeFlight API · ADS-B global",
+      };
+    });
+  if (!aircraft.length) throw new Error("FreeFlight API no devolvió posiciones de aeronaves válidas.");
   return {
-    sourceStatus: "live", source: "OpenSky Network · cobertura global observada",
+    sourceStatus: "live", source: "FreeFlight API · redes ADS-B y cobertura global",
     generatedAt: new Date().toISOString(),
-    sourceTimestamp: payload.time ? new Date(Number(payload.time) * 1000).toISOString() : null,
+    sourceTimestamp: payload.generated_at || null,
     aircraft, count: aircraft.length, message: "",
   };
 }
