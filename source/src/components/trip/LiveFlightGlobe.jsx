@@ -94,7 +94,7 @@ export default function LiveFlightGlobe() {
   useEffect(() => {
     loadLive();
     loadAirports();
-    const timer = setInterval(() => loadLive(true), 300000);
+    const timer = setInterval(() => loadLive(true), 90000);
     return () => clearInterval(timer);
   }, [loadLive, loadAirports]);
 
@@ -129,10 +129,8 @@ export default function LiveFlightGlobe() {
       const lon = Number(item.longitude ?? item.lon);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
       const heading = Number(item.heading ?? item.headingDeg ?? 0);
-      const timestampRaw = Number(item.timestamp ?? item.lastContact ?? Date.now());
-      // OpenSky entrega baroAltitude y velocity; convertirlos al contrato del globo evita perder altitud y velocidad.
+      // Usar solo posiciones observadas; no extrapolar con una lectura antigua.
       const altitudeRaw = item.altitudeM ?? item.baroAltitude;
-      const speedRaw = item.speedMps ?? item.velocity;
       const id = String(item.icao24 || item.id || item.callsign || (lat + "," + lon));
       return {
         id,
@@ -143,8 +141,8 @@ export default function LiveFlightGlobe() {
         lon,
         headingDeg: Number.isFinite(heading) ? heading : 0,
         altitudeM: altitudeRaw == null || !Number.isFinite(Number(altitudeRaw)) ? undefined : Number(altitudeRaw),
-        speedMps: speedRaw == null || !Number.isFinite(Number(speedRaw)) ? undefined : Number(speedRaw),
-        timestamp: timestampRaw < 100000000000 ? timestampRaw * 1000 : timestampRaw,
+        // El movimiento se actualiza con nuevas posiciones ADS-B, no con simulación por velocidad.
+        timestamp: Date.now(),
         onGround: Boolean(item.onGround),
       };
     })
@@ -201,7 +199,7 @@ export default function LiveFlightGlobe() {
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? <>Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo.</> : status === "loading" ? "Consultando proveedores de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
         <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B observadas por {aircraft[0]?.provider || "la fuente disponible"}. Se dibujan rutas solo cuando hay metadatos verificables de origen y destino; una ruta publicada no equivale a un recorrido GPS observado. {aircraft[0]?.provider === "ADSB.lol" ? "La fuente alternativa combina cuatro zonas con cobertura y no representa todos los aviones del planeta. Datos de ADSB.lol bajo licencia ODbL." : "La cobertura de OpenSky depende de los receptores y de los límites de consulta; puede no incluir todas las aeronaves."}</p>
-        <small><Plane size={13} /> Consulta automática cada 5 minutos · la fuente alternativa puede conservar la lectura hasta 15 minutos · trayectorias basadas en posiciones observadas</small>
+        <small><Plane size={13} /> Consulta automática cada 90 segundos · la fuente alternativa puede conservar la lectura hasta 15 minutos · trayectorias basadas en posiciones observadas</small>
       </aside>
     </section>
   );
