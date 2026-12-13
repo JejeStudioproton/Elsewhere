@@ -5,6 +5,7 @@
 
 import { connectTranslations } from "./connectTranslations";
 import { homeSearchTranslations } from "./homeSearchTranslations";
+import { tolgeeTranslations } from "./tolgeeCatalogs";
 
 // Maps the user-facing language name to ISO code
 export const LANG_CODE_MAP = {
@@ -2279,7 +2280,7 @@ export async function preloadLanguage(langName, onProgress) {
 export function translate(key, langName, params) {
   const code = LANG_CODE_MAP[langName] || "en";
   const lang = translations[code] || translations.en;
-  let str = lang[key] || runtimeTranslations[code]?.[key] || translations.en[key] || key;
+  let str = tolgeeTranslations[code]?.[key] || lang[key] || runtimeTranslations[code]?.[key] || translations.en[key] || key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
