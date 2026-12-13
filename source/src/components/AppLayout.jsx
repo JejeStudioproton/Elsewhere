@@ -60,7 +60,7 @@ export default function AppLayout() {
     { to: "/explore", label: t("nav.explore"), icon: Compass },
     { to: "/plan", label: t("nav.plan"), icon: Plus, center: true },
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
-    { to: "/travel-center", label: t("nav.travelCenter"), icon: MapPinned },
+    { to: "/map", label: t("nav.travelCenter"), icon: MapPinned },
   ];
 
   const profileImage = pref.photo || pref.avatar_url || pref.avatar || pref.profile_image || pref.image;
