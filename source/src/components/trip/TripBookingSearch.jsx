@@ -45,6 +45,8 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [origin, setOrigin] = useState("");
   const [flightDestination, setFlightDestination] = useState(String(trip?.destination || "").trim());
   const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
+  const [hotelCityCode, setHotelCityCode] = useState("");
+  const [hotelSearch, setHotelSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
   const [start, setStart] = useState(dateOnly(trip?.start_date));
   const [end, setEnd] = useState(dateOnly(trip?.end_date));
   const [adults, setAdults] = useState(Math.max(1, Number(trip?.adults) || 1));
@@ -86,6 +88,30 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
       return;
     }
     setFlightSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || "" });
+  };
+  const searchLiveHotels = async () => {
+    const cityCode = hotelCityCode.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(cityCode)) {
+      setHotelSearch({ loading: false, error: "Escribe el código IATA de la ciudad (por ejemplo, MAD para Madrid o PAR para París).", offers: [], source: "", searchedAt: "" });
+      return;
+    }
+    if (!start || !end || end <= start) {
+      setHotelSearch({ loading: false, error: "Selecciona entrada y salida; la salida debe ser posterior a la entrada.", offers: [], source: "", searchedAt: "" });
+      return;
+    }
+    if (!supabase) {
+      setHotelSearch({ loading: false, error: "La conexión con el servicio de búsqueda no está configurada en esta publicación.", offers: [], source: "", searchedAt: "" });
+      return;
+    }
+    setHotelSearch({ loading: true, error: "", offers: [], source: "", searchedAt: "" });
+    const { data, error } = await supabase.functions.invoke("searchHotelOffers", {
+      body: { cityCode, checkInDate: start, checkOutDate: end, adults, rooms, currency: "EUR" },
+    });
+    if (error || data?.error) {
+      setHotelSearch({ loading: false, error: data?.error || error?.message || "No se pudieron consultar alojamientos.", offers: [], source: "", searchedAt: "" });
+      return;
+    }
+    setHotelSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || "" });
   };
   if (!destination) return null;
   const title = kind === "flights" ? "Busca vuelos reales" : kind === "stays" ? "Encuentra alojamiento" : "Busca actividades reservables";
@@ -141,6 +167,31 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
             </div>
           )}
           {flightSearch.searchedAt && <p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> Consulta: {new Date(flightSearch.searchedAt).toLocaleString("es-ES")}</p>}
+        </div>
+      )}
+      {kind === "stays" && (
+        <div className="space-y-3">
+          <label className="block space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Ciudad para búsqueda integrada</span><input value={hotelCityCode} onChange={(e) => setHotelCityCode(e.target.value)} placeholder="Código IATA: MAD, PAR, LON…" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm sm:max-w-sm" /><span className="block text-xs text-muted-foreground">La búsqueda integrada necesita un código de ciudad de 3 letras. Los enlaces de abajo permiten buscar por nombre.</span></label>
+          <button type="button" onClick={searchLiveHotels} disabled={hotelSearch.loading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
+            {hotelSearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            {hotelSearch.loading ? "Buscando alojamientos…" : "Buscar precios dentro de Elsewhere"}
+          </button>
+          {hotelSearch.error && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{hotelSearch.error}</span></div>}
+          {hotelSearch.offers.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">{hotelSearch.offers.length} alojamientos devueltos por {hotelSearch.source}</p>
+              {hotelSearch.offers.map((offer) => (
+                <article key={offer.id} className="rounded-xl border border-border bg-card p-3 sm:p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1"><p className="font-medium">{offer.name}</p><p className="mt-1 text-xs text-muted-foreground">{[offer.rating ? "Categoría " + offer.rating : "", offer.roomType, offer.cancellation].filter(Boolean).join(" · ") || "Consulta condiciones y tipo de habitación con el proveedor"}</p><p className="mt-1 text-xs text-muted-foreground">Fechas: {offer.checkInDate} — {offer.checkOutDate}</p></div>
+                    <div className="text-right"><p className="text-lg font-semibold tabular-nums">{Number(offer.price).toLocaleString("es-ES", { style: "currency", currency: offer.currency || "EUR" })}</p><p className="text-xs text-muted-foreground">total indicado por proveedor</p></div>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">Precio orientativo; confirma impuestos, disponibilidad y condiciones antes de reservar.</p>
+                </article>
+              ))}
+            </div>
+          )}
+          {hotelSearch.searchedAt && <p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> Consulta: {new Date(hotelSearch.searchedAt).toLocaleString("es-ES")}</p>}
         </div>
       )}
       {kind === "activities" && (
