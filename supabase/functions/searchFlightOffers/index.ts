@@ -57,7 +57,7 @@ Deno.serve(async (request: Request) => {
       return json({ code: "INVALID_RETURN_DATE", error: "La vuelta debe ser igual o posterior a la ida." }, 400);
     }
 
-    const host = (Deno.env.get("AMADEUS_API_HOST") || "https://test.api.amadeus.com").replace(/\/$/, "");
+    const host = (Deno.env.get("AMADEUS_API_HOST") || "https://api.amadeus.com").replace(/\/$/, "");
     const tokenResponse = await fetch(`${host}/v1/security/oauth2/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -77,6 +77,7 @@ Deno.serve(async (request: Request) => {
       currencyCode,
       max: "12",
     });
+    if (children > 0) params.set("children", String(children));
     if (returnDate) params.set("returnDate", returnDate);
     const offersResponse = await fetch(`${host}/v2/shopping/flight-offers?${params.toString()}`, {
       headers: { Authorization: `Bearer ${token.access_token}`, Accept: "application/json" },
