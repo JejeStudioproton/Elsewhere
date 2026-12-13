@@ -314,7 +314,7 @@ export default function PlaceDetail() {
           <InfoRow label={t("place.priceLevel")} value={place.price_level > 0 ? priceDots(place.price_level) : ""} />
           <InfoRow label={t("place.openingHours")} value={place.tags?.opening_hours || ""} unavailable={t("place.checkSources")} />
           <InfoRow label={t("place.entryFee")} value={place.tags?.fee === "no" ? t("place.free") : ""} unavailable={t("place.checkSources")} />
-          <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline break-all">{place.website || resolved.website}</a> : ""} />
+          <InfoRow label={t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline break-all">{place.website || resolved.website}</a> : ""} />
           <InfoRow label={t("place.phone")} value={(place.phone || resolved?.phone) ? <a href={`tel:${place.phone || resolved.phone}`} className="underline">{place.phone || resolved.phone}</a> : ""} />
         </div>
         <p className="text-xs text-muted-foreground mt-4">
@@ -327,9 +327,9 @@ export default function PlaceDetail() {
         <section className="space-y-6 min-w-0">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div><p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("place.discoverNearby")}</p><h2 className="font-display text-2xl md:text-3xl font-medium mt-1">{t("place.moreIn")} {place.destination || place.country || place.name}</h2><p className="text-sm text-muted-foreground mt-2">{t("place.nearbyDistanceHint")}</p></div>
-            <label className="relative block w-full md:max-w-sm"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><input value={nearbySearch} onChange={(event) => setNearbySearch(event.target.value)} placeholder="Buscar por nombre o categoría" className="h-11 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></label>
+            <label className="relative block w-full md:max-w-sm"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><input value={nearbySearch} onChange={(event) => setNearbySearch(event.target.value)} placeholder={t("place.nearbySearchPlaceholder")} className="h-11 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></label>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" aria-label="Filtrar lugares cercanos">
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" aria-label={t("place.nearbyFilterLabel")}>
             <button onClick={() => setNearbyFilter("todo")} className={`shrink-0 rounded-full px-4 py-2 text-sm border transition ${nearbyFilter === "todo" ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50"}`}>Todo</button>
             {NEARBY.filter((item) => item.key !== "todo").map(({ key, labelKey, icon: Icon }) => <button key={key} onClick={() => setNearbyFilter(key)} className={`shrink-0 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm border transition ${nearbyFilter === key ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50"}`}><Icon className="w-4 h-4" />{t(labelKey) === labelKey ? key : t(labelKey)}</button>)}
           </div>
@@ -355,7 +355,7 @@ export default function PlaceDetail() {
         </section>
       )}
 
-      {loadingLiveDiscovery && <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">{t("search.searching")} — buscando lugares y servicios próximos…</div>}
+      {loadingLiveDiscovery && <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">{t("place.searchingNearby")}</div>}
       {!loadingLiveDiscovery && nearby.length === 0 && <div className="rounded-2xl border border-dashed border-border p-6 text-center"><MapPin className="mx-auto mb-2 h-6 w-6 text-muted-foreground" /><p className="font-medium">{t("place.noNearbyPlaces")}</p><p className="mt-1 text-sm text-muted-foreground">{t("place.noNearbyPlacesHint")}</p><Link to={`/explore?destination=${encodeURIComponent(place.destination || place.country || place.name)}`} className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground">{t("place.exploreDest")} {place.destination || place.country || place.name}</Link></div>}
       {!loadingLiveDiscovery && liveDiscoveryError && nearby.length === 0 && (
         <p className="text-xs text-muted-foreground">{t("place.checkSources")}</p>
