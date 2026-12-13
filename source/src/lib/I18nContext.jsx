@@ -12,7 +12,7 @@ import { translate, LANG_CODE_MAP, preloadLanguage } from "@/lib/translations";
 const I18nContext = createContext(null);
 
 const STORAGE_KEY = "elsewhere_language";
-const DEFAULT_LANGUAGE = "English";
+const DEFAULT_LANGUAGE = "Spanish";
 
 function readStoredLanguage() {
   try {
@@ -68,8 +68,8 @@ export function useI18n() {
   if (!ctx) {
     // Fallback for components outside the provider (e.g., auth pages)
     return {
-      t: (key, params) => translate(key, "English", params),
-      language: "English",
+      t: (key, params) => translate(key, "Spanish", params),
+      language: "Spanish",
       setLanguage: () => {},
     };
   }
