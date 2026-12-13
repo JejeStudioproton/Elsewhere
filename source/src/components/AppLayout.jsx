@@ -12,9 +12,22 @@ export default function AppLayout() {
   const location = useLocation();
   const qc = useQueryClient();
   const { t, setLanguage } = useI18n();
-  const { data: pref, isLoading, isError, refetch } = useQuery({
-    queryKey: ["my-preference"],
-    queryFn: async () => (await base44.entities.Preference.list())[0],
+  const { data: pref, isLoading, isError, error, refetch, isFetching } = useQuery({
+    // Scope the cache to the authenticated user and only request that user's row.
+    // This avoids relying on an unfiltered table read during app startup.
+    queryKey: ["my-preference", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      if (!user?.id) throw new Error("No hay una sesión de usuario activa.");
+      const preferences = await base44.entities.Preference.filter(
+        { created_by_id: user.id },
+        "-updated_date",
+        1,
+      );
+      return preferences[0] ?? null;
+    },
+    retry: 1,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
@@ -34,7 +47,8 @@ export default function AppLayout() {
         <div className="max-w-md text-center py-10">
           <h2 className="font-display text-2xl font-medium mb-3">{t("app.preferenceLoadFailed")}</h2>
           <p className="text-sm text-muted-foreground leading-relaxed mb-6">{t("app.preferenceLoadFailedDesc")}</p>
-          <button onClick={() => refetch()} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">{t("common.retry")}</button>
+          {error?.message && <p className="text-xs text-muted-foreground mb-4 break-words">{error.message}</p>}
+          <button onClick={() => refetch()} disabled={isFetching} className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-60 transition">{isFetching ? t("common.loading") : t("common.retry")}</button>
         </div>
       </div>
     );
