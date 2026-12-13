@@ -57,7 +57,7 @@ jobs:
           TOLGEE_API_KEY: ${{ secrets.VITE_TOLGEE_API_KEY }}
         run: |
           if [ -n "$TOLGEE_API_KEY" ]; then
-            npx --yes @tolgee/cli pull --project-id 37251 --path ./src/lib/tolgee --format JSON_I18NEXT --overwrite
+            npx --yes @tolgee/cli pull --project-id 37251 --path ./src/lib/tolgee --format JSON_I18NEXT
           else
             echo "Tolgee API key is not configured; using committed fallback catalogs."
           fi
