@@ -56,7 +56,7 @@ jobs:
         working-directory: source
         env:
           TOLGEE_API_KEY: ${{ secrets.VITE_TOLGEE_API_KEY }}
-        run: npx --yes @tolgee/cli pull --project-id 37251 --path ./src/lib/tolgee --languages en es --overwrite
+        run: npx --yes @tolgee/cli pull --project-id 37251 --path ./src/lib/tolgee --format JSON_I18NEXT --languages en es --overwrite
 
       - name: Validate and normalize Supabase URL configuration
         id: supabase_url
