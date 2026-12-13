@@ -126,6 +126,9 @@ export async function applyGeneratedItinerary(tripId, generatedDays, destination
   // Never remove the existing itinerary unless the database confirms that all
   // replacement rows were returned. This protects the plan from partial writes.
   if (!Array.isArray(created) || created.length !== activities.length || created.some((item) => !item?.id)) {
+    // Roll back any identifiable partial inserts; leave the previous plan intact.
+    const partialRows = Array.isArray(created) ? created.filter((item) => item?.id) : [];
+    await Promise.allSettled(partialRows.map((item) => base44.entities.Activity.delete(item.id)));
     throw new Error("No se pudo confirmar la creación completa del nuevo itinerario. Se ha conservado el plan anterior; vuelve a intentarlo.");
   }
   const createdIds = new Set(created.map((item) => item.id));
