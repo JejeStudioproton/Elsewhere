@@ -43,6 +43,7 @@ function buildSearches({ destination, origin, start, end, adults, children, room
 
 export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [origin, setOrigin] = useState("");
+  const [flightDestination, setFlightDestination] = useState(String(trip?.destination || "").trim());
   const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
   const [start, setStart] = useState(dateOnly(trip?.start_date));
   const [end, setEnd] = useState(dateOnly(trip?.end_date));
@@ -51,10 +52,10 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [rooms, setRooms] = useState(1);
   const [activityDate, setActivityDate] = useState(dateOnly(trip?.start_date));
   const destination = String(trip?.destination || "").trim();
-  const searches = useMemo(() => buildSearches({ destination, origin, start, end, adults, children, rooms, activityDate }, kind), [destination, origin, start, end, adults, children, rooms, activityDate, kind]);
+  const searches = useMemo(() => buildSearches({ destination: kind === "flights" ? flightDestination : destination, origin, start, end, adults, children, rooms, activityDate }, kind), [destination, flightDestination, origin, start, end, adults, children, rooms, activityDate, kind]);
   const searchLiveFlights = async () => {
     const originCode = origin.trim().toUpperCase();
-    const destinationCode = destination.trim().toUpperCase();
+    const destinationCode = flightDestination.trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(originCode)) {
       setFlightSearch({ loading: false, error: "Para comparar tarifas dentro de Elsewhere, escribe el código IATA de salida de 3 letras (por ejemplo, TFS, TFN o MAD). Para buscar por ciudad, usa los comparadores externos.", offers: [], source: "", searchedAt: "" });
       return;
@@ -99,7 +100,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
       {kind === "flights" && (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><Plane className="h-4 w-4" /> Aeropuerto o ciudad de salida</span><input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Código IATA: TFS, TFN o MAD" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-          <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Destino</span><input value={destination} readOnly className="h-10 w-full rounded-xl border border-input bg-muted/40 px-3 text-sm" /></label>
+          <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Aeropuerto de destino (IATA)</span><input value={flightDestination} onChange={(e) => setFlightDestination(e.target.value)} placeholder="Ej. MAD, BCN, CDG" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
         </div>
       )}
       {kind !== "activities" && (
