@@ -36,5 +36,9 @@
   "profile.accountLink": "アカウント",
   "profile.accountLinkDesc": "名前、メールアドレス、パスワード",
   "profile.privacyLink": "プライバシー",
-  "profile.privacyLinkDesc": "保存データとローカル履歴"
+  "profile.privacyLinkDesc": "保存データとローカル履歴",
+  "place.nearbySearchPlaceholder": "名前またはカテゴリで検索",
+  "place.nearbyFilterLabel": "近くの場所を絞り込む",
+  "place.searchingNearby": "近くの場所やサービスを検索中…",
+  "place.website": "ウェブサイト"
 }
