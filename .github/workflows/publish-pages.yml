@@ -6,6 +6,7 @@ on:
     paths:
       - "source/**"
       - "docs/**"
+      - "scripts/**"
       - ".github/workflows/publish-pages.yml"
   workflow_dispatch:
 
