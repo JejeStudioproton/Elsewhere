@@ -26,7 +26,7 @@ function buildSearches(trip, kind) {
     return [
       { name: "Booking.com", detail: "Hoteles, apartamentos y hostales", url: `https://www.booking.com/searchresults.html?${params.toString()}`, icon: BedDouble },
       { name: "Hostelworld", detail: "Hostales y alojamientos económicos", url: `https://www.hostelworld.com/search?search_keywords=${q}`, icon: TentTree },
-      { name: "Google Hotels", detail: "Comparar alojamientos", url: `https://www.google.com/travel/hotels/${q}?q=${encodeURIComponent(dateQuery)}`, icon: BedDouble },
+      { name: "Google Hotels", detail: "Comparar alojamientos", url: `https://www.google.com/travel/hotels?q=${encodeURIComponent(dateQuery)}`, icon: BedDouble },
     ];
   }
   return [
