@@ -14,3 +14,6 @@ verify_jwt = true
 
 [functions.flight-intelligence]
 verify_jwt = false
+
+[functions.searchFlightOffers]
+verify_jwt = true
