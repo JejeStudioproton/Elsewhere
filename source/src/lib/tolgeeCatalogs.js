@@ -1,5 +1,11 @@
 import en from "./tolgee/en.json";
 import es from "./tolgee/es.json";
+import fr from "./tolgee/fr.json";
+import de from "./tolgee/de.json";
+import it from "./tolgee/it.json";
+import pt from "./tolgee/pt.json";
+import ja from "./tolgee/ja.json";
+import zh from "./tolgee/zh.json";
 
 function flattenCatalog(value, prefix = "", result = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return result;
@@ -14,8 +20,15 @@ function flattenCatalog(value, prefix = "", result = {}) {
 }
 
 // Tolgee is the reviewed source of truth when a key exists there.
-// The existing catalogue remains a safe fallback for keys not yet migrated.
+// All languages currently offered by Elsewhere are loaded; the existing
+// dictionaries and runtime translation remain fallbacks for missing keys.
 export const tolgeeTranslations = {
   en: flattenCatalog(en),
   es: flattenCatalog(es),
+  fr: flattenCatalog(fr),
+  de: flattenCatalog(de),
+  it: flattenCatalog(it),
+  pt: flattenCatalog(pt),
+  ja: flattenCatalog(ja),
+  zh: flattenCatalog(zh),
 };
