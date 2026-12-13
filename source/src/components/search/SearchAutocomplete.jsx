@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/I18nContext";
 import { resolveImageForPlace } from "@/lib/placeImages";
 
 export default function SearchAutocomplete({ placeholder, autoFocus, onSelect }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
