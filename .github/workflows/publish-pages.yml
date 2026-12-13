@@ -33,6 +33,7 @@ jobs:
           git show FETCH_HEAD:workspace-01a26f97-3a29-7ff4-9d12-e32e87380bd1.zip > /tmp/elsewhere-maps.zip
           mkdir -p /tmp/elsewhere-maps source/public/maps
           unzip -q /tmp/elsewhere-maps.zip -d /tmp/elsewhere-maps -x .env.local
+          node "$GITHUB_WORKSPACE/scripts/patch-maps.mjs" /tmp/elsewhere-maps
           cd /tmp/elsewhere-maps
           npm ci --no-audit --no-fund
           npm run build -- --base=/Elsewhere/maps/ --outDir="$GITHUB_WORKSPACE/source/public/maps"
