@@ -67,6 +67,34 @@ async function searchFoursquare(query: string) {
   } finally { clearTimeout(timer); }
 }
 
+async function searchNominatimMirror(query: string, limit = 8): Promise<any[]> {
+  const params = new URLSearchParams({ q: query, format: "jsonv2", addressdetails: "1", limit: String(limit) });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch("https://nominatim.openstreetmap.de/search?" + params.toString(), {
+      headers: { Accept: "application/json", "Accept-Language": "es,en;q=0.8", "User-Agent": "Elsewhere-Travel-App/1.0" },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("Nominatim mirror returned HTTP " + response.status);
+    const data = await response.json();
+    return (Array.isArray(data) ? data : []).map((item: any) => {
+      const address = item.address || {};
+      const name = String(item.name || item.display_name?.split(",")[0] || "").trim();
+      const country = String(address.country || "");
+      const city = String(address.city || address.town || address.village || address.municipality || "");
+      const rawType = String(item.addresstype || item.type || "place").toLowerCase();
+      const geoTypes = new Set(["continent", "country", "state", "province", "region", "county", "city", "town", "village", "municipality", "borough", "suburb", "neighbourhood", "district", "island", "archipelago", "islet"]);
+      const type = rawType === "islet" ? "island" : rawType;
+      const isGeo = geoTypes.has(type);
+      const lat = Number(item.lat), lng = Number(item.lon);
+      const id = "osm_mirror_" + item.place_id;
+      return { id, place_id: id, name, full_name: item.display_name || name, type: isGeo ? type : "place", category: isGeo ? type : "place",
+        destination: isGeo ? ((type === "island" || type === "archipelago") ? name : (country && name !== country ? name + ", " + country : name)) : (city && country ? city + ", " + country : (country || name)),
+        country, latitude: lat, longitude: lng, bbox: Array.isArray(item.boundingbox) ? item.boundingbox.map(Number) : null, source: "nominatim-mirror" };
+    }).filter((place: any) => place.name && Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+  } finally { clearTimeout(timer); }
+}
 const GEOGRAPHIC_TYPES = new Set([
   "continent", "country", "region", "state", "province", "county", "city",
   "town", "village", "municipality", "neighbourhood", "borough", "suburb",
@@ -169,10 +197,16 @@ Deno.serve(async (req: Request) => {
         console.log(`Photon fallback returned ${osmResults.length} results for place search.`);
       } catch (photonError) {
         console.error("Photon place search fallback failed:", photonError);
-        // Keep global destination autocomplete useful even when both OSM geocoders
-        // reject this server. Wikidata results are real entities with published coordinates.
+        // Try an independent Nominatim endpoint before falling back to Wikidata.
         try {
-          const geo = await geocodeWikidata(query);
+          osmResults = await searchNominatimMirror(query, 8);
+          if (osmResults.length) console.log("Nominatim mirror returned " + osmResults.length + " results for place search.");
+        } catch (mirrorError) {
+          console.error("Nominatim mirror fallback failed:", mirrorError);
+        }
+        // Keep global destination autocomplete useful even when public geocoders reject this server.
+        try {
+          const geo = osmResults.length ? null : await geocodeWikidata(query);
           if (geo) {
             osmResults = [{
               id: geo.place_id,
@@ -189,12 +223,12 @@ Deno.serve(async (req: Request) => {
               source: "wikidata",
               image: geo.image || null,
             }];
-          } else if (dbMatches.length === 0) {
+          } else if (dbMatches.length === 0 && osmResults.length === 0) {
             throw photonError;
           }
         } catch (wikidataError) {
           console.error("Wikidata place search fallback failed:", wikidataError);
-          if (dbMatches.length === 0) throw photonError;
+          if (dbMatches.length === 0 && osmResults.length === 0) throw photonError;
         }
       }
     }
