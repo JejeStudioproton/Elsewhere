@@ -178,9 +178,19 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
           aria-autocomplete="list"
           className="w-full h-[54px] pl-11 pr-11 rounded-2xl bg-transparent text-[15px] placeholder:text-muted-foreground/80 focus:outline-none"
         />
-        {loading && <Loader2 className="absolute right-4 w-4 h-4 text-primary animate-spin" />}
+        <button
+          type="button"
+          onClick={toggleVoiceSearch}
+          aria-label={isListening ? "Detener búsqueda por voz" : "Buscar por voz"}
+          aria-pressed={isListening}
+          title={isListening ? "Detener búsqueda por voz" : "Buscar por voz"}
+          className={`absolute p-1.5 rounded-full transition-colors ${isListening ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"} ${query ? "right-10" : "right-3"}`}
+        >
+          {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        </button>
+        {loading && <Loader2 className="absolute right-3 w-4 h-4 text-primary animate-spin" />}
         {!loading && query && (
-          <button type="button" aria-label={t("search.clear")} onClick={() => { setQuery(""); setResults([]); setOpen(false); }} className="absolute right-3 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+          <button type="button" aria-label={t("search.clear")} onClick={() => { setQuery(""); setResults([]); setOpen(false); }} className="absolute right-10 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
             <X className="w-4 h-4" />
           </button>
         )}
