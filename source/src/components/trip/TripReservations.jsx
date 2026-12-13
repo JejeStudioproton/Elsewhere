@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Plus, CalendarClock, Trash2, Pencil, MapPin, Users } from "lucide-react";
+import TripBookingSearch from "@/components/trip/TripBookingSearch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CURRENCIES } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
 
-export default function TripReservations({ tripId, currency }) {
+export default function TripReservations({ tripId, currency, trip }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -59,6 +60,7 @@ export default function TripReservations({ tripId, currency }) {
 
   return (
     <div className="space-y-3">
+      <TripBookingSearch trip={trip} kind="activities" />
       <div className="flex items-center justify-between">
         <h3 className="font-display text-xl font-medium inline-flex items-center gap-2"><CalendarClock className="w-5 h-5 text-primary" strokeWidth={1.5} /> {t("trip.reservationsTitle")}</h3>
         <button onClick={openAdd} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition">
