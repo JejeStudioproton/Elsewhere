@@ -298,7 +298,7 @@ export default function Explore() {
       {!destination && (
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
           <button
-           onClick={() => setTab("overview")}
+           onClick={() => { setTab("overview"); setVisibleCount(PAGE_SIZE); }}
            className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === "overview" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
           >
           {t("explore.all")}
@@ -306,7 +306,7 @@ export default function Explore() {
           {DESTINATION_TABS.filter((tb) => tb.key !== "overview" && tb.key !== "all" && tb.key !== "saved").map((tb) => (
             <button
               key={tb.key}
-              onClick={() => setTab(tb.key)}
+              onClick={() => { setTab(tb.key); setVisibleCount(PAGE_SIZE); }}
               className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
             >
               {t(tb.labelKey)}
@@ -366,7 +366,7 @@ export default function Explore() {
               </div>
             )}
           </section>
-        ) : null;
+        ) : <EmptyState icon={Compass} title={t("explore.noPlaces")} description={t("explore.noPlacesDesc")} />;
       })()}
 
       {/* Degraded notice — real but limited results (catalogue fallback) */}
