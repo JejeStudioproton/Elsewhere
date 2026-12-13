@@ -1,1 +1,17 @@
-{}
+{
+  "explore.mapDirectionsTitle": "地图与路线",
+  "explore.mapDirectionsDesc": "定位目的地、规划路线并查找附近地点。",
+  "explore.openMap": "打开地图",
+  "explore.weatherTitle": "天气预报",
+  "explore.weatherDesc": "查看天气，以便规划活动和行李。",
+  "explore.checkWeather": "查看天气",
+  "explore.officialAdviceTitle": "官方旅行建议",
+  "explore.officialAdviceDesc": "查看警报、入境要求和官方建议。",
+  "explore.checkAdvice": "查看旅行建议",
+  "community.addPhotoOrVideo": "添加照片或视频",
+  "community.storyExpiryNote": "此动态将在24小时后消失。最大30 MB。",
+  "community.storyMediaPlaceholder": "照片或视频上的文字…",
+  "profile.changePhoto": "更换照片",
+  "profile.travelPrefsDesc": "编辑你的兴趣和旅行偏好",
+  "profile.notificationsDesc": "管理通知"
+}

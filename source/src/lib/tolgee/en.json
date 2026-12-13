@@ -1,1 +1,17 @@
-{}
+{
+  "explore.mapDirectionsTitle": "Map and directions",
+  "explore.mapDirectionsDesc": "Locate the destination, plan routes and find nearby places.",
+  "explore.openMap": "Open map",
+  "explore.weatherTitle": "Weather forecast",
+  "explore.weatherDesc": "Check the weather to plan activities and what to pack.",
+  "explore.checkWeather": "Check weather",
+  "explore.officialAdviceTitle": "Official travel advice",
+  "explore.officialAdviceDesc": "Find alerts, entry requirements and official recommendations.",
+  "explore.checkAdvice": "View travel advice",
+  "community.addPhotoOrVideo": "Add photo or video",
+  "community.storyExpiryNote": "This story disappears after 24 hours. Maximum 30 MB.",
+  "community.storyMediaPlaceholder": "Text on the photo or video…",
+  "profile.changePhoto": "Change photo",
+  "profile.travelPrefsDesc": "Edit your interests and travel preferences",
+  "profile.notificationsDesc": "Manage your alerts"
+}
