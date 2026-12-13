@@ -129,11 +129,15 @@ async function liveAircraft() {
   // OpenSky global requests are currently timing out from this Edge Runtime. As a truthful
   // fallback, query four real ADS-B receiver regions; this is regional coverage, not a fake
   // or complete global aircraft list.
+  // Keep the four-request budget, but center each regional sample over a major
+  // ADS-B-rich aviation area. The previous inland centers (especially Amazonia and
+  // central China) often returned few/no aircraft, leaving nearly all visible planes
+  // clustered over central Europe.
   const regions = [
-    { name: "North America", lat: 39, lon: -98 },
+    { name: "North America · East", lat: 40.7, lon: -74.0 },
     { name: "Europe", lat: 50, lon: 10 },
-    { name: "East Asia", lat: 35, lon: 105 },
-    { name: "South America", lat: -15, lon: -60 },
+    { name: "East Asia · Japan", lat: 35.7, lon: 139.7 },
+    { name: "South America · Brazil", lat: -23.5, lon: -46.6 },
   ];
   const settled = await Promise.allSettled(regions.map(async (region) => {
     const response = await fetch(`https://api.adsb.lol/v2/point/${region.lat}/${region.lon}/250`, {
