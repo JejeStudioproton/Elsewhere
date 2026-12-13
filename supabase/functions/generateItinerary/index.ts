@@ -32,9 +32,8 @@ function cleanPlace(place: any, source: string) {
 }
 
 function normalizePlaceName(value: unknown) {
-  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
-
 function distanceKm(a: any, b: any) {
   if (![a?.lat, a?.lng, b?.lat, b?.lng].every((v) => Number.isFinite(Number(v)))) return Number.POSITIVE_INFINITY;
   const rad = (n: number) => n * Math.PI / 180;
