@@ -1,8 +1,9 @@
 import { useI18n } from "@/lib/I18nContext";
+import { LANG_CODE_MAP } from "@/lib/translations";
 
 export default function MapPage() {
   const { t, language } = useI18n();
-  const mapLanguage = language === "Spanish" ? "es" : "en";
+  const mapLanguage = LANG_CODE_MAP[language] || "en";
 
   return (
     <main className="space-y-4 pb-4">
