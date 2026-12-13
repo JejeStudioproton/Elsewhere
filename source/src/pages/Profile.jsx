@@ -154,7 +154,7 @@ export default function Profile() {
           <div className="w-20 h-20 rounded-full overflow-hidden bg-secondary/50 flex items-center justify-center cover-img" style={photo ? { backgroundImage: `url(${photo})` } : {}}>
             {!photo && <span className="font-display text-2xl text-primary">{initials}</span>}
           </div>
-          <button onClick={() => fileRef.current?.click()} disabled={uploading} className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow" aria-label="Change photo">
+          <button onClick={() => fileRef.current?.click()} disabled={uploading} className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow" aria-label={t("profile.changePhoto")}>
             <Camera className="w-4 h-4" />
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
@@ -188,7 +188,7 @@ export default function Profile() {
       {/* Preferences live on a separate screen to keep this profile concise. */}
       <Link to="/preferences" className="rounded-2xl bg-card border border-border p-5 flex items-center gap-4 hover:border-primary/40 transition">
         <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center"><Settings className="w-5 h-5 text-primary" /></div>
-        <div className="flex-1 min-w-0"><p className="font-medium">{t("profile.travelPrefs")}</p><p className="text-sm text-muted-foreground mt-1">Edita tus intereses y preferencias de viaje</p></div>
+        <div className="flex-1 min-w-0"><p className="font-medium">{t("profile.travelPrefs")}</p><p className="text-sm text-muted-foreground mt-1">{t("profile.travelPrefsDesc")}</p></div>
         <ChevronRight className="w-5 h-5 text-muted-foreground" />
       </Link>
 
@@ -241,7 +241,7 @@ export default function Profile() {
         </Link>
         <button onClick={() => setNotifOpen(true)} className="w-full flex items-center gap-4 p-4 hover:bg-secondary/30 transition text-left">
           <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0"><Bell className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} /></div>
-          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.notifications")}</p><p className="text-xs text-muted-foreground mt-1">Controla tus avisos</p></div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium">{t("settings.notifications")}</p><p className="text-xs text-muted-foreground mt-1">{t("profile.notificationsDesc")}</p></div>
           <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>
       </div>
