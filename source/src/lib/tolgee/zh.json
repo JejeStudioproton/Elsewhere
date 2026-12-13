@@ -36,5 +36,9 @@
   "profile.accountLink": "账户",
   "profile.accountLinkDesc": "姓名、电子邮件和密码",
   "profile.privacyLink": "隐私",
-  "profile.privacyLinkDesc": "已保存的数据和本地历史"
+  "profile.privacyLinkDesc": "已保存的数据和本地历史",
+  "place.nearbySearchPlaceholder": "按名称或类别搜索",
+  "place.nearbyFilterLabel": "筛选附近地点",
+  "place.searchingNearby": "正在搜索附近地点和服务…",
+  "place.website": "网站"
 }
