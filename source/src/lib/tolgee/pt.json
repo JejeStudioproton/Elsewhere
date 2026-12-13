@@ -36,5 +36,9 @@
   "profile.accountLink": "Conta",
   "profile.accountLinkDesc": "Nome, e-mail e palavra-passe",
   "profile.privacyLink": "Privacidade",
-  "profile.privacyLinkDesc": "Dados guardados e histórico local"
+  "profile.privacyLinkDesc": "Dados guardados e histórico local",
+  "place.nearbySearchPlaceholder": "Pesquisar por nome ou categoria",
+  "place.nearbyFilterLabel": "Filtrar locais próximos",
+  "place.searchingNearby": "A procurar locais e serviços próximos…",
+  "place.website": "Website"
 }
