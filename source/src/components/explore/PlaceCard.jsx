@@ -21,6 +21,7 @@ export default function PlaceCard({ place, saved, onSave }) {
       return undefined;
     }
     let active = true;
+    setImg(null);
     setImageLoading(true);
     resolveImageForPlace(place).then((result) => {
       if (!active) return;
