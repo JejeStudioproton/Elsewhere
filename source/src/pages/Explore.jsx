@@ -616,19 +616,19 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">Mapa y cómo llegar</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">Ubica el destino, calcula rutas y encuentra lugares cercanos.</span>
-          <span className="block text-xs font-medium text-primary mt-3">Abrir mapa ↗</span>
+          <span className="block text-sm font-medium">{t("explore.mapDirectionsTitle")}</span>
+          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.mapDirectionsDesc")}</span>
+          <span className="block text-xs font-medium text-primary mt-3">{t("explore.openMap")} ↗</span>
         </a>
         <a href={"https://www.google.com/search?q=" + encodeURIComponent("tiempo y previsión meteorológica " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">Tiempo y previsión</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">Consulta el tiempo para planificar actividades y equipaje.</span>
-          <span className="block text-xs font-medium text-primary mt-3">Consultar tiempo ↗</span>
+          <span className="block text-sm font-medium">{t("explore.weatherTitle")}</span>
+          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.weatherDesc")}</span>
+          <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkWeather")} ↗</span>
         </a>
         <a href={"https://www.google.com/search?q=" + encodeURIComponent("site:exteriores.gob.es recomendaciones de viaje " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">Consejos oficiales de viaje</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">Busca avisos, requisitos de entrada y recomendaciones oficiales.</span>
-          <span className="block text-xs font-medium text-primary mt-3">Consultar recomendaciones ↗</span>
+          <span className="block text-sm font-medium">{t("explore.officialAdviceTitle")}</span>
+          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.officialAdviceDesc")}</span>
+          <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkAdvice")} ↗</span>
         </a>
       </div>
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
