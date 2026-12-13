@@ -342,9 +342,9 @@ export default function TripOverview() {
       )}
 
       {tab === "map" && <TripMap trip={trip} days={sortedDays} activities={activities} />}
-      {tab === "flights" && <section className="space-y-6"><LiveFlightGlobe /><TripFlights tripId={id} currency={trip.currency} /></section>}
-      {tab === "accommodation" && <TripAccommodation tripId={id} currency={trip.currency} />}
-      {tab === "reservations" && <TripReservations tripId={id} currency={trip.currency} />}
+      {tab === "flights" && <section className="space-y-6"><LiveFlightGlobe /><TripFlights tripId={id} currency={trip.currency} trip={trip} /></section>}
+      {tab === "accommodation" && <TripAccommodation tripId={id} currency={trip.currency} trip={trip} />}
+      {tab === "reservations" && <TripReservations tripId={id} currency={trip.currency} trip={trip} />}
       {tab === "budget" && <TripBudget tripId={id} trip={trip} />}
 
       {tab === "saved" && (
