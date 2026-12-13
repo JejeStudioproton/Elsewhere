@@ -69,17 +69,22 @@ function mapPhotonFeature(feature) {
 async function searchPlacesInBrowser(query) {
   // Photon is tried first because it returns GeoJSON and allows browser CORS.
   const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=es`;
-  const photonResponse = await fetchWithTimeout(photonUrl, {
-    headers: { Accept: "application/geo+json, application/json" },
-  });
-  if (!photonResponse.ok) throw new Error(`Photon returned HTTP ${photonResponse.status}`);
-  const photonData = await photonResponse.json();
-  const photonResults = (Array.isArray(photonData?.features) ? photonData.features : [])
-    .map(mapPhotonFeature)
-    .filter((place) => place.name && Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
-  if (photonResults.length) return photonResults;
+  try {
+    const photonResponse = await fetchWithTimeout(photonUrl, {
+      headers: { Accept: "application/geo+json, application/json" },
+    });
+    if (!photonResponse.ok) throw new Error(`Photon returned HTTP ${photonResponse.status}`);
+    const photonData = await photonResponse.json();
+    const photonResults = (Array.isArray(photonData?.features) ? photonData.features : [])
+      .map(mapPhotonFeature)
+      .filter((place) => place.name && Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+    if (photonResults.length) return photonResults;
+  } catch (photonError) {
+    // A connection refusal from Photon must not prevent trying Nominatim.
+    console.warn("Photon unavailable; trying Nominatim:", photonError);
+  }
 
-  // Empty Photon results are not a hard failure; try Nominatim as a second source.
+  // Photon can be offline or refuse connections; try Nominatim independently.
   const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&q=${encodeURIComponent(query)}`;
   const nominatimResponse = await fetchWithTimeout(nominatimUrl, {
     headers: { Accept: "application/json" },
