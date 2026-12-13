@@ -85,7 +85,7 @@ async function getAirportCatalog(): Promise<Airport[]> {
 async function fetchOpenSkySnapshot() {
   // FreeFlight API agrega redes ADS-B comunitarias y una instantánea global.
   // El endpoint público no requiere una clave mientras FREEFLIGHT_API_KEYS esté vacío.
-  const response = await fetch("https://elsewhere-free-flight-api.onrender.com/v1/flights/world?limit=12000", {
+  const response = await fetch("https://elsewhere-free-flight-api-fpfh.onrender.com/v1/flights/world?limit=12000", {
     headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" },
     signal: AbortSignal.timeout(25000),
   });
@@ -126,6 +126,24 @@ async function fetchOpenSkySnapshot() {
   };
 }
 
+type RouteAirport = { name?: string; iata?: string; icao?: string; lat?: number; lon?: number; city?: string; country?: string };
+type VerifiedRoute = { id: string; originId: string; destinationId: string; tier: 1 | 2 | 3 | 4 | 5; provenance: "live"; info: { operators?: string[]; flightNumbers?: string[]; scheduleNote: string; source: string } };
+const routeCache = new Map<string, { at: number; value: Record<string, unknown> | null }>();
+function airportDistanceKm(aLat: number, aLon: number, bLat: number, bLon: number) { const rad = Math.PI / 180; const dLat = (bLat - aLat) * rad, dLon = (bLon - aLon) * rad; const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLon / 2) ** 2; return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h))); }
+function resolveAirport(value: RouteAirport | null | undefined, catalog: Airport[]) { if (!value) return null; const icao = String(value.icao || "").trim().toUpperCase(); const iata = String(value.iata || "").trim().toUpperCase(); let match = catalog.find((a) => icao && a.ident.toUpperCase() === icao); if (!match) match = catalog.find((a) => iata && a.iata_code.toUpperCase() === iata); if (!match && Number.isFinite(Number(value.lat)) && Number.isFinite(Number(value.lon))) { let best: Airport | null = null, bestDistance = Infinity; for (const airport of catalog) { const distance = airportDistanceKm(Number(value.lat), Number(value.lon), airport.latitude_deg, airport.longitude_deg); if (distance < bestDistance) { bestDistance = distance; best = airport; } } if (bestDistance <= 5) match = best || undefined; } return match || null; }
+async function getVerifiedRoutes(aircraft: Array<Record<string, unknown>>): Promise<VerifiedRoute[]> {
+  const callsigns = [...new Set(aircraft.filter((a) => !a.onGround && String(a.callsign || "").trim()).map((a) => String(a.callsign).trim().toUpperCase()))].slice(0, 32);
+  if (!callsigns.length) return []; let catalog: Airport[]; try { catalog = await getAirportCatalog(); } catch { return []; } const now = Date.now();
+  const found = await Promise.all(callsigns.map(async (callsign) => {
+    const cached = routeCache.get(callsign); let value = cached && now - cached.at < (cached.value ? 21600000 : 900000) ? cached.value : undefined;
+    if (value === undefined) { try { const response = await fetch("https://elsewhere-free-flight-api-fpfh.onrender.com/v1/route/" + encodeURIComponent(callsign), { headers: { "Accept": "application/json", "User-Agent": "ElsewhereTravelApp/1.0" }, signal: AbortSignal.timeout(9000) }); value = response.ok ? await response.json() as Record<string, unknown> : null; } catch { value = null; } routeCache.set(callsign, { at: now, value: value || null }); }
+    if (!value) return null; const origin = resolveAirport(value.origin as RouteAirport, catalog); const destination = resolveAirport(value.destination as RouteAirport, catalog); if (!origin || !destination || origin.id === destination.id) return null;
+    const airline = String(value.airline || "").trim(), flightNumber = String(value.flight_iata || callsign).trim(); const tier = origin.type === "large_airport" && destination.type === "large_airport" ? 1 : origin.type === "medium_airport" && destination.type === "medium_airport" ? 2 : 3;
+    return { id: "verified-" + callsign + "-" + origin.id + "-" + destination.id, originId: "ourairports-" + origin.id, destinationId: "ourairports-" + destination.id, tier: tier as 1 | 2 | 3, provenance: "live" as const, info: { operators: airline ? [airline] : [], flightNumbers: flightNumber ? [flightNumber] : [callsign], scheduleNote: "Ruta publicada asociada al indicativo; no representa por sí sola el recorrido GPS observado.", source: String(value.source || "ADSBDB") } } satisfies VerifiedRoute;
+  })); const unique = new Map<string, VerifiedRoute>(); for (const route of found) if (route) unique.set(route.id, route); return [...unique.values()];
+}
+async function attachVerifiedRoutes(result: Record<string, unknown>) { try { const aircraft = Array.isArray(result.aircraft) ? result.aircraft as Array<Record<string, unknown>> : []; return { ...result, routes: await getVerifiedRoutes(aircraft) }; } catch { return { ...result, routes: [] }; } }
+
 async function liveAircraft() {
   // OpenSky data is cached briefly; the regional fallback is cached longer to respect the
   // public ADSB.lol limit (500 requests/day per source IP).
@@ -134,7 +152,7 @@ async function liveAircraft() {
 
   let primaryError: unknown = null;
   try {
-    const result = await fetchOpenSkySnapshot();
+    const result = await attachVerifiedRoutes(await fetchOpenSkySnapshot());
     liveCache = { at: Date.now(), body: result };
     return result;
   } catch (error) {
@@ -189,12 +207,12 @@ async function liveAircraft() {
     }
   }
   if (unique.size > 0) {
-    const result = {
+    const result = await attachVerifiedRoutes({
       sourceStatus: "live", source: "ADSB.lol · cobertura regional observada",
       generatedAt: new Date().toISOString(), sourceTimestamp: null,
       aircraft: [...unique.values()], count: unique.size,
       message: "OpenSky no respondió a tiempo. Se muestran posiciones ADS-B reales en cuatro zonas con cobertura; no es una lista global completa.",
-    };
+    });
     liveCache = { at: Date.now(), body: result };
     return result;
   }
@@ -203,7 +221,7 @@ async function liveAircraft() {
   const primaryMessage = primaryError instanceof Error ? primaryError.message : "OpenSky unavailable";
   return {
     sourceStatus: "unavailable", source: "ADS-B live feed unavailable", generatedAt: new Date().toISOString(),
-    aircraft: [], count: 0, message: `OpenSky failed (${primaryMessage}) and ADSB.lol returned no positions in the queried regions.`,
+    aircraft: [], routes: [], count: 0, message: `OpenSky failed (${primaryMessage}) and ADSB.lol returned no positions in the queried regions.`,
   };
 }
 Deno.serve(async (request: Request) => {
