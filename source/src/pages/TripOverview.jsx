@@ -306,10 +306,29 @@ export default function TripOverview() {
 
       {tab === "itinerary" && (
         <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-2xl font-medium">{t("trip.itinerary")}</h2>
-            {sortedDays.length > 0 && <button onClick={() => openAdd(sortedDays[0].id)} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition"><Plus className="w-4 h-4" /> {t("trip.addActivity")}</button>}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="font-display text-2xl font-medium">{t("trip.itinerary")}</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {activities.length} {t("trip.statsActivities").toLowerCase()} · {sortedDays.length} {t("trip.statsDays").toLowerCase()}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {status !== "completed" && (
+                <button
+                  type="button"
+                  onClick={buildItinerary}
+                  disabled={generating}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-2 text-sm font-medium text-primary transition hover:bg-primary/10 disabled:opacity-50"
+                >
+                  <Wand2 className={`h-4 w-4 ${generating ? "animate-pulse" : ""}`} />
+                  {generating ? t("trip.generating") : activities.length > 0 ? t("trip.regenerate") : t("trip.generate")}
+                </button>
+              )}
+              {sortedDays.length > 0 && <button onClick={() => openAdd(sortedDays[0].id)} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition"><Plus className="w-4 h-4" /> {t("trip.addActivity")}</button>}
+            </div>
           </div>
+          {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
           {sortedDays.length === 0 ? (
             <div className="rounded-3xl bg-card border border-border p-8 text-center text-muted-foreground">{t("trip.noDays")}</div>
           ) : (
