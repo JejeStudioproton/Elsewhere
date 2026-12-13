@@ -2,12 +2,10 @@ import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker } from "react-leaflet";
 import { MapPin, Bookmark, Compass, Luggage, Navigation, Volume2, ExternalLink } from "lucide-react";
 import { placeImage } from "@/lib/travelImages";
+import CityMap3D from "@/components/map/CityMap3D";
 import { useI18n } from "@/lib/I18nContext";
-import { TILE_URL, ATTRIBUTION, customIcon, Recenter, DEFAULT_CENTER } from "@/lib/mapConfig";
-import "leaflet/dist/leaflet.css";
 
 export default function MapPage() {
   const { t } = useI18n();
@@ -190,30 +188,13 @@ export default function MapPage() {
         ))}
       </div>
 
-      {/* Always render the base map, even while saved places are loading. */}
-      {isLoading && <p className="text-sm text-muted-foreground">{t("map.loadingMap")}</p>}
-      <div className="rounded-3xl overflow-hidden border border-border shadow-sm h-[60vh] min-h-[320px]">
-        <MapContainer center={routeCenter || center} zoom={route ? 13 : 12} className="w-full h-full" style={{ background: "#f5f3ee" }}>
-          <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
-          <Recenter center={routeCenter || center} zoom={route ? 13 : 12} />
-          {route && <><Polyline positions={route.coordinates} pathOptions={{ color: "#2563eb", weight: 6, opacity: 0.9 }} /><CircleMarker center={route.destinationCoords} radius={8} pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#dc2626", fillOpacity: 1 }} /></>}{navigating && currentPosition && <CircleMarker center={currentPosition} radius={9} pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }} /> }
-          {markers.map((m, i) => (
-            <Marker key={m.id || i} position={[m.latitude, m.longitude]} icon={customIcon(m.color)}>
-              <Popup>
-                <div className="min-w-[180px]">
-                  {m.image && <div className="h-20 rounded-lg overflow-hidden mb-2 cover-img" style={{ backgroundImage: `url(${m.image})` }} />}
-                  <p className="font-medium text-sm">{m.name}</p>
-                  {m.destination && <p className="text-xs text-muted-foreground">{m.destination}</p>}
-                  {m.isTrip && <p className="text-xs text-primary font-medium mt-1">{m.start_date ? `${m.start_date} – ${m.end_date || ""}` : "Trip"}</p>}
-                  {m.isActivity && m.tripName && <p className="text-xs text-muted-foreground mt-0.5">{t("map.fromTrip", { name: m.tripName })}</p>}
-                  {m.category && !m.isTrip && <span className="text-xs text-muted-foreground">{m.category}</span>}
-                  {m.link && <Link to={m.link} className="text-xs text-primary font-medium mt-2 inline-block">{t("common.viewDetails")} →</Link>}
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
-      </div>
+      <CityMap3D
+        markers={markers}
+        center={routeCenter || center}
+        route={route}
+        currentPosition={currentPosition}
+        navigating={navigating}
+      />
 
       {markers.length === 0 && (
         <div className="text-center py-8 text-muted-foreground">
