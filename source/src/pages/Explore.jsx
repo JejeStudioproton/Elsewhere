@@ -295,7 +295,7 @@ export default function Explore() {
 
 
       {/* Featured destinations — always visible directly below the search */}
-      {!destination && (
+      {!destination && tab === "overview" && (
         <section className="space-y-4">
           <div>
             <h2 className="font-display text-xl font-medium">{t("explore.highlights")}</h2>
@@ -310,7 +310,7 @@ export default function Explore() {
       )}
 
       {/* Full catalogue — no fixed slice; every available place is shown */}
-      {!destination && dbPlaces.length > 0 && (
+      {!destination && tab === "overview" && dbPlaces.length > 0 && (
         <section>
           <h2 className="font-display text-xl font-medium mb-4">{t("explore.featured")}</h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
