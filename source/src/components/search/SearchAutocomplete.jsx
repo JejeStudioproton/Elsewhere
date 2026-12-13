@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, MapPin, Loader2, X, Globe2, Landmark, Building2, Map,
-  Compass, ArrowUpRight,
+  Compass, ArrowUpRight, Mic, MicOff,
 } from "lucide-react";
 import { searchPlaces } from "@/lib/placesSearch";
 import { useI18n } from "@/lib/I18nContext";
@@ -16,6 +16,9 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
   const [searchError, setSearchError] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const recognitionRef = useRef(null);
   const navigate = useNavigate();
   const boxRef = useRef(null);
   const debounceRef = useRef(null);
@@ -74,6 +77,45 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  useEffect(() => () => {
+    if (recognitionRef.current) recognitionRef.current.abort();
+  }, []);
+
+  const toggleVoiceSearch = () => {
+    setVoiceError("");
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("La búsqueda por voz no está disponible en este navegador. Puedes escribir la búsqueda.");
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = ({ Spanish: "es-ES", English: "en-US", French: "fr-FR", German: "de-DE", Italian: "it-IT", Portuguese: "pt-PT", Japanese: "ja-JP", Chinese: "zh-CN" })[language] || "es-ES";
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ").trim();
+        if (transcript) setQuery(transcript);
+      };
+      recognition.onerror = (event) => {
+        setIsListening(false);
+        if (event.error !== "aborted" && event.error !== "no-speech") setVoiceError("No se pudo usar el micrófono. Comprueba los permisos e inténtalo de nuevo.");
+      };
+      recognition.onend = () => setIsListening(false);
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setVoiceError("No se pudo iniciar la búsqueda por voz.");
+    }
+  };
 
   const selectResult = (r) => {
     setOpen(false);
@@ -144,7 +186,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
         )}
       </div>
 
-      {open && query.trim().length >= 2 && (
+      {voiceError && <p role="status" className="mt-2 px-2 text-xs text-muted-foreground">{voiceError}</p>}\n      {isListening && <p role="status" className="mt-2 px-2 text-xs text-primary">Escuchando… habla para buscar un destino.</p>}\n\n      {open && query.trim().length >= 2 && (
         <div id="destination-search-results" role="listbox" aria-label={t("search.resultsAria")} className="absolute z-50 top-full mt-2.5 w-full rounded-2xl bg-card border border-border/80 shadow-xl shadow-black/[0.08] overflow-hidden">
           <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-border/60">
             <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
