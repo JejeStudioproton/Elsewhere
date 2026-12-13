@@ -20,22 +20,27 @@ function clock(minutes: number) {
   const value = ((minutes % 1440) + 1440) % 1440;
   return String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
 }
+function coordinate(value: unknown, max: number) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && Math.abs(number) <= max ? number : null;
+}
+
 function cleanPlace(place: any, source: string) {
   return {
     name: String(place.name || "").trim(),
     category: place.category || "Place to visit",
-    lat: Number.isFinite(Number(place.lat ?? place.latitude)) ? Number(place.lat ?? place.latitude) : null,
-    lng: Number.isFinite(Number(place.lng ?? place.longitude)) ? Number(place.lng ?? place.longitude) : null,
+    lat: coordinate(place.lat ?? place.latitude, 90),
+    lng: coordinate(place.lng ?? place.longitude, 180),
     image: place.image || null,
     source,
   };
 }
-
 function normalizePlaceName(value: unknown) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 function distanceKm(a: any, b: any) {
-  if (![a?.lat, a?.lng, b?.lat, b?.lng].every((v) => Number.isFinite(Number(v)))) return Number.POSITIVE_INFINITY;
+  if ([a?.lat, a?.lng, b?.lat, b?.lng].some((v) => v === null || v === undefined || v === "" || !Number.isFinite(Number(v)))) return Number.POSITIVE_INFINITY;
   const rad = (n: number) => n * Math.PI / 180;
   const dLat = rad(Number(b.lat) - Number(a.lat));
   const dLng = rad(Number(b.lng) - Number(a.lng));
