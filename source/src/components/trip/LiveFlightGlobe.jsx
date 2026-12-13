@@ -8,6 +8,7 @@ const SERVICE = "flight-intelligence";
 
 export default function LiveFlightGlobe() {
   const [aircraft, setAircraft] = useState([]);
+  const [verifiedRoutes, setVerifiedRoutes] = useState([]);
   const [trailHistory, setTrailHistory] = useState({});
   const [airports, setAirports] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
@@ -27,6 +28,7 @@ export default function LiveFlightGlobe() {
       if (requestError) throw requestError;
       if (!Array.isArray(data?.aircraft)) throw new Error(data?.error || "Respuesta de vuelos no válida");
       setAircraft(data.aircraft);
+      setVerifiedRoutes(Array.isArray(data.routes) ? data.routes : []);
       setUpdatedAt(data.generatedAt || new Date().toISOString());
       setStatus(data.sourceStatus === "live" ? "live" : "limited");
       setError(data.sourceStatus === "live" ? "" : (data.message || "El proveedor no ha devuelto posiciones ahora mismo."));
@@ -117,6 +119,10 @@ export default function LiveFlightGlobe() {
     return mapped;
   }, [airports]);
 
+  const globeRoutes = useMemo(() => {
+    const airportIds = new Set(globeAirports.map((airport) => airport.id));
+    return verifiedRoutes.filter((route) => route && airportIds.has(route.originId) && airportIds.has(route.destinationId) && route.originId !== route.destinationId);
+  }, [verifiedRoutes, globeAirports]);
   const liveFlights = useMemo(() => aircraft
     .map((item) => {
       const lat = Number(item.latitude ?? item.lat);
@@ -167,14 +173,14 @@ export default function LiveFlightGlobe() {
           <span aria-hidden="true" style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2b9b70", display: "inline-block" }} /> Aviones: posiciones ADS-B observadas
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "7px", padding: "7px 10px", borderRadius: "999px", background: "rgba(130,130,130,.12)", color: "var(--text-secondary, #626b66)" }}>
-          <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Solo posiciones observadas; sin rutas inventadas
+          <span aria-hidden="true" style={{ width: "16px", height: "2px", background: "#8b9b95", display: "inline-block" }} /> Rutas publicadas verificadas; rastros de posiciones observadas
         </span>
         <span style={{ color: "var(--text-secondary, #626b66)" }}>Los aeropuertos aparecen progresivamente al acercarte.</span>
       </div>
       <div className="live-flight-original-globe">
         <ElsewhereFlightGlobe
           airports={globeAirports}
-          routes={[]}
+          routes={globeRoutes}
           liveFlights={liveFlights}
           title="Explora el mundo"
           autoRotate
@@ -194,7 +200,7 @@ export default function LiveFlightGlobe() {
         <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
         <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? <>Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo.</> : status === "loading" ? "Consultando proveedores de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
         {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B observadas por {aircraft[0]?.provider || "la fuente disponible"}. No se dibujan rutas ni destinos ficticios. {aircraft[0]?.provider === "ADSB.lol" ? "La fuente alternativa combina cuatro zonas con cobertura y no representa todos los aviones del planeta. Datos de ADSB.lol bajo licencia ODbL." : "La cobertura de OpenSky depende de los receptores y de los límites de consulta; puede no incluir todas las aeronaves."}</p>
+        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B observadas por {aircraft[0]?.provider || "la fuente disponible"}. Se dibujan rutas solo cuando hay metadatos verificables de origen y destino; una ruta publicada no equivale a un recorrido GPS observado. {aircraft[0]?.provider === "ADSB.lol" ? "La fuente alternativa combina cuatro zonas con cobertura y no representa todos los aviones del planeta. Datos de ADSB.lol bajo licencia ODbL." : "La cobertura de OpenSky depende de los receptores y de los límites de consulta; puede no incluir todas las aeronaves."}</p>
         <small><Plane size={13} /> Consulta automática cada 5 minutos · la fuente alternativa puede conservar la lectura hasta 15 minutos · trayectorias basadas en posiciones observadas</small>
       </aside>
     </section>
