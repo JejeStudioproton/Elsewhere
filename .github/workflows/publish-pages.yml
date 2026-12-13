@@ -43,6 +43,10 @@ jobs:
           test -s "$GITHUB_WORKSPACE/source/public/maps/index.html"
           echo "Supplied maps app built into source/public/maps."
 
+      - name: Run map regression tests
+        working-directory: /tmp/elsewhere-maps
+        run: npm test
+
       - name: Verify canonical source
         run: |
           test -f source/package.json
