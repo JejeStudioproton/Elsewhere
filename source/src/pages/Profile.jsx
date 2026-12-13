@@ -198,8 +198,8 @@ export default function Profile() {
           { to: "/trips", icon: Luggage, label: t("nav.trips"), sub: `${upcoming} ${t("profile.upcoming").toLowerCase()} · ${past} ${t("profile.past").toLowerCase()}` },
           { to: "/saved", icon: Heart, label: t("saved.title"), sub: `${collections.length} ${t("profile.collections").toLowerCase()}` },
           { to: "/map", icon: Globe, label: t("explore.map"), sub: t("explore.subtitle") },
-          { to: "/community", icon: Images, label: "Comunidad", sub: "Publica fotos y momentos de viaje con tus amigos" },
-          { to: "/groq-chat", icon: Bot, label: "Hablar con Groq", sub: "Pregunta a la IA y prepara tus viajes" },
+          { to: "/community", icon: Images, label: t("profile.community"), sub: t("profile.communityDesc") },
+          { to: "/groq-chat", icon: Bot, label: t("profile.aiAssistant"), sub: t("profile.aiAssistantDesc") },
         ].map((item) => (
           <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
             <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center shrink-0">
@@ -217,9 +217,9 @@ export default function Profile() {
       {/* Profile sections open on dedicated screens instead of expanding inline. */}
       <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
         {[
-          { to: "/friends", icon: Users, label: "Amigos", sub: "Busca usuarios y comparte viajes" },
-          { to: "/account-settings", icon: Settings, label: "Cuenta", sub: "Nombre, correo y contraseña" },
-          { to: "/privacy-settings", icon: Shield, label: "Privacidad", sub: "Datos guardados e historial local" },
+          { to: "/friends", icon: Users, label: t("profile.friends"), sub: t("profile.friendsDesc") },
+          { to: "/account-settings", icon: Settings, label: t("profile.accountLink"), sub: t("profile.accountLinkDesc") },
+          { to: "/privacy-settings", icon: Shield, label: t("profile.privacyLink"), sub: t("profile.privacyLinkDesc") },
         ].map((item) => (
           <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
             <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
