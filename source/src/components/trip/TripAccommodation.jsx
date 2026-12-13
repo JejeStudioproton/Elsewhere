@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Plus, BedDouble, Trash2, Pencil, MapPin, CalendarDays } from "lucide-react";
+import TripBookingSearch from "@/components/trip/TripBookingSearch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { CURRENCIES } from "@/lib/constants";
 import { formatDateRange } from "@/components/trip/TripCard";
 import { useI18n } from "@/lib/I18nContext";
 
-export default function TripAccommodation({ tripId, currency }) {
+export default function TripAccommodation({ tripId, currency, trip }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -62,6 +63,7 @@ export default function TripAccommodation({ tripId, currency }) {
 
   return (
     <div className="space-y-3">
+      <TripBookingSearch trip={trip} kind="stays" />
       <div className="flex items-center justify-between">
         <h3 className="font-display text-xl font-medium inline-flex items-center gap-2"><BedDouble className="w-5 h-5 text-primary" strokeWidth={1.5} /> {t("trip.accommodationTitle")}</h3>
         <button onClick={openAdd} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition">
