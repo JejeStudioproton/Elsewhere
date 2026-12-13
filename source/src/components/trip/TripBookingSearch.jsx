@@ -1,52 +1,17 @@
-import { useMemo, useState } from "react";
-import { ExternalLink, Plane, BedDouble, TentTree, Ticket, Search, CalendarDays, Users, MapPin, LoaderCircle, AlertCircle, Clock3 } from "lucide-react";
+import { useState } from "react";
+import { Plane, BedDouble, Ticket, Search, CalendarDays, Users, MapPin, LoaderCircle, AlertCircle, Clock3, Compass } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 
 function dateOnly(value) {
   return typeof value === "string" ? value.slice(0, 10) : "";
 }
-function dateForProvider(value) {
-  return dateOnly(value).replaceAll("-", "");
-}
-function buildSearches({ destination, origin, start, end, adults, children, rooms, activityDate }, kind) {
-  const dest = destination.trim();
-  const from = origin.trim();
-  const q = encodeURIComponent(dest);
-  if (kind === "flights") {
-    const route = [from, dest].filter(Boolean).join(" to ");
-    const query = encodeURIComponent(`Flights ${route}`);
-    const dates = start && end ? `&dates=${dateForProvider(start)},${dateForProvider(end)}` : "";
-    const pax = `&adults=${adults}${children ? `&children=${Array.from({ length: children }, (_, i) => 8).join(",")}` : ""}`;
-    return [
-      { name: "Google Flights", detail: "Comparar rutas, horarios y tarifas", url: `https://www.google.com/travel/flights?q=${query}${dates}${pax}`, icon: Plane },
-      { name: "Skyscanner", detail: "Comparar aerolíneas y precios", url: from ? `https://www.skyscanner.es/transporte/vuelos/${encodeURIComponent(from)}/${encodeURIComponent(dest)}/?adults=${adults}${start ? `&outboundDate=${start}` : ""}${end ? `&inboundDate=${end}` : ""}` : `https://www.skyscanner.es/transporte/vuelos/?q=${encodeURIComponent(dest)}${start ? `&outboundDate=${start}` : ""}${end ? `&inboundDate=${end}` : ""}`, icon: Plane },
-    ];
-  }
-  if (kind === "stays") {
-    const params = new URLSearchParams({ ss: dest, group_adults: String(adults), group_children: String(children), no_rooms: String(rooms), lang: "es" });
-    if (start) params.set("checkin", start);
-    if (end) params.set("checkout", end);
-    const hotelQuery = [dest, start, end].filter(Boolean).join(" ");
-    return [
-      { name: "Booking.com", detail: "Hoteles, apartamentos y hostales", url: `https://www.booking.com/searchresults.html?${params.toString()}`, icon: BedDouble },
-      { name: "Hostelworld", detail: "Hostales y alojamientos económicos", url: `https://www.hostelworld.com/search?search_keywords=${q}${start ? `&dateFrom=${start}` : ""}${end ? `&dateTo=${end}` : ""}`, icon: TentTree },
-      { name: "Google Hotels", detail: "Comparar alojamientos y opiniones", url: `https://www.google.com/travel/hotels?q=${encodeURIComponent(hotelQuery)}`, icon: BedDouble },
-    ];
-  }
-  const datedQuery = [dest, activityDate, "actividades excursiones entradas"].filter(Boolean).join(" ");
-  return [
-    { name: "GetYourGuide", detail: "Tours, entradas y experiencias", url: `https://www.getyourguide.com/s/?q=${encodeURIComponent(datedQuery)}`, icon: Ticket },
-    { name: "Viator", detail: "Excursiones y actividades reservables", url: `https://www.viator.com/searchResults/all?text=${encodeURIComponent(datedQuery)}`, icon: Ticket },
-    { name: "Google", detail: "Buscar experiencias y disponibilidad", url: `https://www.google.com/search?q=${encodeURIComponent(datedQuery)}`, icon: Search },
-  ];
-}
-
 export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [origin, setOrigin] = useState("");
   const [flightDestination, setFlightDestination] = useState(String(trip?.destination || "").trim());
   const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
   const [hotelCityCode, setHotelCityCode] = useState("");
   const [hotelSearch, setHotelSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
+  const [activitySearch, setActivitySearch] = useState({ loading: false, error: "", places: [], searchedAt: "" });
   const [start, setStart] = useState(dateOnly(trip?.start_date));
   const [end, setEnd] = useState(dateOnly(trip?.end_date));
   const [adults, setAdults] = useState(Math.max(1, Number(trip?.adults) || 1));
@@ -54,7 +19,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [rooms, setRooms] = useState(1);
   const [activityDate, setActivityDate] = useState(dateOnly(trip?.start_date));
   const destination = String(trip?.destination || "").trim();
-  const searches = useMemo(() => buildSearches({ destination: kind === "flights" ? flightDestination : destination, origin, start, end, adults, children, rooms, activityDate }, kind), [destination, flightDestination, origin, start, end, adults, children, rooms, activityDate, kind]);
+
   const searchLiveFlights = async () => {
     const originCode = origin.trim().toUpperCase();
     const destinationCode = flightDestination.trim().toUpperCase();
@@ -113,9 +78,29 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
     }
     setHotelSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || "" });
   };
+  const searchActivities = async () => {
+    if (!destination) {
+      setActivitySearch({ loading: false, error: "Este viaje necesita un destino.", places: [], searchedAt: "" });
+      return;
+    }
+    if (!supabase) {
+      setActivitySearch({ loading: false, error: "La conexión con el catálogo de lugares no está configurada.", places: [], searchedAt: "" });
+      return;
+    }
+    setActivitySearch({ loading: true, error: "", places: [], searchedAt: "" });
+    const { data, error } = await supabase.functions.invoke("discoverPlaces", {
+      body: { destination, limit: 30, phase: "landmarks" },
+    });
+    if (error || data?.error) {
+      setActivitySearch({ loading: false, error: data?.error || error?.message || "No se pudieron cargar lugares para este destino.", places: [], searchedAt: "" });
+      return;
+    }
+    const places = (data?.places || []).filter((place) => place?.name && (place?.lat != null || place?.latitude != null));
+    setActivitySearch({ loading: false, error: places.length ? "" : "No se encontraron lugares para este destino. Prueba con el nombre de una ciudad o región.", places, searchedAt: new Date().toISOString() });
+  };
   if (!destination) return null;
   const title = kind === "flights" ? "Busca vuelos reales" : kind === "stays" ? "Encuentra alojamiento" : "Busca actividades reservables";
-  const subtitle = "Consulta resultados actuales del proveedor. El precio final, la disponibilidad y la reserva se confirman en su web.";
+  const subtitle = kind === "activities" ? "Descubre lugares reales directamente en Elsewhere. Las tarifas y reservas de actividades se añadirán mediante proveedores autorizados." : "Consulta tarifas integradas de proveedores. Los resultados y precios solo aparecen cuando el proveedor responde; no son reservas confirmadas.";
 
   return (
     <section className="rounded-2xl border border-primary/15 bg-primary/5 p-4 sm:p-5 space-y-4">
@@ -202,19 +187,36 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
         <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><Users className="h-4 w-4" /> Niños</span><input type="number" min="0" max="10" value={children} onChange={(e) => setChildren(Math.max(0, Math.min(10, Number(e.target.value) || 0)))} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
         {kind === "stays" && <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><BedDouble className="h-4 w-4" /> Habitaciones</span><input type="number" min="1" max="10" value={rooms} onChange={(e) => setRooms(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {searches.map((item) => {
-          const Icon = item.icon;
-          return (
-            <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer"
-              className="group flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{item.name}</span><span className="block text-xs text-muted-foreground">{item.detail}</span></span>
-              <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:text-primary" />
-            </a>
-          );
-        })}
-      </div>
+      {kind === "activities" && (
+        <div className="space-y-3">
+          <button type="button" onClick={searchActivities} disabled={activitySearch.loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
+            {activitySearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Compass className="h-4 w-4" />}
+            {activitySearch.loading ? "Buscando lugares…" : "Descubrir actividades y lugares"}
+          </button>
+          {activitySearch.error && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{activitySearch.error}</span></div>}
+          {activitySearch.places.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {activitySearch.places.map((place, index) => (
+                <article key={place.id || place.place_id || place.name + index} className="overflow-hidden rounded-xl border border-border bg-card p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Compass className="h-5 w-5" /></span>
+                    <div className="min-w-0 flex-1">
+                      <h5 className="font-medium">{place.name}</h5>
+                      <p className="mt-1 text-xs text-muted-foreground">{place.category || place.type || "Lugar de interés"}</p>
+                      {(place.address || place.destination) && <p className="mt-1 text-xs text-muted-foreground">{place.address || place.destination}</p>}
+                      {place.description && <p className="mt-2 text-sm text-muted-foreground line-clamp-3">{place.description}</p>}
+                      <p className="mt-2 text-xs text-muted-foreground">Información de lugares; precio y reserva no disponibles en esta fuente.</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+          {activitySearch.searchedAt && <p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> Actualizado: {new Date(activitySearch.searchedAt).toLocaleString("es-ES")}</p>}
+        </div>
+      )}
+
     </section>
   );
 }
