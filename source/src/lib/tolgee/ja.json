@@ -1,1 +1,17 @@
-{}
+{
+  "explore.mapDirectionsTitle": "地図とルート",
+  "explore.mapDirectionsDesc": "目的地を確認し、ルートを計画して近くの場所を探します。",
+  "explore.openMap": "地図を開く",
+  "explore.weatherTitle": "天気予報",
+  "explore.weatherDesc": "天気を確認して、アクティビティや持ち物を計画しましょう。",
+  "explore.checkWeather": "天気を確認",
+  "explore.officialAdviceTitle": "公的な渡航情報",
+  "explore.officialAdviceDesc": "警告、入国条件、公的な推奨事項を確認できます。",
+  "explore.checkAdvice": "渡航情報を見る",
+  "community.addPhotoOrVideo": "写真または動画を追加",
+  "community.storyExpiryNote": "このストーリーは24時間後に消えます。最大30 MB。",
+  "community.storyMediaPlaceholder": "写真や動画に載せるテキスト…",
+  "profile.changePhoto": "写真を変更",
+  "profile.travelPrefsDesc": "興味や旅行の好みを編集",
+  "profile.notificationsDesc": "通知を管理"
+}
