@@ -18,7 +18,7 @@ function buildSearches({ destination, origin, start, end, adults, children, room
     const pax = `&adults=${adults}${children ? `&children=${Array.from({ length: children }, (_, i) => 8).join(",")}` : ""}`;
     return [
       { name: "Google Flights", detail: "Comparar rutas, horarios y tarifas", url: `https://www.google.com/travel/flights?q=${query}${dates}${pax}`, icon: Plane },
-      { name: "Skyscanner", detail: "Comparar aerolíneas y precios", url: `https://www.skyscanner.es/transporte/vuelos/${encodeURIComponent(from || "desde")}/${encodeURIComponent(dest)}/?adults=${adults}${start ? `&outboundDate=${start}` : ""}${end ? `&inboundDate=${end}` : ""}`, icon: Plane },
+      { name: "Skyscanner", detail: "Comparar aerolíneas y precios", url: from ? `https://www.skyscanner.es/transporte/vuelos/${encodeURIComponent(from)}/${encodeURIComponent(dest)}/?adults=${adults}${start ? `&outboundDate=${start}` : ""}${end ? `&inboundDate=${end}` : ""}` : `https://www.skyscanner.es/transporte/vuelos/?q=${encodeURIComponent(dest)}${start ? `&outboundDate=${start}` : ""}${end ? `&inboundDate=${end}` : ""}`, icon: Plane },
     ];
   }
   if (kind === "stays") {
