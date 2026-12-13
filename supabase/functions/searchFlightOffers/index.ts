@@ -21,7 +21,7 @@ function validDate(value: string) {
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
-  if (origin && origin !== "https://jejestudioproton.github.io" && !origin.endsWith(".vercel.app")) {
+  if (origin && origin !== "https://jejestudioproton.github.io") {
     return json({ error: "Origen no permitido." }, 403);
   }
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
