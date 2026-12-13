@@ -468,6 +468,7 @@ Deno.serve(async (req: Request) => {
     const requestedMustSees = Array.isArray(trip.must_see_places)
       ? trip.must_see_places.map((place: any) => String(place || "").trim()).filter(Boolean)
       : [];
+    let previousDayAnchor: any = origin;
     const itineraryDays = days.map((day: any, index: number) => {
       // Spread the must-see places across the first days, then choose nearby
       // stops and avoid repeating venues until the real-place catalogue is used.
@@ -475,10 +476,11 @@ Deno.serve(async (req: Request) => {
         realPlaces,
         paceCount,
         usedPlaceNames,
-        index === 0 ? origin : null,
+        previousDayAnchor,
         requestedMustSees
       );
       places.forEach((place) => usedPlaceNames.add(normalizePlaceName(place.name)));
+      if (places.length) previousDayAnchor = places[places.length - 1];
       // Very long trips can outnumber available real places. Only then reuse
       // places, choosing a compact cluster rather than repeating an arbitrary list.
       const selected = places.length ? places : selectPlacesForDay(realPlaces, paceCount, new Set(), origin, []);
