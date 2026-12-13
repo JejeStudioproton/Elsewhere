@@ -24,11 +24,11 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
     const originCode = origin.trim().toUpperCase();
     const destinationCode = flightDestination.trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(originCode)) {
-      setFlightSearch({ loading: false, error: "Para comparar tarifas dentro de Elsewhere, escribe el código IATA de salida de 3 letras (por ejemplo, TFS, TFN o MAD). Para buscar por ciudad, usa los comparadores externos.", offers: [], source: "", searchedAt: "" });
+      setFlightSearch({ loading: false, error: "Introduce el código IATA de salida de 3 letras (por ejemplo, TFS, TFN o MAD).", offers: [], source: "", searchedAt: "" });
       return;
     }
     if (!/^[A-Z]{3}$/.test(destinationCode)) {
-      setFlightSearch({ loading: false, error: "El destino del viaje debe ser un código IATA de 3 letras para la búsqueda integrada. Puedes usar los comparadores externos para buscar por ciudad.", offers: [], source: "", searchedAt: "" });
+      setFlightSearch({ loading: false, error: "Introduce el código IATA del aeropuerto de destino (por ejemplo, MAD, BCN o CDG).", offers: [], source: "", searchedAt: "" });
       return;
     }
     if (!start) {
@@ -156,7 +156,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
       )}
       {kind === "stays" && (
         <div className="space-y-3">
-          <label className="block space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Ciudad para búsqueda integrada</span><input value={hotelCityCode} onChange={(e) => setHotelCityCode(e.target.value)} placeholder="Código IATA: MAD, PAR, LON…" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm sm:max-w-sm" /><span className="block text-xs text-muted-foreground">La búsqueda integrada necesita un código de ciudad de 3 letras. Los enlaces de abajo permiten buscar por nombre.</span></label>
+          <label className="block space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Ciudad de destino</span><input value={hotelCityCode} onChange={(e) => setHotelCityCode(e.target.value)} placeholder="Código IATA: MAD, PAR, LON…" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm sm:max-w-sm" /><span className="block text-xs text-muted-foreground">La búsqueda integrada necesita un código de ciudad de 3 letras. Los enlaces de abajo permiten buscar por nombre.</span></label>
           <button type="button" onClick={searchLiveHotels} disabled={hotelSearch.loading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
             {hotelSearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {hotelSearch.loading ? "Buscando alojamientos…" : "Buscar precios dentro de Elsewhere"}
