@@ -36,5 +36,9 @@
   "profile.accountLink": "Account",
   "profile.accountLinkDesc": "Name, email and password",
   "profile.privacyLink": "Privacy",
-  "profile.privacyLinkDesc": "Saved data and local history"
+  "profile.privacyLinkDesc": "Saved data and local history",
+  "place.nearbySearchPlaceholder": "Search by name or category",
+  "place.nearbyFilterLabel": "Filter nearby places",
+  "place.searchingNearby": "Searching for nearby places and services…",
+  "place.website": "Website"
 }
