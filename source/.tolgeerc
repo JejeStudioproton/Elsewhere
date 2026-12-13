@@ -3,7 +3,6 @@
   "projectId": 37251,
   "format": "JSON_I18NEXT",
   "pull": {
-    "path": "./src/lib/tolgee",
-    "languages": ["en", "es"]
+    "path": "./src/lib/tolgee"
   }
 }
