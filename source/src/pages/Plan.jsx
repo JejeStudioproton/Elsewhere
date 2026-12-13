@@ -62,8 +62,8 @@ export default function Plan() {
     set("destination", destName);
     set("destination_type", r.type || "");
     set("destination_country", r.country || "");
-    set("destination_lat", r.latitude || r.lat || null);
-    set("destination_lng", r.longitude || r.lng || null);
+    set("destination_lat", r.latitude ?? r.lat ?? null);
+    set("destination_lng", r.longitude ?? r.lng ?? null);
     set("destination_bbox", r.bbox || null);
     set("destination_place_id", r.place_id || r.id || "");
     // Resolve a real destination image via Wikipedia
@@ -117,13 +117,17 @@ export default function Plan() {
       const cover = form.cover_image || destImage || img(form.destination, 1400, 800);
       const trip = await base44.entities.Trip.create({ ...form, cover_image: cover, status: "planning" });
       const days = [];
-      const start = new Date(form.start_date);
-      const end = new Date(form.end_date);
+      // Treat calendar dates as UTC date-only values. Local setDate() can
+      // drift around daylight-saving transitions and create a wrong trip day.
+      const [startYear, startMonth, startDay] = form.start_date.split("-").map(Number);
+      const [endYear, endMonth, endDay] = form.end_date.split("-").map(Number);
+      const start = new Date(Date.UTC(startYear, startMonth - 1, startDay));
+      const end = new Date(Date.UTC(endYear, endMonth - 1, endDay));
       let d = new Date(start);
       let n = 1;
       while (d <= end) {
         days.push({ trip_id: trip.id, date: d.toISOString().slice(0, 10), day_number: n, title: `Day ${n}` });
-        d.setDate(d.getDate() + 1);
+        d.setUTCDate(d.getUTCDate() + 1);
         n++;
       }
       if (days.length) await bulkCreateTripDays(days);
