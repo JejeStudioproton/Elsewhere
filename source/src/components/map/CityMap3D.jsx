@@ -1,0 +1,293 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X } from "lucide-react";
+import "./CityMap3D.css";
+
+const LIBRE_VERSION = "5.24.1";
+let mapLibrePromise;
+
+function loadMapLibre() {
+  if (typeof window !== "undefined" && window.maplibregl) return Promise.resolve(window.maplibregl);
+  if (!mapLibrePromise) {
+    mapLibrePromise = new Promise((resolve, reject) => {
+      const cssHref = `https://unpkg.com/maplibre-gl@${LIBRE_VERSION}/dist/maplibre-gl.css`;
+      if (!document.querySelector('link[data-elsewhere-maplibre]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = cssHref;
+        link.dataset.elsewhereMaplibre = "true";
+        document.head.appendChild(link);
+      }
+      let script = document.querySelector('script[data-elsewhere-maplibre]');
+      const done = () => window.maplibregl ? resolve(window.maplibregl) : reject(new Error("No se pudo cargar el motor cartográfico."));
+      if (script) {
+        script.addEventListener("load", done, { once: true });
+        script.addEventListener("error", () => reject(new Error("No se pudo cargar el motor cartográfico.")), { once: true });
+        if (window.maplibregl) resolve(window.maplibregl);
+        return;
+      }
+      script = document.createElement("script");
+      script.src = `https://unpkg.com/maplibre-gl@${LIBRE_VERSION}/dist/maplibre-gl.js`;
+      script.async = true;
+      script.dataset.elsewhereMaplibre = "true";
+      script.onload = done;
+      script.onerror = () => reject(new Error("No se pudo cargar el motor cartográfico."));
+      document.head.appendChild(script);
+    });
+  }
+  return mapLibrePromise;
+}
+
+function safeText(value) {
+  return String(value ?? "").replace(/[<>]/g, "");
+}
+
+export default function CityMap3D({ markers = [], center, route, currentPosition, navigating, onOpenPlace }) {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerRefs = useRef([]);
+  const routeMarkerRef = useRef(null);
+  const locationMarkerRef = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [tilted, setTilted] = useState(true);
+  const [locating, setLocating] = useState(false);
+
+  const initialCenter = Array.isArray(center) && center.length === 2
+    ? [Number(center[1]), Number(center[0])]
+    : [-15.43, 28.1];
+
+  useEffect(() => {
+    let cancelled = false;
+    let map;
+    loadMapLibre().then((maplibregl) => {
+      if (cancelled || !containerRef.current) return;
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: initialCenter,
+        zoom: 12,
+        pitch: tilted ? 48 : 0,
+        bearing: -12,
+        maxPitch: 65,
+        attributionControl: true,
+      });
+      mapRef.current = map;
+      map.addControl(new maplibregl.NavigationControl({ showCompass: true, showZoom: false }), "bottom-right");
+      map.on("load", () => {
+        if (cancelled) return;
+        try {
+          const layers = map.getStyle().layers || [];
+          const labels = layers.find((layer) => layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+          if (map.getSource("openmaptiles")) {
+            map.addLayer({
+              id: "elsewhere-3d-buildings",
+              source: "openmaptiles",
+              "source-layer": "building",
+              type: "fill-extrusion",
+              minzoom: 14,
+              filter: ["all", ["==", ["geometry-type"], "Polygon"]],
+              paint: {
+                "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 4], 0, "#e8e4da", 30, "#c8d4cb", 100, "#a9beb4"],
+                "fill-extrusion-height": ["max", 3, ["coalesce", ["get", "render_height"], ["get", "height"], 3]],
+                "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+                "fill-extrusion-opacity": 0.86,
+              },
+            }, labels?.id);
+          }
+          map.addSource("elsewhere-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "elsewhere-route-line",
+            type: "line",
+            source: "elsewhere-route",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#183b35", "line-width": 5, "line-opacity": 0.9 },
+          });
+        } catch (error) {
+          console.warn("No se pudieron activar todas las capas 3D.", error);
+        }
+        setReady(true);
+      });
+      map.on("error", (event) => {
+        if (event?.error && !cancelled) setLoadError("El mapa está teniendo problemas de conexión. Comprueba tu conexión e inténtalo de nuevo.");
+      });
+    }).catch((error) => {
+      if (!cancelled) setLoadError(error?.message || "No se pudo cargar el mapa.");
+    });
+    return () => {
+      cancelled = true;
+      setReady(false);
+      markerRefs.current.forEach((marker) => marker.remove());
+      markerRefs.current = [];
+      routeMarkerRef.current?.remove();
+      locationMarkerRef.current?.remove();
+      map?.remove();
+      mapRef.current = null;
+    };
+    // The map instance is created once; its camera is updated in the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    markerRefs.current.forEach((marker) => marker.remove());
+    markerRefs.current = [];
+    loadMapLibre().then((maplibregl) => {
+      if (mapRef.current !== map) return;
+      markers.filter((item) => Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude))).forEach((item) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = "ew-map-pin";
+        element.style.setProperty("--pin-color", item.color || "#183b35");
+        element.setAttribute("aria-label", item.name || "Lugar del mapa");
+        element.innerHTML = '<span></span>';
+        const popup = new maplibregl.Popup({ offset: 22, closeButton: true, maxWidth: "280px" });
+        const content = document.createElement("div");
+        content.className = "ew-map-popup";
+        if (item.image) {
+          const image = document.createElement("img");
+          image.src = item.image;
+          image.alt = "";
+          image.loading = "lazy";
+          image.onerror = () => image.remove();
+          content.appendChild(image);
+        }
+        const title = document.createElement("strong");
+        title.textContent = safeText(item.name || "Lugar");
+        content.appendChild(title);
+        if (item.destination) {
+          const subtitle = document.createElement("p");
+          subtitle.textContent = safeText(item.destination);
+          content.appendChild(subtitle);
+        }
+        if (item.link) {
+          const link = document.createElement("a");
+          link.href = item.link;
+          link.textContent = "Ver detalles";
+          content.appendChild(link);
+        }
+        popup.setDOMContent(content);
+        const marker = new maplibregl.Marker({ element, anchor: "bottom" })
+          .setLngLat([Number(item.longitude), Number(item.latitude)])
+          .setPopup(popup)
+          .addTo(map);
+        element.addEventListener("click", () => onOpenPlace?.(item));
+        markerRefs.current.push(marker);
+      });
+    });
+  }, [markers, ready, onOpenPlace]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const source = map.getSource("elsewhere-route");
+    if (source) {
+      const coordinates = route?.coordinates?.map(([lat, lng]) => [lng, lat]) || [];
+      source.setData({
+        type: "FeatureCollection",
+        features: coordinates.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }] : [],
+      });
+    }
+    if (route?.destinationCoords) {
+      const [lat, lng] = route.destinationCoords;
+      if (routeMarkerRef.current) routeMarkerRef.current.setLngLat([lng, lat]);
+      else {
+        loadMapLibre().then((libre) => {
+          if (!mapRef.current || mapRef.current !== map) return;
+          const el = document.createElement("div");
+          el.className = "ew-map-destination";
+          routeMarkerRef.current = new libre.Marker({ element: el, anchor: "center" }).setLngLat([lng, lat]).addTo(map);
+        });
+      }
+    } else {
+      routeMarkerRef.current?.remove();
+      routeMarkerRef.current = null;
+    }
+  }, [route, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !currentPosition) return;
+    const coordinates = [Number(currentPosition[1]), Number(currentPosition[0])];
+    if (locationMarkerRef.current) locationMarkerRef.current.setLngLat(coordinates);
+    else {
+      loadMapLibre().then((libre) => {
+        if (!mapRef.current || mapRef.current !== map) return;
+        const el = document.createElement("div");
+        el.className = "ew-map-location";
+        locationMarkerRef.current = new libre.Marker({ element: el, anchor: "center" }).setLngLat(coordinates).addTo(map);
+      });
+    }
+    if (navigating) map.easeTo({ center: coordinates, duration: 500 });
+  }, [currentPosition, navigating, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready) map.easeTo({ pitch: tilted ? 48 : 0, duration: 500 });
+  }, [tilted, ready]);
+
+  const search = useCallback(async (event) => {
+    event.preventDefault();
+    const term = query.trim();
+    if (!term) return;
+    setSearching(true);
+    setSearchError("");
+    try {
+      const response = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(term), { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("No se pudo buscar ese lugar.");
+      const results = await response.json();
+      if (!results.length) throw new Error("No encontramos ese lugar.");
+      const result = results[0];
+      mapRef.current?.flyTo({ center: [Number(result.lon), Number(result.lat)], zoom: 15, pitch: 48, essential: true });
+      setQuery(result.display_name?.split(",").slice(0, 2).join(",") || term);
+    } catch (error) {
+      setSearchError(error?.message || "La búsqueda no está disponible ahora.");
+    } finally {
+      setSearching(false);
+    }
+  }, [query]);
+
+  const locate = useCallback(() => {
+    if (!navigator.geolocation) {
+      setSearchError("Este dispositivo no permite obtener la ubicación.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        mapRef.current?.flyTo({ center: [position.coords.longitude, position.coords.latitude], zoom: 15, pitch: 48 });
+        setLocating(false);
+      },
+      () => {
+        setSearchError("No se pudo obtener tu ubicación. Comprueba los permisos del navegador.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+    );
+  }, []);
+
+  return (
+    <section className="ew-map-shell" aria-label="Mapa 3D de Elsewhere">
+      <div ref={containerRef} className="ew-map-canvas" />
+      <form className="ew-map-search" onSubmit={search}>
+        <Search className="ew-map-search-icon" aria-hidden="true" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar ciudad, lugar o dirección" aria-label="Buscar en el mapa" />
+        {query && <button type="button" className="ew-map-icon-button ew-map-clear" onClick={() => { setQuery(""); setSearchError(""); }} aria-label="Borrar búsqueda"><X size={16} /></button>}
+        <button type="submit" disabled={searching} aria-label="Buscar" title="Buscar"><Search size={17} /></button>
+      </form>
+      <div className="ew-map-tools">
+        <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Rotate3D size={17} /><span>{tilted ? "3D" : "2D"}</span></button>
+        <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
+        <button type="button" onClick={() => mapRef.current?.zoomIn()} title="Acercar" aria-label="Acercar"><Plus size={17} /></button>
+        <button type="button" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /></button>
+      </div>
+      {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
+      {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
+      <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
+      {markers.length === 0 && ready && <div className="ew-map-empty"><MapPin size={16} /> No hay lugares con coordenadas en esta vista.</div>}
+    </section>
+  );
+}
