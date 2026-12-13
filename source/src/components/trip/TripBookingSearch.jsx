@@ -9,7 +9,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [origin, setOrigin] = useState("");
   const [flightDestination, setFlightDestination] = useState(String(trip?.destination || "").trim());
   const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
-  const [hotelCityCode, setHotelCityCode] = useState("");
+  const [hotelCityCode, setHotelCityCode] = useState(String(trip?.destination || "").trim());
   const [hotelSearch, setHotelSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
   const [activitySearch, setActivitySearch] = useState({ loading: false, error: "", places: [], searchedAt: "" });
   const [start, setStart] = useState(dateOnly(trip?.start_date));
@@ -55,9 +55,9 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
     setFlightSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || "" });
   };
   const searchLiveHotels = async () => {
-    const cityCode = hotelCityCode.trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(cityCode)) {
-      setHotelSearch({ loading: false, error: "Escribe el código IATA de la ciudad (por ejemplo, MAD para Madrid o PAR para París).", offers: [], source: "", searchedAt: "" });
+    const cityName = hotelCityCode.trim();
+    if (cityName.length < 2) {
+      setHotelSearch({ loading: false, error: "Escribe el nombre de la ciudad donde buscas alojamiento.", offers: [], source: "", searchedAt: "" });
       return;
     }
     if (!start || !end || end <= start) {
@@ -70,7 +70,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
     }
     setHotelSearch({ loading: true, error: "", offers: [], source: "", searchedAt: "" });
     const { data, error } = await supabase.functions.invoke("searchHotelOffers", {
-      body: { cityCode, checkInDate: start, checkOutDate: end, adults, rooms, currency: "EUR" },
+      body: { cityName, checkInDate: start, checkOutDate: end, adults, rooms, currency: "EUR" },
     });
     if (error || data?.error) {
       setHotelSearch({ loading: false, error: data?.error || error?.message || "No se pudieron consultar alojamientos.", offers: [], source: "", searchedAt: "" });
