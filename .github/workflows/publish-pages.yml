@@ -25,6 +25,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Build supplied Elsewhere Maps app
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin replace/maps-with-provided-file
+          git show FETCH_HEAD:workspace-01a26f97-3a29-7ff4-9d12-e32e87380bd1.zip > /tmp/elsewhere-maps.zip
+          mkdir -p /tmp/elsewhere-maps source/public/maps
+          unzip -q /tmp/elsewhere-maps.zip -d /tmp/elsewhere-maps -x .env.local
+          cd /tmp/elsewhere-maps
+          npm ci --no-audit --no-fund
+          npm run build -- --base=/Elsewhere/maps/ --outDir="$GITHUB_WORKSPACE/source/public/maps"
+          test -s "$GITHUB_WORKSPACE/source/public/maps/index.html"
+          echo "Supplied maps app built into source/public/maps."
+
       - name: Verify canonical source
         run: |
           test -f source/package.json
