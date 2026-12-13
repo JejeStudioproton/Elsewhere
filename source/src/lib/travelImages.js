@@ -3,15 +3,15 @@
 // to their own image, then to the destination hero, then to a deterministic photo.
 
 export const HOME_HERO =
-  "https://media.base44.com/images/public/6a8f010b32532b322917cc66/453bb2435_generated_image.png";
+  "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=85";
 
 export const DESTINATION_IMAGES = {
-  Lisbon: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/08a7e8d48_generated_image.png",
-  Paris: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/a14687f11_generated_image.png",
-  Tokyo: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/1d2879d81_generated_image.png",
-  Bali: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/9fc325e8f_generated_image.png",
-  Rome: "https://media.base44.com/images/public/6a8f010b32532b322917cc66/245131ec6_generated_image.png",
-  "New York": "https://media.base44.com/images/public/6a8f010b32532b322917cc66/8d461d714_generated_image.png",
+  Lisbon: "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=1400&q=85",
+  Paris: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1400&q=85",
+  Tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1400&q=85",
+  Bali: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1400&q=85",
+  Rome: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1400&q=85",
+  "New York": "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1400&q=85",
   Kyoto: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=85",
   Iceland: "https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=1400&q=85",
   Santorini: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1400&q=85",
