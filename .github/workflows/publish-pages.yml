@@ -52,11 +52,15 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Pull reviewed translations from Tolgee
-        if: ${{ secrets.VITE_TOLGEE_API_KEY != '' }}
         working-directory: source
         env:
           TOLGEE_API_KEY: ${{ secrets.VITE_TOLGEE_API_KEY }}
-        run: npx --yes @tolgee/cli pull --project-id 37251 --path ./src/lib/tolgee --format JSON_I18NEXT --languages en es --overwrite
+        run: |
+          if [ -n "$TOLGEE_API_KEY" ]; then
+            npx --yes @tolgee/cli pull --project-id 37251 --path ./src/lib/tolgee --format JSON_I18NEXT --languages en es --overwrite
+          else
+            echo "Tolgee API key is not configured; using committed fallback catalogs."
+          fi
 
       - name: Validate and normalize Supabase URL configuration
         id: supabase_url
