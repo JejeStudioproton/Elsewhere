@@ -5,7 +5,6 @@ import { base44 } from "@/api/base44Client";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker } from "react-leaflet";
 import { MapPin, Bookmark, Compass, Luggage, Navigation, Volume2, ExternalLink } from "lucide-react";
 import { placeImage } from "@/lib/travelImages";
-import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 import { TILE_URL, ATTRIBUTION, customIcon, Recenter, DEFAULT_CENTER } from "@/lib/mapConfig";
 import "leaflet/dist/leaflet.css";
@@ -156,8 +155,6 @@ export default function MapPage() {
   // Center on first marker or default
   const center = markers.length > 0 ? [markers[0].latitude, markers[0].longitude] : DEFAULT_CENTER;
 
-  if (isLoading) return <Loader label={t("map.loadingMap")} />;
-
   return (
     <div className="space-y-6 pt-2 pb-6">
       <div>
@@ -193,8 +190,9 @@ export default function MapPage() {
         ))}
       </div>
 
-      {/* Map */}
-      <div className="rounded-3xl overflow-hidden border border-border shadow-sm h-[60vh]">
+      {/* Always render the base map, even while saved places are loading. */}
+      {isLoading && <p className="text-sm text-muted-foreground">{t("map.loadingMap")}</p>}
+      <div className="rounded-3xl overflow-hidden border border-border shadow-sm h-[60vh] min-h-[320px]">
         <MapContainer center={routeCenter || center} zoom={route ? 13 : 12} className="w-full h-full" style={{ background: "#f5f3ee" }}>
           <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
           <Recenter center={routeCenter || center} zoom={route ? 13 : 12} />
