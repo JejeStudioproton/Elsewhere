@@ -132,6 +132,14 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   useEffect(() => {
     const map = mapRef.current;
+    const lat = Number(center?.[0]);
+    const lng = Number(center?.[1]);
+    if (!map || !ready || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    map.flyTo({ center: [lng, lat], zoom: 12, duration: 550, essential: true });
+  }, [center?.[0], center?.[1], ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!map || !ready) return;
     markerRefs.current.forEach((marker) => marker.remove());
     markerRefs.current = [];
