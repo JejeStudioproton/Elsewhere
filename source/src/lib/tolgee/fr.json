@@ -36,5 +36,9 @@
   "profile.accountLink": "Compte",
   "profile.accountLinkDesc": "Nom, e-mail et mot de passe",
   "profile.privacyLink": "Confidentialité",
-  "profile.privacyLinkDesc": "Données enregistrées et historique local"
+  "profile.privacyLinkDesc": "Données enregistrées et historique local",
+  "place.nearbySearchPlaceholder": "Rechercher par nom ou catégorie",
+  "place.nearbyFilterLabel": "Filtrer les lieux à proximité",
+  "place.searchingNearby": "Recherche de lieux et services à proximité…",
+  "place.website": "Site web"
 }
