@@ -17,9 +17,8 @@ async function getPlaceLookup() {
 // Normalize names for matching without confusing two venues that merely
 // share part of a name (for example, two "Central Market" locations).
 function normalizePlaceName(value) {
-  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
-
 function uniqueMatch(items) {
   return items.length === 1 ? items[0] : null;
 }
