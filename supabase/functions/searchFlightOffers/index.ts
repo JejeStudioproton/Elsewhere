@@ -73,7 +73,6 @@ Deno.serve(async (request: Request) => {
       destinationLocationCode: destinationCode,
       departureDate,
       adults: String(adults),
-      children: String(children),
       currencyCode,
       max: "12",
     });
