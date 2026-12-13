@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { MapPin, Bookmark, Compass, Luggage, Navigation, Volume2, ExternalLink } from "lucide-react";
+import { Bookmark, Compass, Luggage, Navigation, Volume2, ExternalLink } from "lucide-react";
 import { placeImage } from "@/lib/travelImages";
 import CityMap3D from "@/components/map/CityMap3D";
 import { useI18n } from "@/lib/I18nContext";
