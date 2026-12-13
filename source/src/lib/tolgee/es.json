@@ -1,1 +1,17 @@
-{}
+{
+  "explore.mapDirectionsTitle": "Mapa y cómo llegar",
+  "explore.mapDirectionsDesc": "Ubica el destino, calcula rutas y encuentra lugares cercanos.",
+  "explore.openMap": "Abrir mapa",
+  "explore.weatherTitle": "Tiempo y previsión",
+  "explore.weatherDesc": "Consulta el tiempo para planificar actividades y equipaje.",
+  "explore.checkWeather": "Consultar tiempo",
+  "explore.officialAdviceTitle": "Consejos oficiales de viaje",
+  "explore.officialAdviceDesc": "Busca avisos, requisitos de entrada y recomendaciones oficiales.",
+  "explore.checkAdvice": "Consultar recomendaciones",
+  "community.addPhotoOrVideo": "Añadir foto o vídeo",
+  "community.storyExpiryNote": "La historia desaparecerá en 24 horas. Máximo 30 MB.",
+  "community.storyMediaPlaceholder": "Texto sobre la foto o el vídeo…",
+  "profile.changePhoto": "Cambiar foto",
+  "profile.travelPrefsDesc": "Edita tus intereses y preferencias de viaje",
+  "profile.notificationsDesc": "Controla tus avisos"
+}
