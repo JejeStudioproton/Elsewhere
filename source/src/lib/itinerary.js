@@ -14,30 +14,46 @@ async function getPlaceLookup() {
   return places;
 }
 
-// Try to match an AI-suggested place name to a real Place record so the
-// activity gets a place_id (enabling map markers and detail links).
-async function matchPlace(placeName, destination, places) {
-  if (!placeName) return null;
-  const name = placeName.toLowerCase().trim();
-  // Exact match within same destination
-  let match = places.find((p) => p.name?.toLowerCase() === name && p.destination === destination);
-  // Exact match anywhere
-  if (!match) match = places.find((p) => p.name?.toLowerCase() === name);
-  // Partial match within destination
-  if (!match) match = places.find((p) => p.destination === destination && p.name?.toLowerCase().includes(name));
-  return match || null;
+// Normalize names for matching without confusing two venues that merely
+// share part of a name (for example, two "Central Market" locations).
+function normalizePlaceName(value) {
+  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
 }
 
-// Match a place name to real OSM coordinates returned by the backend.
-// The backend returns real_places: [{ name, lat, lng, category, source }]
-// so we can store coordinates on the activity for map markers without
-// needing a separate geocoding call.
+function uniqueMatch(items) {
+  return items.length === 1 ? items[0] : null;
+}
+
+// Prefer exact matches in the trip destination. Cross-destination matches are
+// accepted only when globally unique; ambiguous partial matches are rejected.
+async function matchPlace(placeName, destination, places) {
+  const name = normalizePlaceName(placeName);
+  if (!name) return null;
+  const target = normalizePlaceName(destination);
+  const sameDestination = places.filter((place) => normalizePlaceName(place.destination) === target);
+  const localExact = sameDestination.filter((place) => normalizePlaceName(place.name) === name);
+  if (localExact.length) return localExact[0];
+  const globalExact = uniqueMatch(places.filter((place) => normalizePlaceName(place.name) === name));
+  if (globalExact) return globalExact;
+  const localPartial = sameDestination.filter((place) => {
+    const candidate = normalizePlaceName(place.name);
+    return candidate.length >= 4 && (candidate.includes(name) || name.includes(candidate));
+  });
+  return uniqueMatch(localPartial);
+}
+
+// OSM results come from the destination-scoped server query. Still require a
+// unique partial match so a generated title cannot inherit unrelated coords.
 function matchOsmPlace(placeName, realPlaces) {
-  if (!placeName || !realPlaces) return null;
-  const name = placeName.toLowerCase().trim();
-  let match = realPlaces.find((p) => p.name?.toLowerCase() === name);
-  if (!match) match = realPlaces.find((p) => p.name?.toLowerCase().includes(name) || name.includes(p.name?.toLowerCase()));
-  return match || null;
+  const name = normalizePlaceName(placeName);
+  if (!name || !Array.isArray(realPlaces)) return null;
+  const exact = realPlaces.filter((place) => normalizePlaceName(place.name) === name);
+  if (exact.length) return exact[0];
+  const partial = realPlaces.filter((place) => {
+    const candidate = normalizePlaceName(place.name);
+    return candidate.length >= 4 && (candidate.includes(name) || name.includes(candidate));
+  });
+  return uniqueMatch(partial);
 }
 
 /**
@@ -83,8 +99,8 @@ export async function applyGeneratedItinerary(tripId, generatedDays, destination
         place_id: matched?.id || "",
         place_name: act.place_name || matched?.name || "",
         place_image: matched?.image || "",
-        place_lat: matched?.latitude || osmMatch?.lat || null,
-        place_lng: matched?.longitude || osmMatch?.lng || null,
+        place_lat: matched?.latitude ?? osmMatch?.lat ?? null,
+        place_lng: matched?.longitude ?? osmMatch?.lng ?? null,
         start_time: act.start_time || "",
         end_time: act.end_time || "",
         duration: act.duration || "",
