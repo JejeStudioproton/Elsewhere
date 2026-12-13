@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Elsewhere — Travel Planner",
+  "short_name": "Elsewhere",
+  "description": "Descubre destinos, guarda lugares y organiza tus viajes.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F4EE",
+  "theme_color": "#183B35",
+  "icons": [
+    {
+      "src": "./elsewhere-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
