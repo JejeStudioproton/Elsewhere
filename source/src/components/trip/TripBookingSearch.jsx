@@ -18,6 +18,8 @@ const AIRPORT_ALIASES = {
   "LISBOA": "LIS", "LISBON": "LIS", "ROMA": "FCO", "ROME": "FCO", "AMSTERDAM": "AMS",
   "NEW YORK": "JFK", "NUEVA YORK": "JFK", "DUBLIN": "DUB", "BERLIN": "BER", "BERLÍN": "BER",
   "GRAN CANARIA": "LPA", "LAS PALMAS": "LPA", "SEVILLA": "SVQ", "VALENCIA": "VLC", "MALAGA": "AGP", "MÁLAGA": "AGP",
+  "PALMA DE MALLORCA": "PMI", "BILBAO": "BIO", "ALICANTE": "ALC", "LONDRES HEATHROW": "LHR",
+  "NUEVA YORK JFK": "JFK", "MIAMI": "MIA", "TOKIO HANEDA": "HND", "ESTAMBUL": "IST",
 };
 const airportCode = (value) => {
   const normalized = String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ");
