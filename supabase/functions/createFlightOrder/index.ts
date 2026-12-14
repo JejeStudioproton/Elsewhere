@@ -24,7 +24,7 @@ Deno.serve(async (request: Request) => {
     if (!/^off_[A-Za-z0-9_-]+$/.test(offerId) || !/^tcd_[A-Za-z0-9_-]+$/.test(cardId) || !/^3ds_[A-Za-z0-9_-]+$/.test(threeDSecureSessionId)) {
       return json({ error: "La oferta o la autorización de pago no es válida. Vuelve a iniciar el proceso." }, 400);
     }
-    if (!passengers.length || passengers.some((p: any) => !clean(p?.given_name, 80) || !clean(p?.family_name, 80) || !/^\d{4}-\d{2}-\d{2}$/.test(clean(p?.born_on, 10)) || !["m","f","x","unspecified"].includes(clean(p?.gender, 20)))) {
+    if (!passengers.length || passengers.some((p: any) => !clean(p?.given_name, 80) || !clean(p?.family_name, 80) || !/^\d{4}-\d{2}-\d{2}$/.test(clean(p?.born_on, 10)) || !["m","f"].includes(clean(p?.gender, 20)))) {
       return json({ error: "Completa nombre, apellidos, fecha de nacimiento y género de cada viajero." }, 400);
     }
     const apiHeaders = { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json", "Duffel-Version": "v2" };
