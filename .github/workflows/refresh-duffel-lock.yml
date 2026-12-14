@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   lockfile:
@@ -18,22 +19,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feature/in-app-flight-checkout
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: source/package-lock.json
-      - name: Regenerate lockfile
+      - name: Regenerate and validate lockfile
         working-directory: source
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Commit regenerated lockfile
         run: |
-          if git diff --quiet -- source/package-lock.json; then
-            echo "Lockfile already current"
-            exit 0
-          fi
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
+          npm run build
+      - name: Publish lockfile fix for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add source/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No lockfile changes required."
+            exit 0
+          fi
           git commit -m "Fix checkout dependency lockfile"
-          git push origin HEAD:feature/in-app-flight-checkout
+          git push origin HEAD:refs/heads/fix/duffel-checkout-lockfile
+          gh pr create --repo JejeStudioproton/Elsewhere --base feature/in-app-flight-checkout --head fix/duffel-checkout-lockfile --title "Fix Duffel checkout dependency lockfile" --body "Regenerates the npm lockfile for @duffel/components and validates npm ci plus the Vite production build."
