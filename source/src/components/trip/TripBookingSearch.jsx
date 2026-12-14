@@ -18,6 +18,12 @@ const airportCode = (value) => {
 };
 const money = (value, currency = "EUR") => Number.isFinite(Number(value)) ? Number(value).toLocaleString("es-ES", { style: "currency", currency }) : "Precio no disponible";
 const durationLabel = (value) => value ? value.replace(/^PT/, "").replace(/H/g, " h ").replace(/M/g, " min").trim() : "Duración no indicada";
+const durationMinutes = (value) => {
+  if (typeof value !== "string") return Number.POSITIVE_INFINITY;
+  const match = value.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/);
+  if (!match) return Number.POSITIVE_INFINITY;
+  return (Number(match[1] || 0) * 1440) + (Number(match[2] || 0) * 60) + Number(match[3] || 0) + (Number(match[4] || 0) / 60);
+};
 async function invokeErrorMessage(error, data, fallback) {
   if (data?.error) return data.error;
   const context = error?.context;
@@ -77,6 +83,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   };
 
   const searchHotels = async () => {
+    if (children > 0) { setHotelSearch({ loading: false, error: "El proveedor actual no admite edades infantiles en esta integración. Para no mostrar un precio incorrecto, busca solo adultos o configura un proveedor que acepte la edad de cada niño.", offers: [], source: "", searchedAt: "" }); return; }
     if (hotelCity.trim().length < 2) { setHotelSearch({ loading: false, error: "Escribe la ciudad de destino.", offers: [], source: "", searchedAt: "" }); return; }
     if (!start || !end || end <= start) { setHotelSearch({ loading: false, error: "La salida debe ser posterior a la entrada.", offers: [], source: "", searchedAt: "" }); return; }
     if (!supabase) { setHotelSearch({ loading: false, error: "El servicio de búsqueda no está conectado en esta publicación.", offers: [], source: "", searchedAt: "" }); return; }
@@ -104,7 +111,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const visibleFlights = useMemo(() => flightSearch.offers
     .filter((offer) => flightStops === "any" || (flightStops === "direct" ? (offer.itineraries || []).every((it) => (it.segments || []).length <= 1) : (offer.itineraries || []).some((it) => (it.segments || []).length > 1)))
     .filter((offer) => flightMaxPrice === "" || Number(offer.price) <= Number(flightMaxPrice))
-    .slice().sort((a, b) => flightSort === "price" ? Number(a.price) - Number(b.price) : String(a.itineraries?.[0]?.duration || "").localeCompare(String(b.itineraries?.[0]?.duration || ""))), [flightSearch.offers, flightSort, flightStops, flightMaxPrice]);
+    .slice().sort((a, b) => flightSort === "price" ? Number(a.price) - Number(b.price) : durationMinutes(a.itineraries?.[0]?.duration) - durationMinutes(b.itineraries?.[0]?.duration)), [flightSearch.offers, flightSort, flightStops, flightMaxPrice]);
   const visibleHotels = useMemo(() => hotelSearch.offers.filter((offer) => hotelMaxPrice === "" || Number(offer.price) <= Number(hotelMaxPrice)).slice().sort((a, b) => hotelSort === "rating" ? Number(b.rating || 0) - Number(a.rating || 0) : Number(a.price) - Number(b.price)), [hotelSearch.offers, hotelSort, hotelMaxPrice]);
 
   if (!destination) return null;
