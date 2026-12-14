@@ -3,6 +3,19 @@ import { Plane, BedDouble, Ticket, Search, CalendarDays, Users, MapPin, LoaderCi
 import { supabase } from "@/lib/supabaseClient";
 
 const dateOnly = (value) => typeof value === "string" ? value.slice(0, 10) : "";
+const AIRPORT_ALIASES = {
+  "TENERIFE SUR": "TFS", "AEROPUERTO TENERIFE SUR": "TFS", "TENERIFE SOUTH": "TFS", "REINA SOFIA": "TFS",
+  "TENERIFE NORTE": "TFN", "AEROPUERTO TENERIFE NORTE": "TFN", "TENERIFE NORTH": "TFN", "LOS RODEOS": "TFN",
+  "MADRID": "MAD", "MADRID BARAJAS": "MAD", "BARCELONA": "BCN", "BARCELONA EL PRAT": "BCN",
+  "PARIS": "CDG", "PARIS CHARLES DE GAULLE": "CDG", "LONDRES": "LHR", "LONDON": "LHR",
+  "LISBOA": "LIS", "LISBON": "LIS", "ROMA": "FCO", "ROME": "FCO", "AMSTERDAM": "AMS",
+  "NEW YORK": "JFK", "NUEVA YORK": "JFK", "DUBLIN": "DUB", "BERLIN": "BER", "BERLÍN": "BER",
+  "GRAN CANARIA": "LPA", "LAS PALMAS": "LPA", "SEVILLA": "SVQ", "VALENCIA": "VLC", "MALAGA": "AGP", "MÁLAGA": "AGP",
+};
+const airportCode = (value) => {
+  const normalized = String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ");
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : AIRPORT_ALIASES[normalized] || "";
+};
 const money = (value, currency = "EUR") => Number.isFinite(Number(value)) ? Number(value).toLocaleString("es-ES", { style: "currency", currency }) : "Precio no disponible";
 const durationLabel = (value) => value ? value.replace(/^PT/, "").replace(/H/g, " h ").replace(/M/g, " min").trim() : "Duración no indicada";
 async function invokeErrorMessage(error, data, fallback) {
@@ -45,10 +58,10 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const destination = String(trip?.destination || "").trim();
 
   const searchFlights = async () => {
-    const from = origin.trim().toUpperCase();
-    const to = flightDestination.trim().toUpperCase();
+    const from = airportCode(origin);
+    const to = airportCode(flightDestination);
     if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || from === to) {
-      setFlightSearch({ loading: false, error: "Introduce códigos IATA de tres letras distintos. Ejemplos: TFS → MAD, MAD → CDG.", offers: [], source: "", searchedAt: "" }); return;
+      setFlightSearch({ loading: false, error: "No reconocemos uno de los aeropuertos. Escribe una ciudad conocida o un código IATA de tres letras; por ejemplo, Tenerife Sur → Madrid o TFS → MAD.", offers: [], source: "", searchedAt: "" }); return;
     }
     if (!start || (end && end < start)) {
       setFlightSearch({ loading: false, error: "Selecciona una fecha de ida válida y una vuelta igual o posterior.", offers: [], source: "", searchedAt: "" }); return;
@@ -98,13 +111,13 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const title = kind === "flights" ? "Vuelos" : kind === "stays" ? "Hoteles y alojamientos" : "Actividades y experiencias";
   const subtitle = kind === "activities" ? "Descubre lugares del destino. Esta fuente todavía no ofrece tarifas, disponibilidad ni reservas de actividades." : "Consulta resultados del proveedor dentro de Elsewhere, ordénalos y filtra por tus preferencias. Precio y disponibilidad sujetos a reconfirmación.";
 
-  return <section className="space-y-5 rounded-2xl border border-primary/15 bg-card p-4 sm:p-6">
+  return <section className="trip-booking-search space-y-5 rounded-2xl border border-primary/15 bg-card p-4 sm:p-6">
     <div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">{kind === "flights" ? <Plane className="h-5 w-5" /> : kind === "stays" ? <BedDouble className="h-5 w-5" /> : <Ticket className="h-5 w-5" />}</span><div><h4 className="font-display text-xl font-medium">{title}</h4><p className="mt-1 text-sm text-muted-foreground">{subtitle}</p></div></div>
 
     {kind === "flights" && <>
       <div className="grid gap-3 rounded-2xl bg-muted/35 p-3 sm:grid-cols-2 sm:p-4">
-        <label className="space-y-1.5 text-sm"><span className="font-medium">Desde · aeropuerto IATA</span><input value={origin} onChange={(e) => setOrigin(e.target.value.toUpperCase().slice(0, 3))} maxLength={3} placeholder="TFS" className="h-11 w-full rounded-xl border border-input bg-background px-3 font-medium uppercase tracking-wider" /><span className="text-xs text-muted-foreground">TFS Tenerife Sur · TFN Tenerife Norte · MAD Madrid</span></label>
-        <label className="space-y-1.5 text-sm"><span className="font-medium">Hacia · aeropuerto IATA</span><input value={flightDestination} onChange={(e) => setFlightDestination(e.target.value.toUpperCase().slice(0, 3))} maxLength={3} placeholder="MAD" className="h-11 w-full rounded-xl border border-input bg-background px-3 font-medium uppercase tracking-wider" /><span className="text-xs text-muted-foreground">MAD Madrid · BCN Barcelona · CDG París</span></label>
+        <label className="space-y-1.5 text-sm"><span className="font-medium">Desde · ciudad o aeropuerto</span><input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Tenerife Sur o TFS" className="h-11 w-full rounded-xl border border-input bg-background px-3 font-medium uppercase tracking-wider" /><span className="text-xs text-muted-foreground">Ejemplos: Tenerife Sur, Tenerife Norte, Madrid, Barcelona</span></label>
+        <label className="space-y-1.5 text-sm"><span className="font-medium">Hacia · ciudad o aeropuerto</span><input value={flightDestination} onChange={(e) => setFlightDestination(e.target.value)} placeholder="Madrid o MAD" className="h-11 w-full rounded-xl border border-input bg-background px-3 font-medium uppercase tracking-wider" /><span className="text-xs text-muted-foreground">También puedes introducir el código IATA si lo conoces</span></label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1.5 text-sm"><span className="font-medium">Ida</span><input type="date" min={new Date().toISOString().slice(0, 10)} value={start} onChange={(e) => setStart(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Vuelta (opcional)</span><input type="date" min={start || new Date().toISOString().slice(0, 10)} value={end} onChange={(e) => setEnd(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label></div>
       <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1.5 text-sm"><span className="font-medium">Adultos</span><input type="number" min="1" max="9" value={adults} onChange={(e) => setAdults(Math.max(1, Math.min(9, Number(e.target.value) || 1)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Niños</span><input type="number" min="0" max="8" value={children} onChange={(e) => setChildren(Math.max(0, Math.min(8, Number(e.target.value) || 0)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label></div>
