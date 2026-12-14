@@ -18,14 +18,14 @@ Deno.serve(async (request: Request) => {
     const response = await fetch("https://api.duffel.com/identity/component_client_keys", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json", "Duffel-Version": "v2" },
-      body: JSON.stringify({ data: {} }),
+      body: JSON.stringify({}),
       signal: AbortSignal.timeout(12000),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload?.data?.component_client_key) {
       return json({ error: response.status === 401 ? "Duffel ha rechazado el token configurado." : "Duffel no ha podido preparar el formulario de pago. Comprueba los permisos de la cuenta." }, 502);
     }
-    return json({ clientKey: payload.data.component_client_key, liveMode: payload.data.live_mode === true });
+    return json({ clientKey: payload.data.component_client_key, liveMode: token.startsWith("duffel_live_") });
   } catch {
     return json({ error: "No se ha podido iniciar el pago con el proveedor." }, 502);
   }
