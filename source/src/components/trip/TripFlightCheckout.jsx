@@ -56,8 +56,8 @@ export default function TripFlightCheckout({ offer, adults = 1, onClose }) {
   const startPayment = () => {
     if (!liveMode) { setError("El entorno actual no permite compras reales."); return; }
     if (!authorized) { setError("Necesitas confirmar que tienes autorización del adulto responsable del pago."); return; }
-    if (passengers.some((p) => !p.given_name.trim() || !p.family_name.trim() || !p.born_on || !p.email.trim() || !p.phone_number.trim())) {
-      setError("Completa los datos obligatorios de todos los viajeros."); return;
+    if (passengers.some((p) => !p.given_name.trim() || !p.family_name.trim() || !p.born_on || !p.gender || !p.email.trim() || !p.phone_number.trim())) {
+      setError("Completa todos los datos obligatorios de cada viajero, incluido el género requerido por el proveedor."); return;
     }
     if (passengers.some((p) => new Date(p.born_on).toString() === "Invalid Date" || p.born_on > new Date().toISOString().slice(0, 10))) {
       setError("Revisa las fechas de nacimiento."); return;
