@@ -1,16 +1,27 @@
-import { useState } from "react";
-import { Plane, BedDouble, Ticket, Search, CalendarDays, Users, MapPin, LoaderCircle, AlertCircle, Clock3, Compass } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Plane, BedDouble, Ticket, Search, CalendarDays, Users, MapPin, LoaderCircle, AlertCircle, Clock3, Compass, SlidersHorizontal, RefreshCw, Info } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 
-function dateOnly(value) {
-  return typeof value === "string" ? value.slice(0, 10) : "";
-}
+const dateOnly = (value) => typeof value === "string" ? value.slice(0, 10) : "";
+const money = (value, currency = "EUR") => Number.isFinite(Number(value)) ? Number(value).toLocaleString("es-ES", { style: "currency", currency }) : "Precio no disponible";
+const durationLabel = (value) => value ? value.replace(/^PT/, "").replace(/H/g, " h ").replace(/M/g, " min").trim() : "Duración no indicada";
+const dateTime = (value) => {
+  if (!value) return "Hora no indicada";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Hora no indicada" : date.toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+};
+
 export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [origin, setOrigin] = useState("");
-  const [flightDestination, setFlightDestination] = useState(String(trip?.destination || "").trim());
+  const [flightDestination, setFlightDestination] = useState("");
   const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
-  const [hotelCityCode, setHotelCityCode] = useState(String(trip?.destination || "").trim());
+  const [flightSort, setFlightSort] = useState("price");
+  const [flightStops, setFlightStops] = useState("any");
+  const [flightMaxPrice, setFlightMaxPrice] = useState("");
+  const [hotelCity, setHotelCity] = useState(String(trip?.destination || "").trim());
   const [hotelSearch, setHotelSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
+  const [hotelSort, setHotelSort] = useState("price");
+  const [hotelMaxPrice, setHotelMaxPrice] = useState("");
   const [activitySearch, setActivitySearch] = useState({ loading: false, error: "", places: [], searchedAt: "" });
   const [start, setStart] = useState(dateOnly(trip?.start_date));
   const [end, setEnd] = useState(dateOnly(trip?.end_date));
@@ -20,203 +31,95 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [activityDate, setActivityDate] = useState(dateOnly(trip?.start_date));
   const destination = String(trip?.destination || "").trim();
 
-  const searchLiveFlights = async () => {
-    const originCode = origin.trim().toUpperCase();
-    const destinationCode = flightDestination.trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(originCode)) {
-      setFlightSearch({ loading: false, error: "Introduce el código IATA de salida de 3 letras (por ejemplo, TFS, TFN o MAD).", offers: [], source: "", searchedAt: "" });
-      return;
+  const searchFlights = async () => {
+    const from = origin.trim().toUpperCase();
+    const to = flightDestination.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || from === to) {
+      setFlightSearch({ loading: false, error: "Introduce códigos IATA de tres letras distintos. Ejemplos: TFS → MAD, MAD → CDG.", offers: [], source: "", searchedAt: "" }); return;
     }
-    if (!/^[A-Z]{3}$/.test(destinationCode)) {
-      setFlightSearch({ loading: false, error: "Introduce el código IATA del aeropuerto de destino (por ejemplo, MAD, BCN o CDG).", offers: [], source: "", searchedAt: "" });
-      return;
+    if (!start || (end && end < start)) {
+      setFlightSearch({ loading: false, error: "Selecciona una fecha de ida válida y una vuelta igual o posterior.", offers: [], source: "", searchedAt: "" }); return;
     }
-    if (!start) {
-      setFlightSearch({ loading: false, error: "Selecciona la fecha de ida antes de buscar tarifas.", offers: [], source: "", searchedAt: "" });
-      return;
-    }
-    if (!supabase) {
-      setFlightSearch({ loading: false, error: "La conexión con el servicio de búsqueda no está configurada en esta publicación.", offers: [], source: "", searchedAt: "" });
-      return;
-    }
+    if (!supabase) { setFlightSearch({ loading: false, error: "El servicio de búsqueda no está conectado en esta publicación.", offers: [], source: "", searchedAt: "" }); return; }
     setFlightSearch({ loading: true, error: "", offers: [], source: "", searchedAt: "" });
-    const { data, error } = await supabase.functions.invoke("searchFlightOffers", {
-      body: { origin: originCode, destination: destinationCode, departureDate: start, returnDate: end || undefined, adults, children, currency: "EUR" },
-    });
-    if (error) {
-      const detail = data?.error || error.message || "No se pudo consultar el proveedor.";
-      setFlightSearch({ loading: false, error: detail, offers: [], source: "", searchedAt: "" });
-      return;
-    }
-    if (data?.error) {
-      setFlightSearch({ loading: false, error: data.error, offers: [], source: "", searchedAt: "" });
-      return;
-    }
-    setFlightSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || "" });
+    try {
+      const { data, error } = await supabase.functions.invoke("searchFlightOffers", { body: { origin: from, destination: to, departureDate: start, returnDate: end || undefined, adults, children, currency: "EUR" } });
+      if (error || data?.error) throw new Error(data?.error || error?.message || "El proveedor no pudo completar la búsqueda.");
+      setFlightSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || new Date().toISOString() });
+    } catch (e) { setFlightSearch({ loading: false, error: e?.message || "No se pudo consultar el proveedor.", offers: [], source: "", searchedAt: "" }); }
   };
-  const searchLiveHotels = async () => {
-    const cityName = hotelCityCode.trim();
-    if (cityName.length < 2) {
-      setHotelSearch({ loading: false, error: "Escribe el nombre de la ciudad donde buscas alojamiento.", offers: [], source: "", searchedAt: "" });
-      return;
-    }
-    if (!start || !end || end <= start) {
-      setHotelSearch({ loading: false, error: "Selecciona entrada y salida; la salida debe ser posterior a la entrada.", offers: [], source: "", searchedAt: "" });
-      return;
-    }
-    if (!supabase) {
-      setHotelSearch({ loading: false, error: "La conexión con el servicio de búsqueda no está configurada en esta publicación.", offers: [], source: "", searchedAt: "" });
-      return;
-    }
+
+  const searchHotels = async () => {
+    if (hotelCity.trim().length < 2) { setHotelSearch({ loading: false, error: "Escribe la ciudad de destino.", offers: [], source: "", searchedAt: "" }); return; }
+    if (!start || !end || end <= start) { setHotelSearch({ loading: false, error: "La salida debe ser posterior a la entrada.", offers: [], source: "", searchedAt: "" }); return; }
+    if (!supabase) { setHotelSearch({ loading: false, error: "El servicio de búsqueda no está conectado en esta publicación.", offers: [], source: "", searchedAt: "" }); return; }
     setHotelSearch({ loading: true, error: "", offers: [], source: "", searchedAt: "" });
-    const { data, error } = await supabase.functions.invoke("searchHotelOffers", {
-      body: { cityName, checkInDate: start, checkOutDate: end, adults, rooms, currency: "EUR" },
-    });
-    if (error || data?.error) {
-      setHotelSearch({ loading: false, error: data?.error || error?.message || "No se pudieron consultar alojamientos.", offers: [], source: "", searchedAt: "" });
-      return;
-    }
-    setHotelSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || "" });
+    try {
+      const { data, error } = await supabase.functions.invoke("searchHotelOffers", { body: { cityName: hotelCity.trim(), checkInDate: start, checkOutDate: end, adults, children, rooms, currency: "EUR" } });
+      if (error || data?.error) throw new Error(data?.error || error?.message || "No se pudieron consultar alojamientos.");
+      setHotelSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || new Date().toISOString() });
+    } catch (e) { setHotelSearch({ loading: false, error: e?.message || "No se pudo consultar el proveedor.", offers: [], source: "", searchedAt: "" }); }
   };
+
   const searchActivities = async () => {
-    if (!destination) {
-      setActivitySearch({ loading: false, error: "Este viaje necesita un destino.", places: [], searchedAt: "" });
-      return;
-    }
-    if (!supabase) {
-      setActivitySearch({ loading: false, error: "La conexión con el catálogo de lugares no está configurada.", places: [], searchedAt: "" });
-      return;
-    }
+    if (!destination) { setActivitySearch({ loading: false, error: "Este viaje necesita un destino.", places: [], searchedAt: "" }); return; }
+    if (!supabase) { setActivitySearch({ loading: false, error: "El catálogo de lugares no está conectado.", places: [], searchedAt: "" }); return; }
     setActivitySearch({ loading: true, error: "", places: [], searchedAt: "" });
-    const { data, error } = await supabase.functions.invoke("discoverPlaces", {
-      body: { destination, limit: 30, phase: "landmarks" },
-    });
-    if (error || data?.error) {
-      setActivitySearch({ loading: false, error: data?.error || error?.message || "No se pudieron cargar lugares para este destino.", places: [], searchedAt: "" });
-      return;
-    }
-    const places = (data?.places || []).filter((place) => place?.name && (place?.lat != null || place?.latitude != null));
-    setActivitySearch({ loading: false, error: places.length ? "" : "No se encontraron lugares para este destino. Prueba con el nombre de una ciudad o región.", places, searchedAt: new Date().toISOString() });
+    try {
+      const { data, error } = await supabase.functions.invoke("discoverPlaces", { body: { destination, limit: 30, phase: "landmarks" } });
+      if (error || data?.error) throw new Error(data?.error || error?.message || "No se pudieron cargar lugares.");
+      const places = (data?.places || []).filter((place) => place?.name);
+      setActivitySearch({ loading: false, error: places.length ? "" : "No se encontraron lugares. Prueba con una ciudad o región más concreta.", places, searchedAt: new Date().toISOString() });
+    } catch (e) { setActivitySearch({ loading: false, error: e?.message || "No se pudo completar la búsqueda.", places: [], searchedAt: "" }); }
   };
+
+  const visibleFlights = useMemo(() => flightSearch.offers
+    .filter((offer) => flightStops === "any" || (flightStops === "direct" ? (offer.itineraries || []).every((it) => (it.segments || []).length <= 1) : (offer.itineraries || []).some((it) => (it.segments || []).length > 1)))
+    .filter((offer) => flightMaxPrice === "" || Number(offer.price) <= Number(flightMaxPrice))
+    .slice().sort((a, b) => flightSort === "price" ? Number(a.price) - Number(b.price) : String(a.itineraries?.[0]?.duration || "").localeCompare(String(b.itineraries?.[0]?.duration || ""))), [flightSearch.offers, flightSort, flightStops, flightMaxPrice]);
+  const visibleHotels = useMemo(() => hotelSearch.offers.filter((offer) => hotelMaxPrice === "" || Number(offer.price) <= Number(hotelMaxPrice)).slice().sort((a, b) => hotelSort === "rating" ? Number(b.rating || 0) - Number(a.rating || 0) : Number(a.price) - Number(b.price)), [hotelSearch.offers, hotelSort, hotelMaxPrice]);
+
   if (!destination) return null;
-  const title = kind === "flights" ? "Busca vuelos reales" : kind === "stays" ? "Encuentra alojamiento" : "Busca actividades reservables";
-  const subtitle = kind === "activities" ? "Descubre lugares reales directamente en Elsewhere. Las tarifas y reservas de actividades se añadirán mediante proveedores autorizados." : "Consulta tarifas integradas de proveedores. Los resultados y precios solo aparecen cuando el proveedor responde; no son reservas confirmadas.";
+  const title = kind === "flights" ? "Vuelos" : kind === "stays" ? "Hoteles y alojamientos" : "Actividades y experiencias";
+  const subtitle = kind === "activities" ? "Descubre lugares del destino. Esta fuente todavía no ofrece tarifas, disponibilidad ni reservas de actividades." : "Consulta resultados del proveedor dentro de Elsewhere, ordénalos y filtra por tus preferencias. Precio y disponibilidad sujetos a reconfirmación.";
 
-  return (
-    <section className="rounded-2xl border border-primary/15 bg-primary/5 p-4 sm:p-5 space-y-4">
-      <div>
-        <h4 className="font-display text-lg font-medium">{title}</h4>
-        <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
-      </div>
-      {kind === "flights" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><Plane className="h-4 w-4" /> Aeropuerto o ciudad de salida</span><input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Código IATA: TFS, TFN o MAD" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-          <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Aeropuerto de destino (IATA)</span><input value={flightDestination} onChange={(e) => setFlightDestination(e.target.value)} placeholder="Ej. MAD, BCN, CDG" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-        </div>
-      )}
-      {kind !== "activities" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><CalendarDays className="h-4 w-4" /> {kind === "stays" ? "Entrada" : "Ida"}</span><input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-          <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><CalendarDays className="h-4 w-4" /> {kind === "stays" ? "Salida" : "Vuelta"}</span><input type="date" min={start || undefined} value={end} onChange={(e) => setEnd(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-        </div>
-      )}
-      {kind === "flights" && (
-        <div className="space-y-3">
-          <button type="button" onClick={searchLiveFlights} disabled={flightSearch.loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
-            {flightSearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            {flightSearch.loading ? "Consultando tarifas…" : "Buscar tarifas dentro de Elsewhere"}
-          </button>
-          {flightSearch.error && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{flightSearch.error}</span></div>}
-          {flightSearch.offers.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{flightSearch.offers.length} ofertas devueltas por {flightSearch.source}</p><span className="text-xs text-muted-foreground">No es una reserva confirmada</span></div>
-              {flightSearch.offers.map((offer) => (
-                <article key={offer.id} className="rounded-xl border border-border bg-card p-3 sm:p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      {(offer.itineraries || []).map((itinerary, index) => (
-                        <div key={index} className="text-sm">
-                          <p className="font-medium">{itinerary.segments?.map((segment) => `${segment.from} → ${segment.to}`).join(" · ")}</p>
-                          <p className="text-xs text-muted-foreground">{itinerary.segments?.map((segment) => [segment.airline, segment.flightNumber, segment.departureAt ? new Date(segment.departureAt).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : ""].filter(Boolean).join(" · ")).join(" / ")}</p>
-                          {itinerary.duration && <p className="text-xs text-muted-foreground">Duración: {itinerary.duration.replace("PT", "").replace("H", " h ").replace("M", " min")}</p>}
-                        </div>
-                      ))}
-                      {offer.validatingAirlines?.length > 0 && <p className="text-xs text-muted-foreground">{offer.validatingAirlines.join(", ")}</p>}
-                    </div>
-                    <div className="text-right"><p className="text-lg font-semibold tabular-nums">{Number(offer.price).toLocaleString("es-ES", { style: "currency", currency: offer.currency || "EUR" })}</p><p className="text-xs text-muted-foreground">por el grupo</p></div>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">Tarifa de búsqueda: comprueba equipaje, condiciones y precio final antes de comprar.</p>
-                </article>
-              ))}
-            </div>
-          )}
-          {flightSearch.searchedAt && <p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> Consulta: {new Date(flightSearch.searchedAt).toLocaleString("es-ES")}</p>}
-        </div>
-      )}
-      {kind === "stays" && (
-        <div className="space-y-3">
-          <label className="block space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><MapPin className="h-4 w-4" /> Ciudad de destino</span><input value={hotelCityCode} onChange={(e) => setHotelCityCode(e.target.value)} placeholder="Madrid, París, Londres…" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm sm:max-w-sm" /><span className="block text-xs text-muted-foreground">Escribe el nombre de la ciudad. Elsewhere intentará resolverla automáticamente con el proveedor.</span></label>
-          <button type="button" onClick={searchLiveHotels} disabled={hotelSearch.loading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
-            {hotelSearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            {hotelSearch.loading ? "Buscando alojamientos…" : "Buscar precios dentro de Elsewhere"}
-          </button>
-          {hotelSearch.error && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{hotelSearch.error}</span></div>}
-          {hotelSearch.offers.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">{hotelSearch.offers.length} alojamientos devueltos por {hotelSearch.source}</p>
-              {hotelSearch.offers.map((offer) => (
-                <article key={offer.id} className="rounded-xl border border-border bg-card p-3 sm:p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1"><p className="font-medium">{offer.name}</p><p className="mt-1 text-xs text-muted-foreground">{[offer.rating ? "Categoría " + offer.rating : "", offer.roomType, offer.cancellation].filter(Boolean).join(" · ") || "Consulta condiciones y tipo de habitación con el proveedor"}</p><p className="mt-1 text-xs text-muted-foreground">Fechas: {offer.checkInDate} — {offer.checkOutDate}</p></div>
-                    <div className="text-right"><p className="text-lg font-semibold tabular-nums">{Number(offer.price).toLocaleString("es-ES", { style: "currency", currency: offer.currency || "EUR" })}</p><p className="text-xs text-muted-foreground">total indicado por proveedor</p></div>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">Precio orientativo; confirma impuestos, disponibilidad y condiciones antes de reservar.</p>
-                </article>
-              ))}
-            </div>
-          )}
-          {hotelSearch.searchedAt && <p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> Consulta: {new Date(hotelSearch.searchedAt).toLocaleString("es-ES")}</p>}
-        </div>
-      )}
-      {kind === "activities" && (
-        <label className="block space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><CalendarDays className="h-4 w-4" /> Fecha preferida</span><input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm sm:max-w-xs" /></label>
-      )}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><Users className="h-4 w-4" /> Adultos</span><input type="number" min="1" max="20" value={adults} onChange={(e) => setAdults(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-        <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><Users className="h-4 w-4" /> Niños</span><input type="number" min="0" max="10" value={children} onChange={(e) => setChildren(Math.max(0, Math.min(10, Number(e.target.value) || 0)))} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>
-        {kind === "stays" && <label className="space-y-1.5 text-sm"><span className="inline-flex items-center gap-1.5 font-medium"><BedDouble className="h-4 w-4" /> Habitaciones</span><input type="number" min="1" max="10" value={rooms} onChange={(e) => setRooms(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" /></label>}
-      </div>
-      {kind === "activities" && (
-        <div className="space-y-3">
-          <button type="button" onClick={searchActivities} disabled={activitySearch.loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
-            {activitySearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Compass className="h-4 w-4" />}
-            {activitySearch.loading ? "Buscando lugares…" : "Descubrir actividades y lugares"}
-          </button>
-          {activitySearch.error && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{activitySearch.error}</span></div>}
-          {activitySearch.places.length > 0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {activitySearch.places.map((place, index) => (
-                <article key={place.id || place.place_id || place.name + index} className="overflow-hidden rounded-xl border border-border bg-card p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Compass className="h-5 w-5" /></span>
-                    <div className="min-w-0 flex-1">
-                      <h5 className="font-medium">{place.name}</h5>
-                      <p className="mt-1 text-xs text-muted-foreground">{place.category || place.type || "Lugar de interés"}</p>
-                      {(place.address || place.destination) && <p className="mt-1 text-xs text-muted-foreground">{place.address || place.destination}</p>}
-                      {place.description && <p className="mt-2 text-sm text-muted-foreground line-clamp-3">{place.description}</p>}
-                      <p className="mt-2 text-xs text-muted-foreground">Información de lugares; precio y reserva no disponibles en esta fuente.</p>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-          {activitySearch.searchedAt && <p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> Actualizado: {new Date(activitySearch.searchedAt).toLocaleString("es-ES")}</p>}
-        </div>
-      )}
+  return <section className="space-y-5 rounded-2xl border border-primary/15 bg-card p-4 sm:p-6">
+    <div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">{kind === "flights" ? <Plane className="h-5 w-5" /> : kind === "stays" ? <BedDouble className="h-5 w-5" /> : <Ticket className="h-5 w-5" />}</span><div><h4 className="font-display text-xl font-medium">{title}</h4><p className="mt-1 text-sm text-muted-foreground">{subtitle}</p></div></div>
 
-    </section>
-  );
+    {kind === "flights" && <>
+      <div className="grid gap-3 rounded-2xl bg-muted/35 p-3 sm:grid-cols-2 sm:p-4">
+        <label className="space-y-1.5 text-sm"><span className="font-medium">Desde · aeropuerto IATA</span><input value={origin} onChange={(e) => setOrigin(e.target.value.toUpperCase().slice(0, 3))} maxLength={3} placeholder="TFS" className="h-11 w-full rounded-xl border border-input bg-background px-3 font-medium uppercase tracking-wider" /><span className="text-xs text-muted-foreground">TFS Tenerife Sur · TFN Tenerife Norte · MAD Madrid</span></label>
+        <label className="space-y-1.5 text-sm"><span className="font-medium">Hacia · aeropuerto IATA</span><input value={flightDestination} onChange={(e) => setFlightDestination(e.target.value.toUpperCase().slice(0, 3))} maxLength={3} placeholder="MAD" className="h-11 w-full rounded-xl border border-input bg-background px-3 font-medium uppercase tracking-wider" /><span className="text-xs text-muted-foreground">MAD Madrid · BCN Barcelona · CDG París</span></label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1.5 text-sm"><span className="font-medium">Ida</span><input type="date" min={new Date().toISOString().slice(0, 10)} value={start} onChange={(e) => setStart(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Vuelta (opcional)</span><input type="date" min={start || new Date().toISOString().slice(0, 10)} value={end} onChange={(e) => setEnd(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label></div>
+      <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1.5 text-sm"><span className="font-medium">Adultos</span><input type="number" min="1" max="9" value={adults} onChange={(e) => setAdults(Math.max(1, Math.min(9, Number(e.target.value) || 1)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Niños</span><input type="number" min="0" max="8" value={children} onChange={(e) => setChildren(Math.max(0, Math.min(8, Number(e.target.value) || 0)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label></div>
+      <button onClick={searchFlights} disabled={flightSearch.loading} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto">{flightSearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{flightSearch.loading ? "Consultando proveedor…" : "Buscar vuelos"}</button>
+      {flightSearch.error && <ErrorMessage>{flightSearch.error}</ErrorMessage>}
+      {flightSearch.offers.length > 0 && <div className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3"><div><p className="font-semibold">{visibleFlights.length} vuelos encontrados</p><p className="text-xs text-muted-foreground">Fuente: {flightSearch.source} · {flightSearch.searchedAt ? new Date(flightSearch.searchedAt).toLocaleString("es-ES") : ""}</p></div><button onClick={searchFlights} disabled={flightSearch.loading} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
+        <div className="grid gap-3 rounded-xl bg-muted/30 p-3 sm:grid-cols-3"><label className="space-y-1 text-xs"><span className="font-semibold">Ordenar</span><select value={flightSort} onChange={(e) => setFlightSort(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="price">Precio más bajo</option><option value="duration">Duración más corta (aprox.)</option></select></label><label className="space-y-1 text-xs"><span className="flex items-center gap-1 font-semibold"><SlidersHorizontal className="h-3.5 w-3.5" />Escalas</span><select value={flightStops} onChange={(e) => setFlightStops(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="any">Todas</option><option value="direct">Solo directos</option><option value="connecting">Con escalas</option></select></label><label className="space-y-1 text-xs"><span className="font-semibold">Precio máximo (€)</span><input type="number" min="0" value={flightMaxPrice} onChange={(e) => setFlightMaxPrice(e.target.value)} placeholder="Sin límite" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" /></label></div>
+        {visibleFlights.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Ningún vuelo coincide con los filtros. Amplía el precio o cambia las escalas.</p>}
+        {visibleFlights.map((offer) => <article key={offer.id} className="overflow-hidden rounded-2xl border border-border bg-background"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-3"><span className="text-sm font-semibold">{offer.validatingAirlines?.join(", ") || "Aerolínea del proveedor"}</span><div className="text-right"><p className="text-xl font-bold tabular-nums">{money(offer.price, offer.currency)}</p><p className="text-xs text-muted-foreground">total indicado</p></div></div><div className="space-y-4 p-4">{(offer.itineraries || []).map((itinerary, index) => { const segments = itinerary.segments || []; const first = segments[0]; const last = segments[segments.length - 1]; return <div key={index} className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center"><div><p className="text-lg font-semibold">{first?.departureAt ? new Date(first.departureAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "—"} <span className="text-sm font-normal text-muted-foreground">{first?.from || ""}</span></p><p className="text-xs text-muted-foreground">{dateTime(first?.departureAt)}</p></div><div className="min-w-28 text-center"><p className="text-xs text-muted-foreground">{durationLabel(itinerary.duration)}</p><div className="my-1 flex items-center gap-2"><span className="h-px flex-1 bg-border" /><Plane className="h-4 w-4 text-primary" /><span className="h-px flex-1 bg-border" /></div><p className="text-xs font-medium">{segments.length <= 1 ? "Directo" : (segments.length - 1) + " escala(s)"}</p></div><div className="sm:text-right"><p className="text-lg font-semibold">{last?.arrivalAt ? new Date(last.arrivalAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "—"} <span className="text-sm font-normal text-muted-foreground">{last?.to || ""}</span></p><p className="text-xs text-muted-foreground">{dateTime(last?.arrivalAt)}</p></div><p className="border-t border-dashed border-border pt-2 text-xs text-muted-foreground sm:col-span-3">{segments.map((s) => [s.airline || s.carrier, s.flightNumber, s.from + "–" + s.to].filter(Boolean).join(" ")).join(" · ")}</p></div>; })}<p className="rounded-lg bg-muted/35 p-3 text-xs text-muted-foreground"><Info className="mr-1 inline h-3.5 w-3.5" />Tarifa devuelta por el proveedor. Confirma equipaje, disponibilidad y condiciones; esta integración todavía no emite el billete.</p></div></article>)}
+      </div>}
+    </>}
+
+    {kind === "stays" && <>
+      <div className="grid gap-3 rounded-2xl bg-muted/35 p-3 sm:grid-cols-3 sm:p-4"><label className="space-y-1.5 text-sm sm:col-span-3"><span className="font-medium">Ciudad de destino</span><input value={hotelCity} onChange={(e) => setHotelCity(e.target.value)} placeholder="Madrid, París, Londres…" className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Entrada</span><input type="date" min={new Date().toISOString().slice(0, 10)} value={start} onChange={(e) => setStart(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Salida</span><input type="date" min={start || new Date().toISOString().slice(0, 10)} value={end} onChange={(e) => setEnd(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Habitaciones</span><input type="number" min="1" max="8" value={rooms} onChange={(e) => setRooms(Math.max(1, Math.min(8, Number(e.target.value) || 1)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Adultos</span><input type="number" min="1" max="9" value={adults} onChange={(e) => setAdults(Math.max(1, Math.min(9, Number(e.target.value) || 1)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Niños</span><input type="number" min="0" max="8" value={children} onChange={(e) => setChildren(Math.max(0, Math.min(8, Number(e.target.value) || 0)))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label></div>
+      <button onClick={searchHotels} disabled={hotelSearch.loading} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto">{hotelSearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{hotelSearch.loading ? "Consultando alojamientos…" : "Buscar alojamientos"}</button>
+      {hotelSearch.error && <ErrorMessage>{hotelSearch.error}</ErrorMessage>}
+      {hotelSearch.offers.length > 0 && <div className="space-y-4"><div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3"><div><p className="font-semibold">{visibleHotels.length} alojamientos encontrados</p><p className="text-xs text-muted-foreground">Fuente: {hotelSearch.source} · {hotelSearch.searchedAt ? new Date(hotelSearch.searchedAt).toLocaleString("es-ES") : ""}</p></div><button onClick={searchHotels} disabled={hotelSearch.loading} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div><div className="grid gap-3 rounded-xl bg-muted/30 p-3 sm:grid-cols-2"><label className="space-y-1 text-xs"><span className="font-semibold">Ordenar resultados</span><select value={hotelSort} onChange={(e) => setHotelSort(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="price">Precio más bajo</option><option value="rating">Categoría más alta</option></select></label><label className="space-y-1 text-xs"><span className="font-semibold">Precio máximo total (€)</span><input type="number" min="0" value={hotelMaxPrice} onChange={(e) => setHotelMaxPrice(e.target.value)} placeholder="Sin límite" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" /></label></div>{visibleHotels.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No hay alojamientos dentro del precio elegido.</p>}{visibleHotels.map((offer) => <article key={offer.id} className="overflow-hidden rounded-2xl border border-border bg-background"><div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center"><div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BedDouble className="h-7 w-7" /></div><div className="min-w-0 flex-1"><h5 className="font-semibold">{offer.name}</h5><p className="mt-1 text-xs text-muted-foreground">{[offer.rating ? "Categoría " + offer.rating : "", offer.roomType, offer.cancellation].filter(Boolean).join(" · ") || "Condiciones de habitación no facilitadas"}</p><p className="mt-1 text-xs text-muted-foreground">{offer.checkInDate} — {offer.checkOutDate} · {rooms} habitación(es)</p></div><div className="sm:text-right"><p className="text-xl font-bold tabular-nums">{money(offer.price, offer.currency)}</p><p className="text-xs text-muted-foreground">total indicado</p></div></div><div className="border-t border-border bg-muted/25 px-4 py-3 text-xs text-muted-foreground"><Info className="mr-1 inline h-3.5 w-3.5" />Precio consultado al proveedor; confirma impuestos, disponibilidad y políticas. La integración todavía no completa la reserva.</div></article>)}</div>}
+    </>}
+
+    {kind === "activities" && <>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><label className="space-y-1.5 text-sm"><span className="font-medium">Fecha preferida</span><input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><div className="grid grid-cols-2 gap-3"><label className="space-y-1.5 text-sm"><span className="font-medium">Adultos</span><input type="number" min="1" value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label><label className="space-y-1.5 text-sm"><span className="font-medium">Niños</span><input type="number" min="0" value={children} onChange={(e) => setChildren(Math.max(0, Number(e.target.value) || 0))} className="h-11 w-full rounded-xl border border-input bg-background px-3" /></label></div></div>
+      <button onClick={searchActivities} disabled={activitySearch.loading} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto">{activitySearch.loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Compass className="h-4 w-4" />}{activitySearch.loading ? "Buscando lugares…" : "Buscar actividades y lugares"}</button>
+      {activitySearch.error && <ErrorMessage>{activitySearch.error}</ErrorMessage>}
+      {activitySearch.places.length > 0 && <div className="grid gap-3 sm:grid-cols-2">{activitySearch.places.map((place, index) => <article key={place.id || place.place_id || place.name + index} className="rounded-2xl border border-border bg-background p-4"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Compass className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h5 className="font-semibold">{place.name}</h5><p className="mt-1 text-xs text-muted-foreground">{place.category || place.type || "Lugar de interés"}</p>{(place.address || place.destination) && <p className="mt-1 text-xs text-muted-foreground">{place.address || place.destination}</p>}{place.description && <p className="mt-2 text-sm text-muted-foreground">{place.description}</p>}<p className="mt-3 text-xs text-muted-foreground">Esta fuente no ofrece precio ni reserva para este lugar.</p></div></div></article>)}</div>}
+    </>}
+    {(flightSearch.searchedAt || hotelSearch.searchedAt || activitySearch.searchedAt) && <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />Última consulta: {new Date(flightSearch.searchedAt || hotelSearch.searchedAt || activitySearch.searchedAt).toLocaleString("es-ES")}</p>}
+  </section>;
+}
+
+function ErrorMessage({ children }) {
+  return <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{children}</span></div>;
 }
