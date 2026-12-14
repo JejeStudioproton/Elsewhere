@@ -270,10 +270,14 @@ export default function Explore() {
           setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }}
         />
       ) : (
-        <div>
-          <h1 className="font-display text-3xl md:text-4xl font-medium">{t("explore.title")}</h1>
-          <p className="text-muted-foreground mt-2">{t("explore.subtitle")}</p>
-        </div>
+        <section className="explore-landing-hero">
+          <div className="explore-hero-copy">
+            <span className="explore-eyebrow">{t("explore.highlights")}</span>
+            <h1 className="font-display text-4xl md:text-6xl font-medium">{t("explore.title")}</h1>
+            <p className="text-muted-foreground mt-3 max-w-2xl text-base md:text-lg leading-relaxed">{t("explore.subtitle")}</p>
+          </div>
+          <div className="explore-hero-mark" aria-hidden="true"><Compass /></div>
+        </section>
       )}
 
       {/* Destination filters first, then search, then guide and category tabs */}
@@ -287,7 +291,10 @@ export default function Explore() {
         />
       )}
       {/* Real search with autocomplete */}
-      <SearchAutocomplete autoFocus={!destination} />
+      <div className="explore-search-shell">
+        <div className="explore-search-caption">{t("explore.subtitle")}</div>
+        <SearchAutocomplete autoFocus={!destination} />
+      </div>
 
       {destination && (
         <DestinationGuide destination={destination} tabs={availableTabs} tab={tab} setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }} />
@@ -296,7 +303,7 @@ export default function Explore() {
 
       {/* Category filter (landing view) */}
       {!destination && (
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+        <div className="explore-category-rail flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1" aria-label={t("explore.title")}>
           <button
            onClick={() => { setTab("overview"); setVisibleCount(PAGE_SIZE); }}
            className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition ${tab === "overview" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
@@ -323,9 +330,11 @@ export default function Explore() {
             <h2 className="font-display text-xl font-medium">{t("explore.highlights")}</h2>
             <p className="text-sm text-muted-foreground mt-1">{t("explore.starterIdeas")}</p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {[...new Set([...CURATED_DESTINATIONS, ...destinations])].map((name) => (
-              <DestinationCard key={name} name={name} places={dbPlaces.filter((p) => p.destination === name).length || undefined} />
+          <div className="explore-destination-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5">
+            {[...new Set([...CURATED_DESTINATIONS, ...destinations])].map((name, index) => (
+              <div className="explore-destination-tile" key={name} style={{ "--explore-card-index": index % 8 }}>
+                <DestinationCard name={name} places={dbPlaces.filter((p) => p.destination === name).length || undefined} />
+              </div>
             ))}
           </div>
         </section>
@@ -333,13 +342,26 @@ export default function Explore() {
 
       {/* Full catalogue — no fixed slice; every available place is shown */}
       {!destination && tab === "overview" && dbPlaces.length > 0 && (
-        <section>
-          <h2 className="font-display text-xl font-medium mb-4">{t("explore.featured")}</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {dbPlaces.map((place) => (
+        <section className="explore-catalogue-section">
+          <div className="explore-section-heading">
+            <div>
+              <span className="explore-eyebrow">{t("explore.title")}</span>
+              <h2 className="font-display text-2xl md:text-3xl font-medium mt-1">{t("explore.featured")}</h2>
+            </div>
+            <span className="explore-result-count">{Math.min(visibleCount, dbPlaces.length)} / {dbPlaces.length}</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5">
+            {dbPlaces.slice(0, visibleCount).map((place) => (
               <PlaceCard key={place.id} place={place} saved={savedPlaceIds.has(place.id)} onSave={setSavePlace} />
             ))}
           </div>
+          {visibleCount < dbPlaces.length && (
+            <div className="text-center pt-6">
+              <button onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} className="explore-load-more">
+                {t("common.loadMore")} <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -348,9 +370,15 @@ export default function Explore() {
         const tabDef = DESTINATION_TABS.find((x) => x.key === tab);
         const catPlaces = tabDef?.categories ? dbPlaces.filter((p) => tabDef.categories.includes(p.category)) : [];
         return catPlaces.length > 0 ? (
-          <section>
-            <h2 className="font-display text-xl font-medium mb-4">{t(tabDef.labelKey)}</h2>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <section className="explore-catalogue-section">
+            <div className="explore-section-heading">
+              <div>
+                <span className="explore-eyebrow">{t("explore.title")}</span>
+                <h2 className="font-display text-2xl md:text-3xl font-medium mt-1">{t(tabDef.labelKey)}</h2>
+              </div>
+              <span className="explore-result-count">{catPlaces.length}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5">
               {catPlaces.slice(0, visibleCount).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
