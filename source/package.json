@@ -83,7 +83,8 @@
     "three": "^0.171.0",
     "vaul": "^1.1.2",
     "zod": "^3.24.2",
-    "@supabase/supabase-js": "^2.57.4"
+    "@supabase/supabase-js": "^2.57.4",
+    "@duffel/components": "3.7.22"
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
