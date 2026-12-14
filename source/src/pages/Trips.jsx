@@ -7,6 +7,7 @@ import TripCard, { tripStatus } from "@/components/trip/TripCard";
 import EmptyState from "@/components/EmptyState";
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
+import "@/components/trip/travel-experience.css";
 
 export default function Trips() {
   const { t } = useI18n();
@@ -21,7 +22,7 @@ export default function Trips() {
   const list = tab === "upcoming" ? upcoming : past;
 
   return (
-    <div className="space-y-8 pt-2">
+    <div className="travel-hub space-y-8 pt-2">
       <div>
         <h1 className="font-display text-3xl md:text-4xl font-medium">{t("trips.myTrips")}</h1>
         <p className="text-muted-foreground mt-2">{t("trips.allJourneys")}</p>
