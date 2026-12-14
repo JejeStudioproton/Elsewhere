@@ -5,6 +5,19 @@ import { supabase } from "@/lib/supabaseClient";
 const dateOnly = (value) => typeof value === "string" ? value.slice(0, 10) : "";
 const money = (value, currency = "EUR") => Number.isFinite(Number(value)) ? Number(value).toLocaleString("es-ES", { style: "currency", currency }) : "Precio no disponible";
 const durationLabel = (value) => value ? value.replace(/^PT/, "").replace(/H/g, " h ").replace(/M/g, " min").trim() : "Duración no indicada";
+async function invokeErrorMessage(error, data, fallback) {
+  if (data?.error) return data.error;
+  const context = error?.context;
+  if (context && typeof context.clone === "function") {
+    try {
+      const payload = await context.clone().json();
+      if (typeof payload?.error === "string" && payload.error.trim()) return payload.error;
+      if (typeof payload?.message === "string" && payload.message.trim()) return payload.message;
+    } catch { /* Response body may already be consumed or not be JSON. */ }
+  }
+  return error?.message || fallback;
+}
+
 const dateTime = (value) => {
   if (!value) return "Hora no indicada";
   const date = new Date(value);
@@ -44,7 +57,8 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
     setFlightSearch({ loading: true, error: "", offers: [], source: "", searchedAt: "" });
     try {
       const { data, error } = await supabase.functions.invoke("searchFlightOffers", { body: { origin: from, destination: to, departureDate: start, returnDate: end || undefined, adults, children, currency: "EUR" } });
-      if (error || data?.error) throw new Error(data?.error || error?.message || "El proveedor no pudo completar la búsqueda.");
+      if (error) throw new Error(await invokeErrorMessage(error, data, "El proveedor no pudo completar la búsqueda."));
+      if (data?.error) throw new Error(data.error);
       setFlightSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || new Date().toISOString() });
     } catch (e) { setFlightSearch({ loading: false, error: e?.message || "No se pudo consultar el proveedor.", offers: [], source: "", searchedAt: "" }); }
   };
@@ -56,7 +70,8 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
     setHotelSearch({ loading: true, error: "", offers: [], source: "", searchedAt: "" });
     try {
       const { data, error } = await supabase.functions.invoke("searchHotelOffers", { body: { cityName: hotelCity.trim(), checkInDate: start, checkOutDate: end, adults, children, rooms, currency: "EUR" } });
-      if (error || data?.error) throw new Error(data?.error || error?.message || "No se pudieron consultar alojamientos.");
+      if (error) throw new Error(await invokeErrorMessage(error, data, "No se pudieron consultar alojamientos."));
+      if (data?.error) throw new Error(data.error);
       setHotelSearch({ loading: false, error: data?.message || "", offers: data?.offers || [], source: data?.source || "", searchedAt: data?.searchedAt || new Date().toISOString() });
     } catch (e) { setHotelSearch({ loading: false, error: e?.message || "No se pudo consultar el proveedor.", offers: [], source: "", searchedAt: "" }); }
   };
