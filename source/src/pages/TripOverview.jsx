@@ -21,6 +21,7 @@ import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 import WeatherCard from "@/components/trip/WeatherCard";
 import TripPrepPanel from "@/components/trip/TripPrepPanel";
+import "@/components/trip/travel-experience.css";
 
 const TABS = [
   { key: "overview", labelKey: "trip.overview", icon: Sparkles },
@@ -160,7 +161,7 @@ export default function TripOverview() {
   const savedItems = items.filter((i) => i.place_destination === trip.destination);
 
   return (
-    <div className="space-y-6 pt-2 pb-4">
+    <div className="trip-experience space-y-6 pt-2 pb-4">
       <Link to={`/trip/${id}/companion`} className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 hover:bg-primary/10 transition">
         <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Compass className="w-5 h-5" /></span><span><span className="block text-sm font-medium">{t("nav.travelCenter")}</span><span className="block text-xs text-muted-foreground mt-1">{t("trip.travelCenterSummary")}</span></span></span>
         <span className="text-primary text-sm shrink-0">{t("common.open")} →</span>
