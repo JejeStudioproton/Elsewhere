@@ -36,7 +36,7 @@ export default function TripBudget({ tripId, trip }) {
   const currency = trip?.currency || "EUR";
   const totalBudget = Math.max(0, Number(trip?.total_budget) || 0);
   // Never add amounts in different currencies: without an exchange rate that total would be misleading.
-  const totalSpent = useMemo(() => expenses.reduce((sum, e) => sum + (e.currency === currency ? (Number(e.amount) || 0) : 0), 0), [expenses, currency]);
+  const totalSpent = useMemo(() => expenses.reduce((sum, e) => sum + ((e.currency || currency) === currency ? (Number(e.amount) || 0) : 0), 0), [expenses, currency]);
   const otherCurrencyTotals = useMemo(() => expenses.reduce((totals, e) => {
     const code = e.currency || currency;
     if (code !== currency) totals[code] = (totals[code] || 0) + (Number(e.amount) || 0);
@@ -168,6 +168,7 @@ export default function TripBudget({ tripId, trip }) {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Add an expense</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
+            {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
             <div className="space-y-2">
               <Label>Category</Label>
               <div className="flex flex-wrap gap-2">
