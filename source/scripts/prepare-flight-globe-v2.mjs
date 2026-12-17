@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,6 @@ try {
   // Make the extracted WebGL globe transparent; wrapper CSS alone cannot
   // remove a background painted by Three.js inside the canvas.
   const walk = (dir) => {
-    const { readdirSync, statSync } = require("node:fs");
     const files = [];
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
