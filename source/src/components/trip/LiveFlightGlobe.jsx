@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, AlertCircle, Clock3, Plane, RefreshCw } from "lucide-react";
+import { AlertCircle, Clock3, RefreshCw } from "lucide-react";
 import { ElsewhereFlightGlobe } from "@/components/ElsewhereFlightGlobeV2/elsewhere-globe";
 import { supabase } from "@/lib/supabaseClient";
 import "./LiveFlightGlobe.css";
@@ -157,9 +157,9 @@ export default function LiveFlightGlobe() {
     <section className="live-flight-card live-flight-original">
       <header className="live-flight-header">
         <div>
-          <p className="live-flight-eyebrow">ELSEWHERE · FLIGHT INTELLIGENCE</p>
+          <p className="live-flight-eyebrow">ELSEWHERE · VUELOS</p>
           <h2>El mundo, en movimiento</h2>
-          <p>Globo terráqueo 3D interactivo con detalle progresivo, búsqueda, selección y cámara controlable.</p>
+          <p>Explora el tráfico aéreo y los aeropuertos del mundo.</p>
         </div>
         <button className="live-flight-refresh" onClick={() => loadLive()} disabled={refreshing}>
           <RefreshCw size={16} className={refreshing ? "spin" : ""} /> Actualizar datos
@@ -194,13 +194,11 @@ export default function LiveFlightGlobe() {
         <div><span><Clock3 size={14} /> Última lectura</span><strong className="live-flight-time">{lastUpdated}</strong></div>
       </div>
 
-      <aside className="live-flight-original-note">
-        <div className="live-flight-info-title"><Activity size={17} /><h3>Qué datos son reales</h3></div>
-        <p><span className={status === "live" ? "live-dot" : "live-dot muted"} /> {status === "live" ? <>Fuente activa: {aircraft[0]?.provider || "ADS-B"}; posiciones recibidas en directo.</> : status === "loading" ? "Consultando proveedores de posiciones ADS-B…" : "No hay confirmación de posiciones en directo en esta lectura."}</p>
-        {error && <p className="live-flight-error"><AlertCircle size={15} />{error}</p>}
-        <p>Los aeropuertos proceden del catálogo real de OurAirports. Los aviones representan posiciones ADS-B observadas por {aircraft[0]?.provider || "la fuente disponible"}. Se dibujan rutas solo cuando hay metadatos verificables de origen y destino; una ruta publicada no equivale a un recorrido GPS observado. {aircraft[0]?.provider === "ADSB.lol" ? "La fuente alternativa combina cuatro zonas con cobertura y no representa todos los aviones del planeta. Datos de ADSB.lol bajo licencia ODbL." : "La cobertura de OpenSky depende de los receptores y de los límites de consulta; puede no incluir todas las aeronaves."}</p>
-        <small><Plane size={13} /> Consulta automática cada 90 segundos · la fuente alternativa puede conservar la lectura hasta 15 minutos · trayectorias basadas en posiciones observadas</small>
-      </aside>
+      <div className="live-flight-status-line" aria-live="polite">
+        <span className={status === "live" ? "live-dot" : "live-dot muted"} />
+        <span>{status === "live" ? `Actualizado con ${aircraft[0]?.provider || "datos ADS-B"}` : status === "loading" ? "Actualizando información de vuelos…" : "Información de vuelos temporalmente limitada"}</span>
+        {error && <span className="live-flight-error-text"><AlertCircle size={13} />{error}</span>}
+      </div>
     </section>
   );
 }
