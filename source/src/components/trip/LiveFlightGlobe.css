@@ -9,3 +9,56 @@
 .live-flight-original-note small{display:flex;align-items:center;gap:7px;color:#7b837d;font-size:10px}
 .live-flight-original .live-flight-stats>div>span{display:flex;align-items:center;gap:6px}
 @media(max-width:700px){.live-flight-original-globe{padding:0 6px 6px}.live-flight-original-note{margin:0 10px 14px;padding:15px}}
+
+
+/* Open layout: the flight globe and its surrounding telemetry should not sit inside cards. */
+.live-flight-card.live-flight-original {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary, #202522);
+}
+.live-flight-original .live-flight-header {
+  padding: 8px 0 20px;
+  border-bottom: 0;
+}
+.live-flight-original-globe {
+  padding: 0;
+  background: transparent;
+}
+.live-flight-original-globe .ewg-root {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.live-flight-original .live-flight-stats {
+  gap: clamp(14px, 2.5vw, 32px);
+  padding: 20px 0;
+  border-top: 1px solid rgba(24, 59, 53, .13);
+  border-bottom: 1px solid rgba(24, 59, 53, .13);
+}
+.live-flight-original .live-flight-stats > div {
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.live-flight-original-note {
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 0;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  .live-flight-original .live-flight-header { padding: 4px 0 16px; }
+  .live-flight-original .live-flight-stats { padding: 14px 0; gap: 8px 16px; }
+  .live-flight-original .live-flight-stats > div { padding: 7px 0; }
+  .live-flight-original-note { margin-top: 14px; padding-top: 8px; }
+}
