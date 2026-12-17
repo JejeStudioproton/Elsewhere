@@ -90,12 +90,7 @@ jobs:
           printf '%s\n' "$TOLGEE_OUTPUT"
 
           if [ "$TOLGEE_STATUS" -ne 0 ]; then
-            if printf '%s' "$TOLGEE_OUTPUT" | grep -q 'no_exported_result'; then
-              echo "::warning::Tolgee returned no exportable translation result. Keeping committed fallback catalogs."
-            else
-              echo "::error::Tolgee translation sync failed for a reason other than an empty export."
-              exit "$TOLGEE_STATUS"
-            fi
+            echo "::warning::Tolgee sync failed (status $TOLGEE_STATUS). Keeping committed translation catalogs so an optional translation-provider outage or configuration issue cannot block the website deployment."
           fi
 
       - name: Validate and normalize Supabase URL configuration
