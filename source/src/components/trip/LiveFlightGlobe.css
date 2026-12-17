@@ -62,3 +62,55 @@
   .live-flight-original .live-flight-stats > div { padding: 7px 0; }
   .live-flight-original-note { margin-top: 14px; padding-top: 8px; }
 }
+
+
+/* Pulido visual: composición abierta y texto de estado discreto. */
+.live-flight-original .live-flight-eyebrow {
+  letter-spacing: .14em;
+  font-size: 10px;
+}
+.live-flight-original .live-flight-header h2 {
+  letter-spacing: -.045em;
+  line-height: 1.12;
+}
+.live-flight-original .live-flight-header p:not(.live-flight-eyebrow) {
+  font-size: 14px;
+  max-width: 560px;
+}
+.live-flight-original-globe {
+  padding: 0 !important;
+  margin: -4px 0 0;
+}
+.live-flight-original .live-flight-stats {
+  margin-top: 4px;
+}
+.live-flight-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: #78817b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.live-flight-status-line .live-dot {
+  flex: 0 0 7px;
+  box-shadow: none;
+}
+.live-flight-error-text {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: #93642c;
+}
+.live-flight-error-text svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+@media (max-width: 700px) {
+  .live-flight-original .live-flight-header { gap: 14px; }
+  .live-flight-original-globe { margin-top: 0; }
+  .live-flight-original .live-flight-stats { margin-top: 0; }
+  .live-flight-status-line { margin-top: 10px; font-size: 10px; }
+}
