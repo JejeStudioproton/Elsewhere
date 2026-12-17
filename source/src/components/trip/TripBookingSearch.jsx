@@ -174,6 +174,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
       {activitySearch.places.length > 0 && <div className="grid gap-3 sm:grid-cols-2">{activitySearch.places.map((place, index) => <article key={place.id || place.place_id || place.name + index} className="rounded-2xl border border-border bg-background p-4"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Compass className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h5 className="font-semibold">{place.name}</h5><p className="mt-1 text-xs text-muted-foreground">{place.category || place.type || "Lugar de interés"}</p>{(place.address || place.destination) && <p className="mt-1 text-xs text-muted-foreground">{place.address || place.destination}</p>}{place.description && <p className="mt-2 text-sm text-muted-foreground">{place.description}</p>}<p className="mt-3 text-xs text-muted-foreground">Esta fuente no ofrece precio ni reserva para este lugar.</p></div></div></article>)}</div>}
     </>}
     {(flightSearch.searchedAt || hotelSearch.searchedAt || activitySearch.searchedAt) && <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />Última consulta: {new Date(flightSearch.searchedAt || hotelSearch.searchedAt || activitySearch.searchedAt).toLocaleString("es-ES")}</p>}
+    </div>
   </section>;
 }
 
