@@ -62,7 +62,7 @@
 .trip-booking-search .trip-search-hero::after { content: ""; position: absolute; width: 15rem; height: 15rem; right: -4rem; top: -7rem; border: 1px solid rgb(255 255 255 / .12); border-radius: 50%; box-shadow: 0 0 0 2rem rgb(255 255 255 / .035), 0 0 0 4rem rgb(255 255 255 / .025); pointer-events: none; }
 .trip-booking-search .trip-search-destination > span { backdrop-filter: blur(8px); }
 .trip-booking-search .trip-search-section-heading { padding-bottom: .85rem; border-bottom: 1px solid hsl(var(--border) / .75); }
-.trip-booking-search label { display: flex; flex-direction: column; min-width: 0; gap: .45rem; }
+.trip-booking-search label { display: flex; flex-direction: column; min-width: 0; gap: 0; }
 .trip-booking-search label > span:first-child { line-height: 1.35; }
 .trip-booking-search input:not([type="checkbox"]), .trip-booking-search select { width: 100%; min-width: 0; background-color: hsl(var(--background)); }
 .trip-booking-search input::placeholder { color: hsl(var(--muted-foreground) / .8); font-weight: 400; letter-spacing: normal; }
