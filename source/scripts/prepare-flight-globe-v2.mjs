@@ -22,6 +22,40 @@ try {
   rmSync(target, { recursive: true, force: true });
   cpSync(extracted, target, { recursive: true });
 
+  // Make the extracted WebGL globe transparent; wrapper CSS alone cannot
+  // remove a background painted by Three.js inside the canvas.
+  const walk = (dir) => {
+    const { readdirSync, statSync } = require("node:fs");
+    const files = [];
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) files.push(...walk(full));
+      else if (/\.(tsx|ts|jsx|js|css)$/.test(entry)) files.push(full);
+    }
+    return files;
+  };
+  for (const sourcePath of walk(target)) {
+    let source = readFileSync(sourcePath, "utf8");
+    const before = source;
+    source = source.replace(/<color\s+attach=["']background["'][^>]*\/>/gi, "");
+    source = source.replace(/<Color\s+attach=["']background["'][^>]*\/>/g, "");
+    source = source.replace(/scene\.background\s*=\s*new Color\([^;]*\);?/g, "scene.background = null;");
+    source = source.replace(/scene\.background\s*=\s*["'][^"']*["'];?/g, "scene.background = null;");
+    source = source.replace(/<Canvas\b([^>]*)>/g, (tag, attrs) => {
+      let next = attrs;
+      if (/\bgl=\{\{[^}]*\}\}/.test(next)) {
+        next = next.replace(/gl=\{\{([^}]*)\}\}/, (_m, options) => {
+          const cleaned = options.replace(/\balpha\s*:\s*(?:true|false)\s*,?/g, "").replace(/\bantialias\s*:\s*(?:true|false)\s*,?/g, "").trim().replace(/^,|,$/g, "");
+          return "gl={{ " + cleaned + (cleaned ? ", " : "") + "alpha: true, antialias: true }}";
+        });
+      } else {
+        next += ' gl={{ alpha: true, antialias: true }}';
+      }
+      return "<Canvas" + next + ">";
+    });
+    if (source !== before) writeFileSync(sourcePath, source);
+  }
+
   // Add real observed-position trails without modifying the user's supplied archive.
   const typesPath = join(target, "types.ts");
   let typesSource = readFileSync(typesPath, "utf8");
