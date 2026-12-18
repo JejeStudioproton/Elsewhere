@@ -673,7 +673,7 @@ const translations = {
     // Home extras
     "home.defaultTraveler": "traveler",
     "home.loadingTrips": "Loading your trips",
-    "nav.travelCenter": "Travel Center",
+    "nav.travelCenter": "Map",
     "common.profile": "Profile",
     "common.primaryNavigation": "Primary navigation",
     "weather.openDetailedForecast": "Open detailed weather forecast",
@@ -1711,7 +1711,7 @@ const translations = {
     // Home extras
     "home.defaultTraveler": "viajero",
     "home.loadingTrips": "Cargando tus viajes",
-    "nav.travelCenter": "Centro de viajes",
+    "nav.travelCenter": "Mapa",
     "common.profile": "Perfil",
     "common.primaryNavigation": "Navegación principal",
     "weather.openDetailedForecast": "Abrir previsión meteorológica detallada",
