@@ -173,23 +173,28 @@ export async function resolveImageForPlace(place) {
   // verifiable Wikipedia/Wikidata link and still lacks a description.
   // Generic categories without an entity link must never trigger name-only
   // lookups, which can return a namesake's article.
-  if (source === "none") return null;
+  const rawLat = place.lat ?? place.latitude;
+  const rawLng = place.lng ?? place.longitude;
+  const lat = rawLat !== null && rawLat !== undefined && rawLat !== "" ? Number(rawLat) : NaN;
+  const lng = rawLng !== null && rawLng !== undefined && rawLng !== "" ? Number(rawLng) : NaN;
+  const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+
+  // Businesses without a verified encyclopaedia link were previously rejected
+  // before the backend could try its coordinate-matched Foursquare photo.
+  // Allow that safe lookup only when we have coordinates; never guess by name alone.
+  if (source === "none" && !hasCoordinates) return null;
   if (source === "stored" && (place.description || (!wikidata && !wikipedia))) return null;
   // Ask the server for verified place-specific metadata; linked identifiers
   // are the only route used to enrich an already-imaged place.
   const payload = { name: place.name, destination: place.destination || "", strict: true };
   if (wikidata) payload.wikidata = wikidata;
   if (wikipedia) payload.wikipedia = wikipedia;
-  // Coordenadas: permiten al servidor comprobar que el artículo es de ESTE
-  // lugar y no de otro con el mismo nombre en otra ciudad.
-  const rawLat = place.lat ?? place.latitude;
-  const rawLng = place.lng ?? place.longitude;
-  const lat = rawLat !== null && rawLat !== undefined && rawLat !== "" ? Number(rawLat) : NaN;
-  const lng = rawLng !== null && rawLng !== undefined && rawLng !== "" ? Number(rawLng) : NaN;
-  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+  // Coordinates allow the server to match business photos to the correct venue.
+  if (hasCoordinates) {
     payload.lat = lat;
     payload.lng = lng;
   }
+  if (source === "none") payload.businessOnly = true;
   // Una foto verificada se guarda en el catálogo (solo lugares con entidad).
   if (place.id && !String(place.id).startsWith("osm_")) payload.place_id = place.id;
   return invokeResolve(payload);
