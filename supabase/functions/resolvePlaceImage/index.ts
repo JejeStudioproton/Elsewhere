@@ -48,6 +48,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const wikidata = str(body.wikidata, 20);
     const wikipedia = str(body.wikipedia);
     const strict = body.strict === true;
+    const businessOnly = body.businessOnly === true;
     const lat = typeof body.lat === 'number' ? body.lat : null;
     const lng = typeof body.lng === 'number' ? body.lng : null;
 
@@ -99,7 +100,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let result = null;
     if (wikidata) result = await resolveFromWikidata(wikidata).catch(() => null);
     if (!result?.image && wikipedia) result = await resolveFromWikipediaTag(wikipedia).catch(() => null);
-    if (!result?.image && name) {
+    // For ordinary businesses, name-only Wikipedia search can return a different
+    // venue or an unrelated article. Their photo lookup must use coordinates
+    // against Foursquare instead; linked Wikidata/Wikipedia identifiers above
+    // remain valid even for these places.
+    if (!result?.image && name && !businessOnly) {
       result = strict
         ? await resolveStrictFromWikipedia(name, destination).catch(() => null)
         : await resolveFromWikipedia(name, destination).catch(() => null);
