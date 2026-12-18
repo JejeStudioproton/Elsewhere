@@ -23,9 +23,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: source/package-lock.json
-      - name: Regenerate lockfile from package manifest
-        working-directory: source
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Install exact locked dependencies
         working-directory: source
         run: npm ci --no-audit --no-fund
@@ -41,11 +38,3 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build -- --base=/Elsewhere/
-      - name: Upload regenerated lockfile for review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: regenerated-package-lock
-          path: source/package-lock.json
-          if-no-files-found: error
-          retention-days: 3
