@@ -112,7 +112,7 @@ export default function TripMap({ trip, days = [], activities = [] }) {
         </div>
       </div>
 
-      <div className="h-[50vh] min-h-[360px] overflow-hidden rounded-3xl border border-border bg-[#f5f3ee] shadow-sm">
+      <div className="h-[68vh] min-h-[500px] md:h-[78vh] md:min-h-[680px] overflow-hidden rounded-3xl border border-border bg-[#f5f3ee] shadow-sm">
         <MapContainer center={center} zoom={12} className="h-full w-full" scrollWheelZoom>
           <LayersControl position="topright">
             <LayersControl.BaseLayer checked name={isSpanish ? "Mapa clásico" : "Classic map"}>
