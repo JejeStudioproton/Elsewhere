@@ -33,12 +33,18 @@ Deno.serve(async (request: Request) => {
   }
   try {
     const body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "La solicitud de reserva no tiene un formato válido." }, 400);
+    }
     const offerId = clean(body.offerId, 100);
     const cardId = clean(body.cardId, 100);
     const threeDSecureSessionId = clean(body.threeDSecureSessionId, 100);
     const expectedAmount = clean(body.expectedAmount, 24);
     const expectedCurrency = clean(body.expectedCurrency, 3).toUpperCase();
-    const passengers = Array.isArray(body.passengers) ? body.passengers.slice(0, 9) : [];
+    const passengers = Array.isArray(body.passengers) ? body.passengers : [];
+    if (passengers.length > 9) {
+      return json({ error: "La reserva admite como máximo 9 viajeros por solicitud." }, 400);
+    }
     if (!/^off_[A-Za-z0-9_-]+$/.test(offerId) || !/^tcd_[A-Za-z0-9_-]+$/.test(cardId) || !/^3ds_[A-Za-z0-9_-]+$/.test(threeDSecureSessionId) || !/^\d+(?:\.\d{1,4})?$/.test(expectedAmount) || !/^[A-Z]{3}$/.test(expectedCurrency)) {
       return json({ error: "La oferta o la autorización de pago no es válida. Vuelve a iniciar el proceso." }, 400);
     }
