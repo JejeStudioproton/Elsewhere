@@ -18,6 +18,7 @@ export default function TripFlightCheckout({ offer, adults = 1, onClose }) {
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
   const [pendingPrice, setPendingPrice] = useState(null);
+  const [needsStatusCheck, setNeedsStatusCheck] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -39,11 +40,13 @@ export default function TripFlightCheckout({ offer, adults = 1, onClose }) {
   const updatePassenger = (index, key, value) => setPassengers((current) => current.map((p, i) => i === index ? { ...p, [key]: value } : p));
 
   const completePayment = async (cardId, pricedOffer) => {
+    let orderSubmissionStarted = false;
     try {
       setError("");
       const session = await createThreeDSecureSession(clientKey, cardId, pricedOffer.id || offer.id, [], true);
       const sessionId = session?.id || session?.three_d_secure_session_id;
       if (session?.status !== "ready_for_payment" || !sessionId) throw new Error("La autenticación bancaria no se ha completado. No se ha enviado la orden.");
+      orderSubmissionStarted = true;
       const { data, error: orderError } = await supabase.functions.invoke("createFlightOrder", {
         body: { offerId: pricedOffer.id || offer.id, cardId, threeDSecureSessionId: sessionId, passengers,
           expectedAmount: String(pricedOffer.total_amount), expectedCurrency: pricedOffer.total_currency },
@@ -52,7 +55,9 @@ export default function TripFlightCheckout({ offer, adults = 1, onClose }) {
       if (data?.confirmed !== true || !data?.orderId || !data?.bookingReference) throw new Error("No se recibió una confirmación verificable. No repitas el pago; comprueba el estado con el proveedor.");
       setConfirmation(data);
       setPendingPrice(null);
+      setNeedsStatusCheck(false);
     } catch (e) {
+      if (orderSubmissionStarted) setNeedsStatusCheck(true);
       setError(e?.message || "No se ha podido confirmar la compra. Comprueba el estado con el proveedor antes de volver a intentarlo.");
     } finally { setPaying(false); }
   };
@@ -79,6 +84,7 @@ export default function TripFlightCheckout({ offer, adults = 1, onClose }) {
   };
 
   const startPayment = () => {
+    if (needsStatusCheck) { setError("Antes de volver a enviar la orden, comprueba en Duffel si la reserva anterior llegó a crearse."); return; }
     if (!liveMode) { setError("El entorno actual no permite compras reales."); return; }
     if (!authorized) { setError("Necesitas confirmar que tienes autorización del adulto responsable del pago."); return; }
     if (passengers.some((p) => !p.given_name.trim() || !p.family_name.trim() || !p.born_on || !p.gender || !p.email.trim() || !p.phone_number.trim())) {
@@ -104,6 +110,7 @@ export default function TripFlightCheckout({ offer, adults = 1, onClose }) {
             {clientKeyLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Preparando el formulario seguro…</p> : clientKey && liveMode ? <div className="rounded-xl border p-4"><DuffelCardForm ref={ref} clientKey={clientKey} intent="to-create-card-for-temporary-use" onValidateSuccess={() => setCardValid(true)} onValidateFailure={() => setCardValid(false)} onCreateCardForTemporaryUseSuccess={onCardCreated} onCreateCardForTemporaryUseFailure={(e) => { setPaying(false); setError(e?.message || "No se ha podido validar la tarjeta."); }} /></div> : <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">{error || "El checkout real requiere Duffel en producción y autorización para pagos con tarjeta."}</div>}
           </section>
           <label className="flex items-start gap-3 rounded-xl border p-3 text-sm"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} className="mt-1" /><span>Confirmo que tengo autorización del adulto responsable y del titular del medio de pago para realizar esta compra. He revisado las condiciones de la tarifa y que el nombre de los viajeros es correcto.</span></label>
+          {needsStatusCheck && <div role="alert" className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"><p className="font-semibold">No repitas el pago todavía.</p><p>La solicitud de reserva se envió, pero no se ha recibido una confirmación verificable. Comprueba primero en tu cuenta de Duffel si la orden existe. Solo si has confirmado que no existe, puedes desbloquear un nuevo intento.</p><button type="button" onClick={() => { setNeedsStatusCheck(false); setError("Has desbloqueado un nuevo intento. Comprueba de nuevo los datos y el precio antes de continuar."); }} className="rounded-lg border px-4 py-2 font-semibold">He comprobado Duffel y no existe la reserva</button></div>}
           {error && <p role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button onClick={onClose} disabled={paying} className="rounded-xl border px-5 py-3 text-sm font-semibold">Cancelar</button><button onClick={startPayment} disabled={paying || clientKeyLoading || !clientKey || !liveMode} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{paying ? <><LoaderCircle className="h-4 w-4 animate-spin" />Procesando con el proveedor…</> : "Pagar y reservar"}</button></div>
           <p className="text-xs text-muted-foreground">La compra puede ser no reembolsable según la tarifa. Si el proveedor tarda o devuelve un error ambiguo, no repitas el pago hasta comprobar si la reserva ya se creó.</p>
