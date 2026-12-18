@@ -8,6 +8,19 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
 function clean(v: unknown, max = 180): string { return String(v ?? "").trim().slice(0, max); }
+function isValidDateOnly(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day && date <= new Date();
+}
+function isValidEmail(value: string): boolean {
+  return value.length <= 180 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+}
+function isValidPhone(value: string): boolean {
+  const digits = value.replace(/\\D/g, "");
+  return value.length <= 40 && digits.length >= 7 && digits.length <= 15;
+}
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (origin && origin !== "https://jejestudioproton.github.io") return json({ error: "Origen no permitido." }, 403);
