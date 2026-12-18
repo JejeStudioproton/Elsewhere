@@ -83,7 +83,7 @@ export default function MapPage() {
 
         <section
           aria-label={mapLanguage === "es" ? "Mapa interactivo" : "Interactive map"}
-          className={`relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm ${isFullscreen ? "min-h-0 flex-1" : "h-[78dvh] min-h-[620px] md:h-[calc(100dvh-12rem)] md:min-h-[700px]"}`}
+          className={`relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm ${isFullscreen ? "min-h-0 flex-1" : "h-[88dvh] min-h-[760px] md:h-[calc(100dvh-8rem)] md:min-h-[820px]"}`}
         >
           {isLoading && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-[2px]" role="status" aria-live="polite">
@@ -97,7 +97,7 @@ export default function MapPage() {
             key={`${mapLanguage}-${reloadKey}`}
             src={`/Elsewhere/maps/?lang=${mapLanguage}`}
             title={mapLanguage === "es" ? "Elsewhere Maps: mapa, lugares e indicaciones" : "Elsewhere Maps: map, places and directions"}
-            className="block h-full min-h-[620px] md:min-h-[700px] w-full border-0"
+            className="block h-full min-h-[760px] md:min-h-[820px] w-full border-0"
             allow="geolocation"
             loading="eager"
             referrerPolicy="strict-origin-when-cross-origin"
