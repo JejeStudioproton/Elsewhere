@@ -1,10 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { queryClientInstance } from '@/lib/query-client';
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const previousUserId = useRef(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(false);
@@ -24,6 +26,7 @@ export const AuthProvider = ({ children }) => {
       if (!mounted) return;
       if (error) setAuthError({ type: 'unknown', message: error.message });
       const currentUser = data?.session?.user ?? null;
+      previousUserId.current = currentUser?.id ?? null;
       setUser(currentUser);
       setIsAuthenticated(Boolean(currentUser));
       setIsLoadingAuth(false);
@@ -38,6 +41,14 @@ export const AuthProvider = ({ children }) => {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
       const currentUser = session?.user ?? null;
+      const nextUserId = currentUser?.id ?? null;
+      if (previousUserId.current !== nextUserId) {
+        // Several screens still use shared legacy query keys. Clear cached
+        // records when the authenticated identity changes to prevent stale
+        // data from the previous account being rendered.
+        queryClientInstance.clear();
+        previousUserId.current = nextUserId;
+      }
       setUser(currentUser);
       setIsAuthenticated(Boolean(currentUser));
       setIsLoadingAuth(false);
@@ -76,6 +87,8 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async (shouldRedirect = true) => {
     if (supabase) await supabase.auth.signOut();
+    queryClientInstance.clear();
+    previousUserId.current = null;
     setUser(null);
     setIsAuthenticated(false);
     setAuthChecked(true);
