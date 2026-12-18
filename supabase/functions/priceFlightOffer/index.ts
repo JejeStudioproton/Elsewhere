@@ -16,7 +16,15 @@ Deno.serve(async (request: Request) => {
   const token = Deno.env.get("DUFFEL_ACCESS_TOKEN");
   if (!token) return json({ error: "Falta DUFFEL_ACCESS_TOKEN en Supabase." }, 503);
   try {
-    const body = await request.json();
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "El cuerpo de la solicitud debe ser JSON válido." }, 400);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "La solicitud de precio no tiene un formato válido." }, 400);
+    }
     const offerId = clean(body.offerId, 100);
     const cardId = clean(body.cardId, 100);
     if (!/^off_[A-Za-z0-9_-]+$/.test(offerId) || !/^tcd_[A-Za-z0-9_-]+$/.test(cardId)) return json({ error: "La oferta o tarjeta tokenizada no es válida." }, 400);
