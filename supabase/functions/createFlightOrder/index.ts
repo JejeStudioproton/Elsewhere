@@ -42,8 +42,18 @@ Deno.serve(async (request: Request) => {
     if (!/^off_[A-Za-z0-9_-]+$/.test(offerId) || !/^tcd_[A-Za-z0-9_-]+$/.test(cardId) || !/^3ds_[A-Za-z0-9_-]+$/.test(threeDSecureSessionId) || !/^\d+(?:\.\d{1,4})?$/.test(expectedAmount) || !/^[A-Z]{3}$/.test(expectedCurrency)) {
       return json({ error: "La oferta o la autorización de pago no es válida. Vuelve a iniciar el proceso." }, 400);
     }
-    if (!passengers.length || passengers.some((p: any) => !clean(p?.given_name, 80) || !clean(p?.family_name, 80) || !/^\d{4}-\d{2}-\d{2}$/.test(clean(p?.born_on, 10)) || !["m","f"].includes(clean(p?.gender, 20)))) {
-      return json({ error: "Completa nombre, apellidos, fecha de nacimiento y género de cada viajero." }, 400);
+    if (!passengers.length || passengers.some((p: any) => {
+      const bornOn = clean(p?.born_on, 10);
+      const email = clean(p?.email, 180);
+      const phone = clean(p?.phone_number, 40);
+      return !clean(p?.given_name, 80) ||
+        !clean(p?.family_name, 80) ||
+        !isValidDateOnly(bornOn) ||
+        !["m", "f"].includes(clean(p?.gender, 20)) ||
+        !isValidEmail(email) ||
+        !isValidPhone(phone);
+    })) {
+      return json({ error: "Cada viajero debe incluir nombre, apellidos, una fecha de nacimiento válida, género, correo válido y teléfono válido." }, 400);
     }
     const apiHeaders = { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json", "Duffel-Version": "v2" };
     const offerResponse = await fetch(`https://api.duffel.com/air/offers/${encodeURIComponent(offerId)}`, { headers: apiHeaders, signal: AbortSignal.timeout(15000) });
