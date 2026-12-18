@@ -1,5 +1,7 @@
 name: Temporary lockfile sync
 on:
+  push:
+    branches: [feature/flight-checkout-price-confirmation]
   pull_request:
     branches: [main]
     paths:
