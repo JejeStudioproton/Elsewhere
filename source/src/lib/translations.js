@@ -538,7 +538,7 @@ const translations = {
     "saved.deleteCollection": "Delete this collection and all its saved places?",
 
     // Map
-    "map.title": "Map",
+    "map.title": "Travel Center",
     "map.subtitle": "Explore destinations, places, your saved spots and trip activities on the map.",
     "map.places": "Places",
     "map.saved": "Saved",
@@ -1576,7 +1576,7 @@ const translations = {
     "saved.deleteCollection": "¿Eliminar esta colección y todos sus lugares guardados?",
 
     // Map
-    "map.title": "Mapa",
+    "map.title": "Centro de viajes",
     "map.subtitle": "Explora destinos, lugares, tus sitios guardados y actividades de viaje en el mapa.",
     "map.places": "Lugares",
     "map.saved": "Guardados",
