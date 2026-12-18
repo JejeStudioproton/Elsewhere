@@ -32,7 +32,12 @@ Deno.serve(async (request: Request) => {
     return json({ error: "La emisión y los cobros reales siguen desactivados hasta completar la autorización de producción y la revisión del responsable de la cuenta." }, 403);
   }
   try {
-    const body = await request.json();
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "El cuerpo de la solicitud debe ser JSON válido." }, 400);
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return json({ error: "La solicitud de reserva no tiene un formato válido." }, 400);
     }
