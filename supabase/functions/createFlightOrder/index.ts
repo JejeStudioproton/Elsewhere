@@ -9,16 +9,16 @@ function json(body: unknown, status = 200) {
 }
 function clean(v: unknown, max = 180): string { return String(v ?? "").trim().slice(0, max); }
 function isValidDateOnly(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day && date <= new Date();
 }
 function isValidEmail(value: string): boolean {
-  return value.length <= 180 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+  return value.length <= 180 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 function isValidPhone(value: string): boolean {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   return value.length <= 40 && digits.length >= 7 && digits.length <= 15;
 }
 Deno.serve(async (request: Request) => {
