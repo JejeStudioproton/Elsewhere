@@ -1,0 +1,39 @@
+name: Prepare flight checkout lockfile
+on:
+  pull_request:
+    branches:
+      - feature/flight-checkout-price-confirmation
+    paths:
+      - "source/package.json"
+      - ".github/workflows/prepare-flight-lockfile.yml"
+      - "source/package-lock.json"
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync-lockfile:
+    if: github.event.pull_request.head.ref == 'automation/prepare-lockfile-sync'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Regenerate lockfile
+        working-directory: source
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Open lockfile fix pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: fix/flight-lockfile-sync
+          base: feature/flight-checkout-price-confirmation
+          add-paths: source/package-lock.json
+          commit-message: "fix: synchronize package lockfile"
+          title: "fix: synchronize flight checkout lockfile"
+          body: "Synchronizes the npm lockfile so CI can install dependencies and run the flight checkout safety tests. Does not enable live payments or deploy production."
+          delete-branch: true

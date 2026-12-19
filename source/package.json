@@ -14,7 +14,8 @@
     "i18n:check": "node scripts/check-i18n-catalog.mjs",
     "preview": "vite preview",
     "predev": "node scripts/prepare-flight-globe-v2.mjs",
-    "prebuild": "node scripts/prepare-flight-globe-v2.mjs"
+    "prebuild": "node scripts/prepare-flight-globe-v2.mjs",
+    "test:flight-safety": "node --test scripts/flight-checkout-safety.test.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.64",
@@ -83,7 +84,8 @@
     "three": "^0.171.0",
     "vaul": "^1.1.2",
     "zod": "^3.24.2",
-    "@supabase/supabase-js": "^2.57.4"
+    "@supabase/supabase-js": "^2.57.4",
+    "@duffel/components": "^3.7.22"
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
