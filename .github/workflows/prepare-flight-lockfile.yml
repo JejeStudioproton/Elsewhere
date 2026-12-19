@@ -30,7 +30,7 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          branch: fix/flight-checkout-lockfile-sync
+          branch: fix/flight-lockfile-sync
           base: feature/flight-checkout-price-confirmation
           add-paths: source/package-lock.json
           commit-message: "fix: synchronize package lockfile"
