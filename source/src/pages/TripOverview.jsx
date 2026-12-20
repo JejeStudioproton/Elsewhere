@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2, ChevronRight, ReceiptText } from "lucide-react";
+import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2, ChevronRight, ReceiptText, RadioTower } from "lucide-react";
 import { img } from "@/lib/constants";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
@@ -12,7 +12,6 @@ import ItineraryDay from "@/components/itinerary/ItineraryDay";
 import ActivityEditor from "@/components/itinerary/ActivityEditor";
 import TripSettingsDialog from "@/components/itinerary/TripSettingsDialog";
 import TripFlights from "@/components/trip/TripFlights";
-import LiveFlightGlobe from "@/components/trip/LiveFlightGlobe";
 import TripAccommodation from "@/components/trip/TripAccommodation";
 import TripReservations from "@/components/trip/TripReservations";
 import TripBudget from "@/components/trip/TripBudget";
@@ -348,11 +347,23 @@ export default function TripOverview() {
 
       {tab === "map" && <TripMap trip={trip} days={sortedDays} activities={activities} />}
       {tab === "flights" && (
-        <section className="space-y-8">
+        <section className="space-y-5">
+          <Link
+            to={`/trip/${id}/flight-globe`}
+            className="group flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/[0.08] via-card to-secondary/40 p-4 transition hover:border-primary/45 hover:shadow-sm sm:p-5"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                <RadioTower className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-base font-medium sm:text-lg">Ver mi vuelo en tiempo real</span>
+                <span className="mt-1 block text-sm text-muted-foreground">Abre Flight Globe para explorar aviones y rutas aéreas en directo.</span>
+              </span>
+            </span>
+            <span aria-hidden="true" className="shrink-0 rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition group-hover:translate-x-0.5 sm:px-4 sm:text-sm">Ver globo ↗</span>
+          </Link>
           <TripFlights tripId={id} currency={trip.currency} trip={trip} />
-          <section aria-label="Flight Globe: tráfico aéreo en directo" className="overflow-hidden rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-5">
-            <LiveFlightGlobe />
-          </section>
         </section>
       )}
       {tab === "accommodation" && <TripAccommodation tripId={id} currency={trip.currency} trip={trip} />}
