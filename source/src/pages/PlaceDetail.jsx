@@ -227,42 +227,64 @@ export default function PlaceDetail() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 pt-2 pb-8 min-w-0">
-      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="w-4 h-4" /> {t("common.back")}
-      </button>
-
-      {/* Cinematic hero */}
-      <div className="relative isolate rounded-[2rem] overflow-hidden min-h-[22rem] md:min-h-[30rem] cover-img bg-secondary/30" style={{ backgroundImage: `url(${heroImg})`, backgroundPosition: "center", backgroundSize: "cover" }}>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 md:p-10 text-white bg-gradient-to-t from-black/85 via-black/35 to-transparent">
-          <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/90 text-primary">{place.category}</span>
-          <h1 className="font-display text-3xl md:text-5xl font-medium mt-3 text-balance">{place.name}</h1>
-          <p className="inline-flex items-center gap-1.5 mt-2 text-sm opacity-90"><MapPin className="w-4 h-4" />{place.address || place.destination || place.country || ""}</p>
+    <div className="mx-auto w-full max-w-7xl space-y-6 pt-2 pb-28 sm:pb-8 min-w-0">
+      <div className="flex items-center justify-between">
+        <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="w-4 h-4" /> {t("common.back")}
+        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={sharePlace} aria-label="Compartir lugar" className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-card hover:bg-secondary/50 transition"><Share2 className="w-4 h-4" /></button>
+          <button onClick={() => setSaveOpen(true)} aria-label={isSaved ? "Lugar guardado" : "Guardar lugar"} className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-card hover:bg-secondary/50 transition">
+            {isSaved ? <BookmarkCheck className="w-4 h-4 text-primary" /> : <Bookmark className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <button onClick={() => setAddOpen(true)} className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">
-          <Plus className="w-4 h-4" /> {t("place.addToTrip")}
-        </button>
-        <button onClick={() => setSaveOpen(true)} className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">
-          {isSaved ? <BookmarkCheck className="w-4 h-4 text-primary" /> : <Bookmark className="w-4 h-4" />}
-          {isSaved ? t("place.saved") : t("place.save")}
-        </button>
-        <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">
-          <Compass className="w-4 h-4" /> Cómo llegar
-        </a>
-        {place.destination && (
-          <Link to={`/explore?destination=${encodeURIComponent(place.destination)}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">
-            {t("place.exploreDest")} {place.destination}
-          </Link>
-        )}
-      <button onClick={sharePlace} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition"><Share2 className="w-4 h-4" /> Compartir</button>
-        <button onClick={copyPlaceAddress} className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-border text-sm hover:border-primary/40 transition">{copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copiedAddress ? "Copiada" : "Copiar dirección"}</button>
+      {/* Destination-style hero: immersive photography, editorial title and practical details */}
+      <section className="space-y-5">
+        <div className="relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-secondary/30 h-[260px] sm:h-[360px] lg:h-[430px]">
+          <img src={heroImg} alt={place.name} className="h-full w-full object-cover" loading="eager" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 pointer-events-none" />
+          {place.category && <span className="absolute bottom-4 left-4 sm:bottom-5 sm:left-5 rounded-full border border-white/30 bg-black/25 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">{place.category}</span>}
+        </div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-balance">{place.name}</h1>
+            <p className="mt-2 inline-flex items-start gap-2 text-sm text-muted-foreground">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>{place.address || [place.destination, place.country].filter(Boolean).join(", ")}</span>
+            </p>
+            {(place.rating || place.price_level > 0) && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                {place.rating && <span className="inline-flex items-center gap-1.5 font-medium"><Star className="h-4 w-4 fill-current text-amber-500" />{place.rating}{place.rating_count ? <span className="font-normal text-muted-foreground">({place.rating_count})</span> : null}</span>}
+                {place.price_level > 0 && <span className="text-muted-foreground">{priceDots(place.price_level)}</span>}
+                {place.category && <span className="text-muted-foreground">{place.category}</span>}
+              </div>
+            )}
+            {aboutText && <p className="mt-4 max-w-3xl text-sm sm:text-base leading-7 text-foreground/75">{aboutText}</p>}
+            {resolved?.wikipedia_url && !place.description && <a href={resolved.wikipedia_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-muted-foreground underline">{t("place.source")}</a>}
+          </div>
+          <div className="hidden lg:block rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Planifica tu visita</p>
+            <p className="mt-2 font-display text-xl font-medium">{place.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{place.destination || place.country || "Añádelo a uno de tus viajes"}</p>
+            <button onClick={() => setAddOpen(true)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+              <Plus className="h-4 w-4" /> Planificar viaje
+            </button>
+            <button onClick={() => setSaveOpen(true)} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full border border-border px-5 py-3 text-sm transition hover:border-primary/40">
+              {isSaved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}{isSaved ? t("place.saved") : t("place.save")}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Actions remain available without dominating the destination page */}
+      <div className="flex flex-wrap items-center gap-2 border-y border-border/70 py-3">
+        <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:border-primary/40"><Compass className="w-4 h-4" /> Cómo llegar</a>
+        {place.destination && <Link to={`/explore?destination=${encodeURIComponent(place.destination)}`} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:border-primary/40">{t("place.exploreDest")} {place.destination}</Link>}
+        <button onClick={copyPlaceAddress} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:border-primary/40">{copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{copiedAddress ? "Copiada" : "Copiar dirección"}</button>
       </div>
-      {shareNotice && <p role="status" className="text-sm text-muted-foreground -mt-5">{shareNotice}</p>}
+      {shareNotice && <p role="status" className="text-sm text-muted-foreground">{shareNotice}</p>}
 
       {/* Quick facts */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -361,6 +383,12 @@ export default function PlaceDetail() {
         <p className="text-xs text-muted-foreground">{t("place.checkSources")}</p>
       )}
 
+      {/* Mobile-first primary action, matching the reference destination screen */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+        <button onClick={() => setAddOpen(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90">
+          <Plus className="h-4 w-4" /> Planificar viaje
+        </button>
+      </div>
       <AddToTripDialog place={placeForDialogs} open={addOpen} onOpenChange={setAddOpen} onAdded={() => qc.invalidateQueries({ queryKey: ["trip-activities"] })} />
       <SaveToCollectionDialog place={placeForDialogs} open={saveOpen} onOpenChange={setSaveOpen} />
     </div>
