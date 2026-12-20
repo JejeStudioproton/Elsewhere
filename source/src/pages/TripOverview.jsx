@@ -39,8 +39,12 @@ export default function TripOverview() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { t, language } = useI18n();
-  const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(() => searchParams.get("tab") || "overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = useState(() => TABS.some((item) => item.key === searchParams.get("tab")) ? searchParams.get("tab") : "overview");
+  const changeTab = (nextTab) => {
+    setTab(nextTab);
+    setSearchParams((current) => { const next = new URLSearchParams(current); next.set("tab", nextTab); return next; }, { replace: true });
+  };
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [activeDay, setActiveDay] = useState(null);
@@ -133,7 +137,7 @@ export default function TripOverview() {
       qc.invalidateQueries({ queryKey: ["trip-activities", id] });
       qc.invalidateQueries({ queryKey: ["trip", id] });
       setGenResult(result);
-      setTab("itinerary");
+      changeTab("itinerary");
     } catch (err) {
       setError(err.message || t("trip.generateError"));
     } finally {
@@ -206,7 +210,7 @@ export default function TripOverview() {
         {TABS.map((tb) => (
           <button
             key={tb.key}
-            onClick={() => setTab(tb.key)}
+            onClick={() => changeTab(tb.key)}
             className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
           >
             <tb.icon className="w-4 h-4" /> {t(tb.labelKey)}
@@ -264,7 +268,7 @@ export default function TripOverview() {
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button key={item.key} type="button" onClick={() => setTab(item.tab || item.key)} className="group min-w-0 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button key={item.key} type="button" onClick={() => changeTab(item.tab || item.key)} className="group min-w-0 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="flex items-center justify-between gap-2 text-muted-foreground"><Icon className="h-4 w-4 shrink-0 text-primary" /><ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" /></span>
                     <span className="mt-3 block truncate text-sm font-medium">{item.label}</span>
                     <span className="mt-1 block truncate text-xl font-semibold tabular-nums">{item.value}</span>
