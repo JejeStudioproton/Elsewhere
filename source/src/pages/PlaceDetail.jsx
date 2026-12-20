@@ -413,7 +413,9 @@ function InfoRow({ label, value, unavailable }) {
 
 function NearbyPlaceCard({ place }) {
   const [image, setImage] = useState(place.image || null);
-  const external = ["osm", "foursquare", "wikipedia", "wikidata"].includes(String(place.source || "").toLowerCase()) || /^(osm_|fsq_|wikipedia_|wd_)/.test(String(place.id || ""));
+  // Use the same source classifier as Explore cards so external provider
+  // results always carry their place payload into the detail route.
+  const external = isExternalPlace(place);
   useEffect(() => {
     if (image) return;
     let active = true;
