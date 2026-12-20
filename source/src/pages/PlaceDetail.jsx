@@ -43,7 +43,25 @@ export default function PlaceDetail() {
   // External (OSM) places are passed via router state — they don't have a
   // database entity, so we render them from the passed data + Wikipedia.
   const externalPlace = location.state?.externalPlace;
-  const isExternal = !!externalPlace || isExternalPlace({ id });
+  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const urlPlace = useMemo(() => {
+    if (!isExternalPlace({ id }) || !searchParams.get("name")) return null;
+    const lat = searchParams.get("lat");
+    const lng = searchParams.get("lng");
+    return {
+      id,
+      name: searchParams.get("name"),
+      destination: searchParams.get("destination") || searchParams.get("country") || "",
+      country: searchParams.get("country") || "",
+      category: searchParams.get("category") || "place",
+      address: searchParams.get("address") || "",
+      image: searchParams.get("image") || null,
+      latitude: lat !== null && lat !== "" ? Number(lat) : null,
+      longitude: lng !== null && lng !== "" ? Number(lng) : null,
+      source: searchParams.get("source") || "osm",
+    };
+  }, [id, searchParams]);
+  const isExternal = !!externalPlace || !!urlPlace || isExternalPlace({ id });
 
   // Fetch database place (only for non-external IDs)
   const { data: dbPlace, isLoading } = useQuery({
@@ -86,7 +104,7 @@ export default function PlaceDetail() {
 
   // Resolve the place — from database, external state, or reconstructed
   // from saved CollectionItem data (for direct URL access to OSM places).
-  const place = isExternal ? (externalPlace || reconstructedPlace) : dbPlace;
+  const place = isExternal ? (externalPlace || urlPlace || reconstructedPlace) : dbPlace;
   const isSaved = items.some((s) => s.place_id === id);
 
   // Live discovery is not limited to places manually stored in Elsewhere.
@@ -175,7 +193,7 @@ export default function PlaceDetail() {
   if (isLoading) return <Loader label={t("place.loadingPlace")} />;
   // For external places without router state, wait for collection items to
   // load so we can reconstruct the place from saved data.
-  if (isExternal && !externalPlace && itemsLoading) return <Loader label={t("place.loadingPlace")} />;
+  if (isExternal && !externalPlace && !urlPlace && itemsLoading) return <Loader label={t("place.loadingPlace")} />;
   if (!place) return <div className="py-20 text-center text-muted-foreground">{t("place.notFound")} <Link to="/explore" className="underline">{t("place.backToExplore")}</Link></div>;
 
   const heroImg = place.image || resolved?.image || PLACEHOLDER_IMG;
