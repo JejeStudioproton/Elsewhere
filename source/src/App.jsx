@@ -20,6 +20,7 @@ import Explore from '@/pages/Explore';
 import Plan from '@/pages/Plan';
 import Trips from '@/pages/Trips';
 import TripOverview from '@/pages/TripOverview';
+import FlightGlobePage from '@/pages/FlightGlobePage';
 import PlaceDetail from '@/pages/PlaceDetail';
 import Profile from '@/pages/Profile';
 import Preferences from '@/pages/Preferences';
@@ -83,6 +84,7 @@ const AuthenticatedApp = () => {
           <Route path="/trips" element={<Trips />} />
           <Route path="/travel-center" element={<TravelCenter />} />
           <Route path="/trip/:id" element={<TripOverview />} />
+          <Route path="/trip/:id/flight-globe" element={<FlightGlobePage />} />
           <Route path="/place/:id" element={<PlaceDetail />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/map" element={<MapPage />} />
