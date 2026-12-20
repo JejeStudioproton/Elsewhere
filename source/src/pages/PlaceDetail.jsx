@@ -130,7 +130,7 @@ export default function PlaceDetail() {
       }
       const merged = successful.flatMap((phase) => Array.isArray(phase.places) ? phase.places : []);
       const unique = [];
-      const normalize = (value) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim().replace(/\\s+/g, " ");
+      const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
       const coordinates = (item) => {
         const lat = Number(item?.latitude ?? item?.lat);
         const lng = Number(item?.longitude ?? item?.lng);
