@@ -237,3 +237,89 @@ export async function resolveDestinationImage(name) {
   destinationImageInflight.set(cacheKey, request);
   return request;
 }
+
+
+// Multi-photo gallery for place detail pages. Wikimedia Commons provides
+// openly licensed photographs; title relevance, destination context, image
+// dimensions and exclusion terms determine ranking. We never use unrelated
+// generic stock images as a fallback.
+const galleryCache = new Map();
+const galleryInflight = new Map();
+const normalizeGalleryText = (value) => String(value || "")
+  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+export async function resolvePlaceGallery(place, primaryImage = null) {
+  const name = String(place?.name || "").trim();
+  const destination = String(place?.destination || place?.country || "").trim();
+  if (!name) return primaryImage ? [primaryImage] : [];
+  const key = normalizeGalleryText(name + " " + destination);
+  if (galleryCache.has(key)) {
+    const cached = galleryCache.get(key);
+    return primaryImage && !cached.includes(primaryImage) ? [primaryImage, ...cached].slice(0, 6) : cached;
+  }
+  if (galleryInflight.has(key)) {
+    const cached = await galleryInflight.get(key);
+    return primaryImage && !cached.includes(primaryImage) ? [primaryImage, ...cached].slice(0, 6) : cached;
+  }
+  const request = (async () => {
+    try {
+      const query = [name, destination].filter(Boolean).join(" ");
+      const url = new URL("https://commons.wikimedia.org/w/api.php");
+      url.search = new URLSearchParams({
+        action: "query",
+        generator: "search",
+        gsrsearch: `filetype:bitmap "${name}" ${destination ? `"${destination}"` : ""}`.trim(),
+        gsrnamespace: "6",
+        gsrlimit: "20",
+        prop: "imageinfo",
+        iiprop: "url|size|extmetadata",
+        iiurlwidth: "1600",
+        format: "json",
+        origin: "*",
+      }).toString();
+      const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
+      if (!response.ok) return primaryImage ? [primaryImage] : [];
+      const data = await response.json();
+      const pages = Object.values(data?.query?.pages || {});
+      const nameKey = normalizeGalleryText(name);
+      const destinationKey = normalizeGalleryText(destination);
+      const nameTokens = nameKey.split(" ").filter((token) => token.length > 2);
+      const candidates = pages.map((page) => {
+        const info = page?.imageinfo?.[0];
+        const title = String(page?.title || "").replace(/^File:/i, "");
+        const titleKey = normalizeGalleryText(title);
+        if (!info?.thumburl || !info?.width || !info?.height) return null;
+        if (info.width < 700 || info.height < 400) return null;
+        if (/logo|icon|flag|map|diagram|coat of arms|screenshot|poster|collage|advertisement|watermark/i.test(title)) return null;
+        const matchingTokens = nameTokens.filter((token) => titleKey.includes(token)).length;
+        const exactName = titleKey.includes(nameKey);
+        const destinationMatch = !!destinationKey && titleKey.includes(destinationKey);
+        // Reject unrelated images instead of filling the gallery with guesses.
+        if (!exactName && matchingTokens < Math.min(2, nameTokens.length)) return null;
+        let score = matchingTokens * 5 + (exactName ? 12 : 0) + (destinationMatch ? 4 : 0);
+        const ratio = info.width / info.height;
+        if (ratio >= 1.25 && ratio <= 2.2) score += 3;
+        if (/view|panorama|landscape|exterior|aerial|facade|façade|sunset|coast|architecture/i.test(title)) score += 2;
+        if (/interior|people|portrait|selfie/i.test(title)) score -= 2;
+        const license = info.extmetadata?.LicenseShortName?.value || "";
+        return { url: info.thumburl, title, score, license };
+      }).filter(Boolean).sort((a, b) => b.score - a.score);
+      const urls = [];
+      for (const candidate of candidates) {
+        if (!urls.includes(candidate.url)) urls.push(candidate.url);
+        if (urls.length >= 6) break;
+      }
+      const result = urls.length ? urls : (primaryImage ? [primaryImage] : []);
+      galleryCache.set(key, result);
+      return result;
+    } catch {
+      return primaryImage ? [primaryImage] : [];
+    } finally {
+      galleryInflight.delete(key);
+    }
+  })();
+  galleryInflight.set(key, request);
+  const images = await request;
+  return primaryImage && !images.includes(primaryImage) ? [primaryImage, ...images].slice(0, 6) : images;
+}
