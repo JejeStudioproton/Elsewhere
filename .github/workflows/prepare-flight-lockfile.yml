@@ -1,6 +1,13 @@
-# Retry lockfile synchronization through a pre-created, unprotected output branch.
+# Synchronize npm's lockfile in a dedicated output branch; never deploy or enable payments.
 name: Prepare flight checkout lockfile
 on:
+  push:
+    branches:
+      - automation/prepare-lockfile-sync
+    paths:
+      - "source/package.json"
+      - ".github/workflows/prepare-flight-lockfile.yml"
+      - "source/package-lock.json"
   pull_request:
     branches:
       - feature/flight-checkout-price-confirmation
@@ -13,12 +20,12 @@ permissions:
   pull-requests: write
 jobs:
   sync-lockfile:
-    if: github.event.pull_request.head.ref == 'automation/prepare-lockfile-sync'
+    if: github.event_name == 'push' || github.event.pull_request.head.ref == 'automation/prepare-lockfile-sync'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: automation/prepare-lockfile-sync
       - uses: actions/setup-node@v4
         with:
           node-version: 22
