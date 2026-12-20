@@ -160,7 +160,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
         {visibleFlights.map((offer) => <article key={offer.id} className="overflow-hidden rounded-[1.4rem] border border-border bg-background shadow-sm transition hover:shadow-md">
         <div className="flex items-center justify-between gap-3 bg-primary px-4 py-3 text-primary-foreground sm:px-5">
           <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15"><Plane className="h-5 w-5" /></span><div className="min-w-0"><p className="truncate text-sm font-bold">{offer.validatingAirlines?.join(", ") || "Aerolínea del proveedor"}</p><p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] opacity-75">Billete de vuelo · Elsewhere</p></div></div>
-          <span className="shrink-0 rounded-full border border-white/25 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">Disponible</span>
+          <span className="shrink-0 rounded-full border border-white/25 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">Oferta encontrada</span>
         </div>
         <div className="grid sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0 p-4 sm:p-5">
@@ -176,7 +176,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
           </div>
           <div className="relative flex flex-col justify-center border-t border-dashed border-border bg-muted/25 p-4 sm:w-48 sm:border-l sm:border-t-0 sm:p-5">
             <span className="absolute -top-3 left-1/2 hidden h-6 w-6 -translate-x-1/2 rounded-full border border-border bg-background sm:block" />
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Precio total</p><p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{money(offer.price, offer.currency)}</p><p className="mt-1 text-[11px] text-muted-foreground">Para los viajeros seleccionados</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Precio total</p><p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{money(offer.price, offer.currency)}</p><p className="mt-1 text-[11px] text-muted-foreground">Total indicado por el proveedor</p>
             <div className="my-4 border-t border-dashed border-border" />
             <p className="text-[10px] leading-relaxed text-muted-foreground"><Info className="mr-1 inline h-3.5 w-3.5" />Precio sujeto a reconfirmación antes de emitir.</p>
             <button type="button" onClick={() => setSelectedFlight(offer)} disabled={children > 0} className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{children > 0 ? "Compra infantil no disponible" : "Elegir este vuelo"}</button>
