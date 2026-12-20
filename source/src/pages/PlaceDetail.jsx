@@ -129,13 +129,35 @@ export default function PlaceDetail() {
         throw failed?.reason || new Error("No se pudieron descubrir lugares cercanos");
       }
       const merged = successful.flatMap((phase) => Array.isArray(phase.places) ? phase.places : []);
-      const seen = new Set();
-      return merged.filter((item) => {
-        const key = String(item.name || "").trim().toLocaleLowerCase();
-        if (!key || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+      const unique = [];
+      const normalize = (value) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim().replace(/\\s+/g, " ");
+      const coordinates = (item) => {
+        const lat = Number(item?.latitude ?? item?.lat);
+        const lng = Number(item?.longitude ?? item?.lng);
+        return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+          ? { lat, lng } : null;
+      };
+      const distanceKm = (a, b) => {
+        const rad = (value) => value * Math.PI / 180;
+        const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+      };
+      for (const item of merged) {
+        const name = normalize(item?.name);
+        if (!name) continue;
+        const point = coordinates(item);
+        const duplicate = unique.some((existing) => {
+          if (normalize(existing.name) !== name) return false;
+          const otherPoint = coordinates(existing);
+          if (point && otherPoint) return distanceKm(point, otherPoint) <= 0.15;
+          const aContext = normalize(item.destination || item.country);
+          const bContext = normalize(existing.destination || existing.country);
+          return !aContext || !bContext || aContext === bContext;
+        });
+        if (!duplicate) unique.push(item);
+      }
+      return unique;
     },
     enabled: !!place && !!(place.destination || place.country || place.name),
     staleTime: 15 * 60 * 1000,
