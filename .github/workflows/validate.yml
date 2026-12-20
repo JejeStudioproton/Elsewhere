@@ -2,7 +2,7 @@ name: Validate Elsewhere
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/flight-checkout-price-confirmation]
     paths:
       - "source/**"
       - "supabase/**"
@@ -20,12 +20,15 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: source/package-lock.json
-      - name: Install dependencies
+      - name: Install exact locked dependencies
         working-directory: source
         run: npm ci --no-audit --no-fund
+      - name: Run flight checkout safety regression tests
+        working-directory: source
+        run: npm run test:flight-safety
       - name: Check translation catalogue integrity
         working-directory: source
         run: npm run i18n:check

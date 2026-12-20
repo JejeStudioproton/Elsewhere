@@ -20,3 +20,12 @@ verify_jwt = true
 
 [functions.searchHotelOffers]
 verify_jwt = true
+
+[functions.priceFlightOffer]
+verify_jwt = true
+
+[functions.createDuffelClientKey]
+verify_jwt = true
+
+[functions.createFlightOrder]
+verify_jwt = true
