@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft, CloudSun, Compass, Languages, MapPin, Plane, Search,
@@ -49,7 +49,13 @@ function Panel({ icon: Icon, title, description, children }) {
 export default function TravelCompanion() {
   const { t } = useI18n();
   const { id } = useParams();
-  const [tab, setTab] = useState("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const allowedTabs = ["overview", "places", "tools", "bookings"];
+  const [tab, setTab] = useState(() => allowedTabs.includes(searchParams.get("tab")) ? searchParams.get("tab") : "overview");
+  const changeTab = (nextTab) => {
+    setTab(nextTab);
+    setSearchParams((current) => { const next = new URLSearchParams(current); next.set("tab", nextTab); return next; }, { replace: true });
+  };
   const [amount, setAmount] = useState("100");
   const [fromCurrency, setFromCurrency] = useState("EUR");
   const [toCurrency, setToCurrency] = useState("JPY");
@@ -313,7 +319,7 @@ export default function TravelCompanion() {
 
       <nav className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:grid-cols-4" aria-label={t("travelCenter.toolsLabel")}>
         {TABS.map(({ id: tabId, labelKey, icon: Icon }) => (
-          <button key={tabId} type="button" onClick={() => setTab(tabId)} aria-pressed={tab === tabId} className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition ${tab === tabId ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}>
+          <button key={tabId} type="button" onClick={() => changeTab(tabId)} aria-pressed={tab === tabId} className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition ${tab === tabId ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}>
             <Icon className="h-4 w-4" />{t(labelKey)}
           </button>
         ))}
@@ -338,10 +344,10 @@ export default function TravelCompanion() {
               <p className="text-xs text-muted-foreground">{t("travelCenter.mapPrivacy")}</p>
             </Panel>
             <Panel icon={Compass} title={t("travelCenter.findSomething")} description={t("travelCenter.findSomethingDesc")}>
-              <button type="button" onClick={() => { setTab("places"); if (!placeResults.length) searchPlaces(); }} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">{t("travelCenter.exploreDestination", { destination })}</button>
+              <button type="button" onClick={() => { changeTab("places"); if (!placeResults.length) searchPlaces(); }} className="w-full rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">{t("travelCenter.exploreDestination", { destination })}</button>
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" onClick={() => setTab("tools")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><Wallet className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.currencyAndTranslation")}</button>
-                <button type="button" onClick={() => setTab("bookings")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><CalendarClock className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.flightsAndBookings")}</button>
+                <button type="button" onClick={() => changeTab("tools")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><Wallet className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.currencyAndTranslation")}</button>
+                <button type="button" onClick={() => changeTab("bookings")} className="rounded-xl border border-border p-3 text-left text-sm hover:bg-secondary/40"><CalendarClock className="mb-2 h-4 w-4 text-primary" />{t("travelCenter.flightsAndBookings")}</button>
               </div>
             </Panel>
           </div>
