@@ -1,3 +1,4 @@
+# Retry lockfile synchronization through a pre-created, unprotected output branch.
 name: Prepare flight checkout lockfile
 on:
   pull_request:
