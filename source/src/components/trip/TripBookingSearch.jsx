@@ -22,6 +22,7 @@ const AIRPORT_ALIASES = {
   "NUEVA YORK JFK": "JFK", "MIAMI": "MIA", "TOKIO HANEDA": "HND", "ESTAMBUL": "IST",
 };
 const AIRPORT_NAMES = { TFS: "Tenerife Sur", TFN: "Tenerife Norte", LPA: "Gran Canaria", MAD: "Madrid-Barajas", BCN: "Barcelona-El Prat", SVQ: "Sevilla", VLC: "Valencia", AGP: "Málaga", PMI: "Palma de Mallorca", BIO: "Bilbao", ALC: "Alicante", CDG: "París Charles de Gaulle", LHR: "Londres Heathrow", LIS: "Lisboa", FCO: "Roma Fiumicino", AMS: "Ámsterdam", BER: "Berlín", DUB: "Dublín", JFK: "Nueva York JFK", MIA: "Miami", HND: "Tokio Haneda", IST: "Estambul" };
+const airport = (value) => String(value || "—").trim().toUpperCase() || "—";
 const airportName = (code) => AIRPORT_NAMES[String(code || "").toUpperCase()] || "";
 const airportCode = (value) => {
   const normalized = String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ");
