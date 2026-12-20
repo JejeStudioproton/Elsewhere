@@ -10,7 +10,6 @@ import { useI18n } from "@/lib/I18nContext";
 export default function PlaceCard({ place, saved, onSave }) {
   const { t } = useI18n();
   const isExternal = isExternalPlace(place);
-  const to = `/place/${place.id}`;
   const [img, setImg] = useState(place.image || null);
   const [imageLoading, setImageLoading] = useState(true);
 
@@ -33,6 +32,20 @@ export default function PlaceCard({ place, saved, onSave }) {
     return () => { active = false; };
   }, [place.id, place.image]);
 
+  // Keep essential external-place data in the URL as well as router state.
+  // This lets the detail page survive refreshes, copied links, and new tabs.
+  const detailParams = new URLSearchParams();
+  if (isExternal) {
+    const shareablePlace = { ...place, image: img || place.image || null };
+    for (const key of ["name", "destination", "country", "category", "address", "image", "source"]) {
+      if (shareablePlace[key]) detailParams.set(key, String(shareablePlace[key]));
+    }
+    const lat = shareablePlace.latitude ?? shareablePlace.lat;
+    const lng = shareablePlace.longitude ?? shareablePlace.lng;
+    if (lat !== null && lat !== undefined && lat !== "") detailParams.set("lat", String(lat));
+    if (lng !== null && lng !== undefined && lng !== "") detailParams.set("lng", String(lng));
+  }
+  const to = `/place/${place.id}${detailParams.size ? `?${detailParams.toString()}` : ""}`;
   const linkState = isExternal ? { externalPlace: { ...place, image: img || place.image || null } } : {};
   const displayImg = img || PLACEHOLDER_IMG;
   const categoryKey = `category.${place.category}`;
