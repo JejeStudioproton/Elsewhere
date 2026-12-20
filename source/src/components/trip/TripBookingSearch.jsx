@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plane, BedDouble, Ticket, Search, CalendarDays, Users, MapPin, LoaderCircle, AlertCircle, Clock3, Compass, SlidersHorizontal, RefreshCw, Info } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -35,6 +35,16 @@ const durationMinutes = (value) => {
   if (!match) return Number.POSITIVE_INFINITY;
   return (Number(match[1] || 0) * 1440) + (Number(match[2] || 0) * 60) + Number(match[3] || 0) + (Number(match[4] || 0) / 60);
 };
+
+const readPersistedSearch = (trip, kind) => {
+  try {
+    if (typeof window === "undefined") return {};
+    const key = `elsewhere:booking-search:${trip?.id || trip?.destination || "trip"}:${kind}`;
+    const parsed = JSON.parse(window.localStorage.getItem(key) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch { return {}; }
+};
+
 async function invokeErrorMessage(error, data, fallback) {
   if (data?.error) return data.error;
   const context = error?.context;
@@ -55,25 +65,37 @@ const dateTime = (value) => {
 };
 
 export default function TripBookingSearch({ trip, kind = "activities" }) {
-  const [origin, setOrigin] = useState("");
-  const [flightDestination, setFlightDestination] = useState("");
-  const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
-  const [flightSort, setFlightSort] = useState("price");
-  const [selectedFlightLeg, setSelectedFlightLeg] = useState({});
-  const [flightStops, setFlightStops] = useState("any");
-  const [flightMaxPrice, setFlightMaxPrice] = useState("");
-  const [hotelCity, setHotelCity] = useState(String(trip?.destination || "").trim());
-  const [hotelSearch, setHotelSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
-  const [hotelSort, setHotelSort] = useState("price");
-  const [hotelMaxPrice, setHotelMaxPrice] = useState("");
-  const [activitySearch, setActivitySearch] = useState({ loading: false, error: "", places: [], searchedAt: "" });
-  const [start, setStart] = useState(dateOnly(trip?.start_date));
-  const [end, setEnd] = useState(dateOnly(trip?.end_date));
-  const [adults, setAdults] = useState(Math.max(1, Number(trip?.adults) || 1));
-  const [children, setChildren] = useState(Math.max(0, Number(trip?.children) || 0));
-  const [rooms, setRooms] = useState(1);
-  const [activityDate, setActivityDate] = useState(dateOnly(trip?.start_date));
+  const saved = useMemo(() => readPersistedSearch(trip, kind), [trip?.id, trip?.destination, kind]);
+  const [origin, setOrigin] = useState(() => saved.origin || "");
+  const [flightDestination, setFlightDestination] = useState(() => saved.flightDestination || "");
+  const [flightSearch, setFlightSearch] = useState(() => ({ loading: false, error: saved.flightSearch?.error || "", offers: saved.flightSearch?.offers || [], source: saved.flightSearch?.source || "", searchedAt: saved.flightSearch?.searchedAt || "" }));
+  const [flightSort, setFlightSort] = useState(() => saved.flightSort || "price");
+  const [selectedFlightLeg, setSelectedFlightLeg] = useState(() => saved.selectedFlightLeg || {});
+  const [flightStops, setFlightStops] = useState(() => saved.flightStops || "any");
+  const [flightMaxPrice, setFlightMaxPrice] = useState(() => saved.flightMaxPrice || "");
+  const [hotelCity, setHotelCity] = useState(() => saved.hotelCity || String(trip?.destination || "").trim());
+  const [hotelSearch, setHotelSearch] = useState(() => ({ loading: false, error: saved.hotelSearch?.error || "", offers: saved.hotelSearch?.offers || [], source: saved.hotelSearch?.source || "", searchedAt: saved.hotelSearch?.searchedAt || "" }));
+  const [hotelSort, setHotelSort] = useState(() => saved.hotelSort || "price");
+  const [hotelMaxPrice, setHotelMaxPrice] = useState(() => saved.hotelMaxPrice || "");
+  const [activitySearch, setActivitySearch] = useState(() => ({ loading: false, error: saved.activitySearch?.error || "", places: saved.activitySearch?.places || [], searchedAt: saved.activitySearch?.searchedAt || "" }));
+  const [start, setStart] = useState(() => saved.start || dateOnly(trip?.start_date));
+  const [end, setEnd] = useState(() => saved.end || dateOnly(trip?.end_date));
+  const [adults, setAdults] = useState(() => Math.max(1, Number(saved.adults ?? trip?.adults) || 1));
+  const [children, setChildren] = useState(() => Math.max(0, Number(saved.children ?? trip?.children) || 0));
+  const [rooms, setRooms] = useState(() => Math.max(1, Number(saved.rooms) || 1));
+  const [activityDate, setActivityDate] = useState(() => saved.activityDate || dateOnly(trip?.start_date));
   const destination = String(trip?.destination || "").trim();
+  useEffect(() => {
+    if (typeof window === "undefined" || flightSearch.loading || hotelSearch.loading || activitySearch.loading) return;
+    const key = `elsewhere:booking-search:${trip?.id || trip?.destination || "trip"}:${kind}`;
+    try {
+      window.localStorage.setItem(key, JSON.stringify({
+        origin, flightDestination, flightSearch, flightSort, selectedFlightLeg, flightStops, flightMaxPrice,
+        hotelCity, hotelSearch, hotelSort, hotelMaxPrice, activitySearch, start, end, adults, children, rooms, activityDate,
+      }));
+    } catch { /* Storage can be disabled or full; searching must still work. */ }
+  }, [trip?.id, trip?.destination, kind, origin, flightDestination, flightSearch, flightSort, selectedFlightLeg, flightStops, flightMaxPrice, hotelCity, hotelSearch, hotelSort, hotelMaxPrice, activitySearch, start, end, adults, children, rooms, activityDate]);
+
   const swapAirports = () => { setOrigin(flightDestination); setFlightDestination(origin); setFlightSearch({ loading: false, error: "", offers: [], source: "", searchedAt: "" }); };
 
   const searchFlights = async () => {
@@ -160,44 +182,44 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
         {visibleFlights.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Ningún vuelo coincide con los filtros. Amplía el precio o cambia las escalas.</p>}
         {visibleFlights.map((offer) => {
           const itineraries = offer.itineraries || [];
-          const hasReturn = itineraries.length > 1;
-          const showingReturn = Boolean(selectedFlightLeg[offer.id]);
-          const legIndex = showingReturn && hasReturn ? 1 : 0;
-          const itinerary = itineraries[legIndex];
-          const segments = itinerary?.segments || [];
-          const first = segments[0];
-          const last = segments[segments.length - 1];
-          const airport = (value) => String(value || "—").toUpperCase();
-          const ticket = (index, isBack = false) => {
-            const item = itineraries[index];
+          const airlineName = String(offer.validatingAirlines?.[0] || itineraries[0]?.segments?.[0]?.airline || itineraries[0]?.segments?.[0]?.carrier || "Aerolínea");
+          const airlineMark = airlineName.split(/\s+/).filter(Boolean).map((word) => word[0]).join("").slice(0, 3).toUpperCase();
+          const ticket = (item, index) => {
             if (!item) return null;
             const parts = item.segments || [];
             const departure = parts[0];
             const arrival = parts[parts.length - 1];
-            const airlineName = String(offer.validatingAirlines?.[0] || departure?.airline || departure?.carrier || "Aerolínea");
-            const airlineMark = airlineName.split(/\\s+/).filter(Boolean).map((word) => word[0]).join("").slice(0, 3).toUpperCase();
-            return <article aria-label={index === 0 ? "Billete de ida" : "Billete de vuelta"} className={`relative overflow-hidden rounded-[22px] border border-[#d8c7a6]/75 bg-[#f7f4ee] text-[#202522] shadow-[0_8px_28px_rgba(24,59,53,0.12)] transition-all duration-300 ${isBack ? "rotate-[5deg] origin-bottom-right" : "-rotate-[2deg] z-10"}`}>
-              <header className="flex items-center justify-between gap-3 bg-[#183b35] px-4 py-3.5 text-[#f7f4ee] sm:px-6">
-                <div className="flex min-w-0 items-center gap-3"><span aria-label={`Símbolo de ${airlineName}`} title={airlineName} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-[#d8c7a6] text-[11px] font-extrabold tracking-tight text-[#183b35] shadow-inner">{airlineMark || "AIR"}</span><div className="min-w-0"><p className="truncate text-sm font-bold tracking-wide">{offer.validatingAirlines?.join(" · ") || "Aerolínea"}</p><p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/65">ELSEWHERE AIR · {index === 0 ? "OUTBOUND" : "RETURN"}</p></div></div>
-                <div className="shrink-0 text-right"><p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/60">Referencia</p><p className="mt-0.5 max-w-28 truncate font-mono text-xs font-semibold">{String(offer.id || "ELW-FLIGHT").slice(-12).toUpperCase()}</p></div>
+            const flightNumber = parts.map((segment) => segment.flightNumber).filter(Boolean).join(" · ") || "Por asignar";
+            const departureDate = departure?.departureAt ? new Date(departure.departureAt) : null;
+            const dateLabel = departureDate && !Number.isNaN(departureDate.getTime()) ? departureDate.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Fecha no indicada";
+            return <article key={index} aria-label={index === 0 ? "Billete de ida" : "Billete de vuelta"} className="relative min-w-0 overflow-hidden rounded-2xl border border-[#d8c7a6] bg-[#fffdf8] text-[#202522] shadow-[0_8px_24px_rgba(24,59,53,0.10)]">
+              <header className="flex min-w-0 items-center justify-between gap-3 bg-[#183b35] px-4 py-3 text-[#f7f4ee] sm:px-5">
+                <div className="flex min-w-0 items-center gap-3"><span aria-label={`Símbolo de ${airlineName}`} title={airlineName} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-[#d8c7a6] text-[11px] font-extrabold tracking-tight text-[#183b35]">{airlineMark || "AIR"}</span><div className="min-w-0"><p className="truncate text-sm font-bold">{offer.validatingAirlines?.join(" · ") || airlineName}</p><p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[.2em] text-white/70">ELSEWHERE AIR · {index === 0 ? "IDA" : "VUELTA"}</p></div></div>
+                <span className="shrink-0 rounded-full border border-white/25 px-2.5 py-1 text-[10px] font-semibold">{parts.length <= 1 ? "Directo" : `${parts.length - 1} ${parts.length === 2 ? "escala" : "escalas"}`}</span>
               </header>
-              <div className="p-4 sm:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#58736c]">{index === 0 ? "01 · Ida" : "02 · Vuelta"}</p><span className="rounded-full border border-[#d8c7a6] px-3 py-1 text-[10px] font-semibold text-[#49625c]">{parts.length <= 1 ? "Directo" : parts.length - 1 + (parts.length - 1 === 1 ? " escala" : " escalas")}</span></div>
-                <div className="grid grid-cols-[minmax(0,1fr)_minmax(76px,.72fr)_minmax(0,1fr)] items-center gap-2 sm:gap-4">
-                  <div className="min-w-0"><p className="text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-none tracking-[-0.06em] text-[#183b35]">{departure?.departureAt ? new Date(departure.departureAt).toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit"}) : "—"}</p><p className="mt-2 truncate text-lg font-bold tracking-tight">{airport(departure?.from)}</p><p className="mt-1 truncate text-[10px] font-medium text-[#58736c]">{airportName(departure?.from) || "Aeropuerto de salida"}</p><p className="mt-1 text-[10px] leading-snug text-[#72766f]">{dateTime(departure?.departureAt)}</p></div>
-                  <div className="flex min-w-0 flex-col items-center px-0.5"><span className="whitespace-nowrap text-[10px] font-semibold text-[#58736c]">{durationLabel(item.duration)}</span><div className="relative my-2 flex w-full items-center"><span className="h-px flex-1 border-t border-dashed border-[#a8b7ae]"></span><span className="mx-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e6ece5] text-[#183b35]"><Plane className="h-3.5 w-3.5 rotate-90" /></span><span className="h-px flex-1 border-t border-dashed border-[#a8b7ae]"></span></div><span className="whitespace-nowrap text-[9px] text-[#72766f]">{parts.length <= 1 ? "Sin escalas" : "Con escalas"}</span></div>
-                  <div className="min-w-0 text-right"><p className="text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-none tracking-[-0.06em] text-[#183b35]">{arrival?.arrivalAt ? new Date(arrival.arrivalAt).toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit"}) : "—"}</p><p className="mt-2 truncate text-lg font-bold tracking-tight">{airport(arrival?.to)}</p><p className="mt-1 truncate text-[10px] font-medium text-[#58736c]">{airportName(arrival?.to) || "Aeropuerto de llegada"}</p><p className="mt-1 text-[10px] leading-snug text-[#72766f]">{dateTime(arrival?.arrivalAt)}</p></div>
+              <div className="grid min-w-0 sm:grid-cols-[minmax(0,1fr)_112px]">
+                <div className="min-w-0 p-4 sm:p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#64756a]">{dateLabel}</p><p className="text-[10px] font-mono text-[#64756a]">VUELO {flightNumber}</p></div>
+                  <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(58px,.55fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+                    <div className="min-w-0"><p className="text-3xl font-semibold leading-none tracking-tight text-[#183b35] sm:text-4xl">{departure?.departureAt ? new Date(departure.departureAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "—"}</p><p className="mt-2 truncate text-xl font-bold">{airport(departure?.from)}</p><p className="mt-1 break-words text-[10px] leading-snug text-[#64756a]">{airportName(departure?.from) || "Aeropuerto de salida"}</p></div>
+                    <div className="flex min-w-0 flex-col items-center"><span className="text-center text-[10px] font-semibold text-[#64756a]">{durationLabel(item.duration)}</span><div className="my-2 flex w-full items-center"><span className="h-px min-w-0 flex-1 border-t border-dashed border-[#9eafa5]"/><span className="mx-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e6ece5] text-[#183b35]"><Plane className="h-3.5 w-3.5 rotate-90"/></span><span className="h-px min-w-0 flex-1 border-t border-dashed border-[#9eafa5]"/></div><span className="text-center text-[9px] text-[#64756a]">{parts.length <= 1 ? "Sin escalas" : "Con escalas"}</span></div>
+                    <div className="min-w-0 text-right"><p className="text-3xl font-semibold leading-none tracking-tight text-[#183b35] sm:text-4xl">{arrival?.arrivalAt ? new Date(arrival.arrivalAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "—"}</p><p className="mt-2 truncate text-xl font-bold">{airport(arrival?.to)}</p><p className="mt-1 break-words text-[10px] leading-snug text-[#64756a]">{airportName(arrival?.to) || "Aeropuerto de llegada"}</p></div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-1.5">{parts.map((segment, segmentIndex) => <span key={segment.id || segment.flightNumber || segmentIndex} className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-md bg-[#f0eee6] px-2 py-1.5 text-[10px] text-[#5f6962]"><span className="font-bold text-[#183b35]">{segment.airline || segment.carrier || "Vuelo"}</span>{segment.flightNumber ? <span>{segment.flightNumber}</span> : null}<span>· {segment.from}–{segment.to}</span></span>)}</div>
                 </div>
-                {parts.length > 0 && <div className="mt-5 flex flex-wrap gap-1.5">{parts.map((segment, segmentIndex) => <span key={segment.id || segment.flightNumber || segmentIndex} className="inline-flex items-center gap-1.5 rounded-md bg-white/75 px-2.5 py-1.5 text-[10px] text-[#5f6962]"><span className="font-bold text-[#183b35]">{segment.airline || segment.carrier || "Vuelo"}</span>{segment.flightNumber ? <span>{segment.flightNumber}</span> : null}<span className="text-[#b2a58d]">·</span><span>{segment.from}–{segment.to}</span></span>)}</div>}
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#d8c7a6]/80 pt-4"><span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#7b8179]">Billete de {index === 0 ? "ida" : "vuelta"}</span><span className="text-[10px] text-[#7b8179]">Precio del itinerario completo</span></div>
+                <aside className="relative flex min-w-0 flex-row items-center justify-between gap-3 border-t border-dashed border-[#b8b09e] bg-[#f0eee6] px-4 py-3 sm:flex-col sm:justify-center sm:border-l sm:border-t-0 sm:px-3 sm:py-5">
+                  <div className="absolute -top-2 left-1/2 hidden h-4 w-4 -translate-x-1/2 rounded-full bg-card sm:block"/><div className="absolute -left-2 top-1/2 hidden h-4 w-4 -translate-y-1/2 rounded-full bg-card sm:block"/>
+                  <div className="min-w-0 sm:text-center"><p className="text-[9px] font-bold uppercase tracking-[.15em] text-[#64756a]">Embarque</p><p className="mt-1 text-xs font-bold text-[#183b35]">{index === 0 ? "IDA" : "VUELTA"}</p><p className="mt-1 text-[10px] text-[#64756a]">{dateTime(departure?.departureAt)}</p></div>
+                  <div aria-label="Código de barras decorativo" className="flex h-8 max-w-full items-stretch gap-[2px] overflow-hidden opacity-80 sm:h-12 sm:w-full sm:justify-center">{Array.from({ length: 38 }, (_, i) => <span key={i} className="shrink-0 bg-[#183b35]" style={{ width: [1, 2, 4, 1, 3, 2, 1][i % 7] + "px" }}/>)}</div>
+                  <p className="font-mono text-[9px] tracking-[.16em] text-[#64756a]">{String(offer.id || "ELW-FLIGHT").slice(-8).toUpperCase()}</p>
+                </aside>
               </div>
             </article>;
           };
-          return <div key={offer.id} className="relative isolate px-2 pb-7 pt-5 sm:px-3">
-            {hasReturn && <div className="absolute bottom-2 right-0 z-0 w-full translate-x-2 translate-y-2">{ticket(showingReturn ? 0 : 1, true)}</div>}
-            <div className="relative z-10">{ticket(legIndex)}</div>
-            {hasReturn && <button type="button" onClick={() => setSelectedFlightLeg((current) => ({...current, [offer.id]: !current[offer.id]}))} aria-label={showingReturn ? "Mostrar billete de ida" : "Mostrar billete de vuelta"} className="absolute right-3 top-0 z-20 flex max-w-[75%] items-center gap-2 rounded-full border border-[#d8c7a6] bg-[#eee8dc] px-3 py-2 text-[10px] font-bold text-[#183b35] shadow-md transition hover:-translate-y-0.5 hover:bg-[#e3dac8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183b35]"><Ticket className="h-3.5 w-3.5 shrink-0" />{showingReturn ? "Ver billete de ida" : "Ver billete de vuelta"}<span aria-hidden="true">↗</span></button>}
-            <div className="relative z-20 mt-24 rounded-xl border border-[#d8c7a6]/70 bg-[#eee8dc] p-4 shadow-[0_8px_24px_rgba(24,59,53,0.10)] sm:flex sm:items-center sm:justify-between sm:gap-4"><div><p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#64756a]">Precio total · ida{hasReturn ? " y vuelta" : ""}</p><p className="mt-1 text-2xl font-semibold tracking-tight text-[#183b35]">{money(offer.price, offer.currency)}</p><p className="mt-1 text-[10px] text-[#72766f]">Oferta del proveedor; no es una tarjeta de embarque emitida.</p></div><div className="mt-3 flex items-center gap-2 sm:mt-0"><div aria-hidden="true" className="flex h-8 items-stretch gap-[3px] overflow-hidden opacity-65">{Array.from({ length: 32 }, (_, i) => <span key={i} className="shrink-0 bg-[#183b35]" style={{ width: [1, 3, 2, 1, 4, 2, 1][i % 7] + "px" }} />)}</div><span className="font-mono text-[8px] tracking-[0.2em] text-[#64756a]">{String(offer.id || "OFFER").slice(-8).toUpperCase()}</span></div></div>
+          return <div key={offer.id} className="space-y-4 rounded-2xl border border-[#d8c7a6]/40 bg-[#f7f4ee]/50 p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-[.15em] text-[#64756a]">Itinerario · {itineraries.length > 1 ? "ida y vuelta" : "solo ida"}</p><p className="text-xs text-muted-foreground">{offer.validatingAirlines?.join(" · ") || airlineName}</p></div>
+            <div className="grid min-w-0 gap-4 xl:grid-cols-2">{itineraries.map((item, index) => ticket(item, index))}</div>
+            <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-[#d8c7a6]/80 bg-[#eee8dc] p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#64756a]">Precio total · {itineraries.length > 1 ? "ida y vuelta" : "solo ida"}</p><p className="mt-1 text-2xl font-semibold tracking-tight text-[#183b35]">{money(offer.price, offer.currency)}</p><p className="mt-1 text-[10px] leading-relaxed text-[#72766f]">Precio del itinerario completo; oferta sujeta a cambios y confirmación del proveedor.</p></div><div className="flex shrink-0 items-center gap-2"><div aria-hidden="true" className="flex h-9 max-w-40 items-stretch gap-[3px] overflow-hidden opacity-65">{Array.from({ length: 32 }, (_, i) => <span key={i} className="shrink-0 bg-[#183b35]" style={{ width: [1, 3, 2, 1, 4, 2, 1][i % 7] + "px" }}/>)}</div><span className="font-mono text-[8px] tracking-[.15em] text-[#64756a]">{String(offer.id || "OFFER").slice(-8).toUpperCase()}</span></div></div>
           </div>;
         })}
       </div>}
