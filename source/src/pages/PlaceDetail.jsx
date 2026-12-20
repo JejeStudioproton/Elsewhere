@@ -188,16 +188,16 @@ export default function PlaceDetail() {
   useEffect(() => {
     let active = true;
     setGalleryIndex(0);
-    setGalleryImages(place?.image ? [place.image] : []);
+    setGalleryImages(place?.image ? [{ url: place.image, title: place.name, source: "Imagen del lugar" }] : []);
     if (!place) return () => { active = false; };
     const primary = place.image || resolved?.image || null;
     resolvePlaceGallery(place, primary).then((images) => {
       if (!active) return;
-      const unique = [...new Set((images || []).filter((url) => typeof url === "string" && /^https?:\/\//i.test(url)))];
+      const unique = (images || []).filter((image) => image && typeof image.url === "string" && /^https?:\/\//i.test(image.url)).filter((image, index, list) => list.findIndex((other) => other.url === image.url) === index);
       setGalleryImages(unique);
       setGalleryIndex(0);
     }).catch(() => {
-      if (active) setGalleryImages(primary ? [primary] : []);
+      if (active) setGalleryImages(primary ? [{ url: primary, title: place.name, source: "Imagen del lugar" }] : []);
     });
     return () => { active = false; };
   }, [id, place?.name, place?.destination, place?.country, place?.image, place?.lat, place?.lng, resolved?.image]);
@@ -253,7 +253,8 @@ export default function PlaceDetail() {
   if (isExternal && !externalPlace && !urlPlace && itemsLoading) return <Loader label={t("place.loadingPlace")} />;
   if (!place) return <div className="py-20 text-center text-muted-foreground">{t("place.notFound")} <Link to="/explore" className="underline">{t("place.backToExplore")}</Link></div>;
 
-  const heroImg = galleryImages[galleryIndex] || place.image || resolved?.image || PLACEHOLDER_IMG;
+  const currentGalleryImage = galleryImages[galleryIndex];
+  const heroImg = currentGalleryImage?.url || place.image || resolved?.image || PLACEHOLDER_IMG;
   const aboutText = place.description || resolved?.description;
   const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
   const longitude = place.longitude ?? place.lng ?? resolved?.longitude;
@@ -319,13 +320,14 @@ export default function PlaceDetail() {
       <section className="space-y-5">
         <div className="relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-secondary/30 h-[260px] sm:h-[360px] lg:h-[430px]">
           {galleryImages.map((image, index) => (
-            <img key={image} src={image} alt={place.name}
+            <img key={image.url} src={image.url} alt={place.name}
               className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${index === galleryIndex ? "opacity-100" : "opacity-0"}`}
               loading={index === 0 ? "eager" : "lazy"} decoding="async" />
           ))}
           {galleryImages.length === 0 && <img src={heroImg} alt={place.name} className="h-full w-full object-cover" loading="eager" />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none" />
           {place.category && <span className="absolute bottom-4 left-4 sm:bottom-5 sm:left-5 rounded-full border border-white/30 bg-black/25 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">{place.category}</span>}
+          {currentGalleryImage?.source === "Wikimedia Commons" && currentGalleryImage.sourceUrl && <a href={currentGalleryImage.sourceUrl} target="_blank" rel="noopener noreferrer" className="absolute bottom-4 left-4 sm:bottom-5 sm:left-5 max-w-[55%] truncate rounded-full bg-black/35 px-2.5 py-1.5 text-[10px] text-white/90 backdrop-blur-md" title={`Foto: ${currentGalleryImage.artist || "Wikimedia Commons"} · ${currentGalleryImage.license || "licencia abierta"}`}>Foto: {currentGalleryImage.artist || "Wikimedia Commons"} · {currentGalleryImage.license || "licencia abierta"}</a>
           {galleryImages.length > 1 && <>
             <div className="absolute bottom-4 right-4 flex items-center gap-2">
               <span className="rounded-full bg-black/35 px-2.5 py-1.5 text-xs text-white backdrop-blur-md">{galleryIndex + 1} / {galleryImages.length}</span>
