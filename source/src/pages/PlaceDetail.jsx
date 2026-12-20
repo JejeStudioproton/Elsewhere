@@ -2,10 +2,10 @@ import { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, MapPin, Clock, Bookmark, BookmarkCheck, Plus, Compass, Utensils, BedDouble, Landmark, Sparkles, ShoppingBag, Star, Globe, Phone, Search, Share2, Copy, Check } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, Clock, Bookmark, BookmarkCheck, Plus, Compass, Utensils, BedDouble, Landmark, Sparkles, ShoppingBag, Star, Globe, Phone, Search, Share2, Copy, Check } from "lucide-react";
 import { priceDots } from "@/lib/constants";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
-import { resolveImageForPlace } from "@/lib/placeImages";
+import { resolveImageForPlace, resolvePlaceGallery } from "@/lib/placeImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import { trackPlaceView } from "@/lib/recentlyViewed";
 import { isExternalPlace } from "@/lib/placeSource";
@@ -39,6 +39,8 @@ export default function PlaceDetail() {
   const [nearbySearch, setNearbySearch] = useState("");
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [shareNotice, setShareNotice] = useState("");
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [galleryIndex, setGalleryIndex] = useState(0);
 
   // External (OSM) places are passed via router state — they don't have a
   // database entity, so we render them from the passed data + Wikipedia.
@@ -184,6 +186,29 @@ export default function PlaceDetail() {
   }, [id, place?.name, place?.image, place?.description, place?.destination, place?.lat, place?.lng, place?.latitude, place?.longitude]);
 
   useEffect(() => {
+    let active = true;
+    setGalleryIndex(0);
+    setGalleryImages(place?.image ? [place.image] : []);
+    if (!place) return () => { active = false; };
+    const primary = place.image || resolved?.image || null;
+    resolvePlaceGallery(place, primary).then((images) => {
+      if (!active) return;
+      const unique = [...new Set((images || []).filter((url) => typeof url === "string" && /^https?:\/\//i.test(url)))];
+      setGalleryImages(unique);
+      setGalleryIndex(0);
+    }).catch(() => {
+      if (active) setGalleryImages(primary ? [primary] : []);
+    });
+    return () => { active = false; };
+  }, [id, place?.name, place?.destination, place?.country, place?.image, place?.lat, place?.lng, resolved?.image]);
+
+  useEffect(() => {
+    if (galleryImages.length < 2) return undefined;
+    const timer = setInterval(() => setGalleryIndex((index) => (index + 1) % galleryImages.length), 5500);
+    return () => clearInterval(timer);
+  }, [galleryImages]);
+
+  useEffect(() => {
     if (place) trackPlaceView(place);
   }, [place]);
 
@@ -228,7 +253,7 @@ export default function PlaceDetail() {
   if (isExternal && !externalPlace && !urlPlace && itemsLoading) return <Loader label={t("place.loadingPlace")} />;
   if (!place) return <div className="py-20 text-center text-muted-foreground">{t("place.notFound")} <Link to="/explore" className="underline">{t("place.backToExplore")}</Link></div>;
 
-  const heroImg = place.image || resolved?.image || PLACEHOLDER_IMG;
+  const heroImg = galleryImages[galleryIndex] || place.image || resolved?.image || PLACEHOLDER_IMG;
   const aboutText = place.description || resolved?.description;
   const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
   const longitude = place.longitude ?? place.lng ?? resolved?.longitude;
@@ -293,9 +318,22 @@ export default function PlaceDetail() {
       {/* Destination-style hero: immersive photography, editorial title and practical details */}
       <section className="space-y-5">
         <div className="relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-secondary/30 h-[260px] sm:h-[360px] lg:h-[430px]">
-          <img src={heroImg} alt={place.name} className="h-full w-full object-cover" loading="eager" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 pointer-events-none" />
+          {galleryImages.map((image, index) => (
+            <img key={image} src={image} alt={place.name}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${index === galleryIndex ? "opacity-100" : "opacity-0"}`}
+              loading={index === 0 ? "eager" : "lazy"} decoding="async" />
+          ))}
+          {galleryImages.length === 0 && <img src={heroImg} alt={place.name} className="h-full w-full object-cover" loading="eager" />}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none" />
           {place.category && <span className="absolute bottom-4 left-4 sm:bottom-5 sm:left-5 rounded-full border border-white/30 bg-black/25 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">{place.category}</span>}
+          {galleryImages.length > 1 && <>
+            <div className="absolute bottom-4 right-4 flex items-center gap-2">
+              <span className="rounded-full bg-black/35 px-2.5 py-1.5 text-xs text-white backdrop-blur-md">{galleryIndex + 1} / {galleryImages.length}</span>
+              <button type="button" aria-label="Foto anterior" onClick={() => setGalleryIndex((galleryIndex - 1 + galleryImages.length) % galleryImages.length)} className="h-9 w-9 rounded-full border border-white/30 bg-black/30 text-white backdrop-blur-md hover:bg-black/50"><ChevronLeft className="mx-auto h-4 w-4" /></button>
+              <button type="button" aria-label="Foto siguiente" onClick={() => setGalleryIndex((galleryIndex + 1) % galleryImages.length)} className="h-9 w-9 rounded-full border border-white/30 bg-black/30 text-white backdrop-blur-md hover:bg-black/50"><ChevronRight className="mx-auto h-4 w-4" /></button>
+            </div>
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/25"><div className="h-full bg-white/90 transition-all duration-300" style={{ width: `${((galleryIndex + 1) / galleryImages.length) * 100}%` }} /></div>
+          </>}
         </div>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
           <div className="min-w-0">
