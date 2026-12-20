@@ -30,10 +30,10 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          branch: fix/flight-lockfile-sync
+          branch: lockfile-sync-output
           base: feature/flight-checkout-price-confirmation
           add-paths: source/package-lock.json
           commit-message: "fix: synchronize package lockfile"
           title: "fix: synchronize flight checkout lockfile"
           body: "Synchronizes the npm lockfile so CI can install dependencies and run the flight checkout safety tests. Does not enable live payments or deploy production."
-          delete-branch: true
+          delete-branch: false
