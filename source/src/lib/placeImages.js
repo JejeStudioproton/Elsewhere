@@ -246,17 +246,17 @@ export async function resolveDestinationImage(name) {
 const galleryCache = new Map();
 const galleryInflight = new Map();
 const normalizeGalleryText = (value) => String(value || "")
-  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export async function resolvePlaceGallery(place, primaryImage = null) {
   const name = String(place?.name || "").trim();
   const destination = String(place?.destination || place?.country || "").trim();
-  if (!name) return primaryImage ? [primaryImage] : [];
+  if (!name) return primaryImage ? [{ url: primaryImage, title: name, source: "Imagen verificada del lugar" }] : [];
   const key = normalizeGalleryText(name + " " + destination);
   if (galleryCache.has(key)) {
     const cached = galleryCache.get(key);
-    return primaryImage && !cached.includes(primaryImage) ? [primaryImage, ...cached].slice(0, 6) : cached;
+    return primaryImage && !cached.some((item) => item.url === primaryImage) ? [...cached, { url: primaryImage, title: name, source: "Imagen verificada del lugar" }].slice(0, 6) : cached;
   }
   if (galleryInflight.has(key)) {
     const cached = await galleryInflight.get(key);
@@ -264,7 +264,6 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
   }
   const request = (async () => {
     try {
-      const query = [name, destination].filter(Boolean).join(" ");
       const url = new URL("https://commons.wikimedia.org/w/api.php");
       url.search = new URLSearchParams({
         action: "query",
@@ -279,7 +278,7 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
         origin: "*",
       }).toString();
       const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
-      if (!response.ok) return primaryImage ? [primaryImage] : [];
+      if (!response.ok) return primaryImage ? [{ url: primaryImage, title: name, source: "Imagen verificada del lugar" }] : [];
       const data = await response.json();
       const pages = Object.values(data?.query?.pages || {});
       const nameKey = normalizeGalleryText(name);
@@ -303,14 +302,16 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
         if (/view|panorama|landscape|exterior|aerial|facade|façade|sunset|coast|architecture/i.test(title)) score += 2;
         if (/interior|people|portrait|selfie/i.test(title)) score -= 2;
         const license = info.extmetadata?.LicenseShortName?.value || "";
-        return { url: info.thumburl, title, score, license };
+        const artist = String(info.extmetadata?.Artist?.value || "").replace(/<[^>]*>/g, "").trim();
+        const sourceUrl = info.descriptionurl || "";
+        return { url: info.thumburl, title, score, license, artist, sourceUrl, source: "Wikimedia Commons" };
       }).filter(Boolean).sort((a, b) => b.score - a.score);
       const urls = [];
       for (const candidate of candidates) {
         if (!urls.includes(candidate.url)) urls.push(candidate.url);
         if (urls.length >= 6) break;
       }
-      const result = urls.length ? urls : (primaryImage ? [primaryImage] : []);
+      const result = urls.length ? candidates.filter((candidate) => urls.includes(candidate.url)) : (primaryImage ? [{ url: primaryImage, title: name, source: "Imagen verificada del lugar" }] : []);
       galleryCache.set(key, result);
       return result;
     } catch {
@@ -321,5 +322,5 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
   })();
   galleryInflight.set(key, request);
   const images = await request;
-  return primaryImage && !images.includes(primaryImage) ? [primaryImage, ...images].slice(0, 6) : images;
+  return primaryImage && !images.some((item) => item.url === primaryImage) ? [...images, { url: primaryImage, title: name, source: "Imagen verificada del lugar" }].slice(0, 6) : images;
 }
