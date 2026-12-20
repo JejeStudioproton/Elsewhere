@@ -260,7 +260,7 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
   }
   if (galleryInflight.has(key)) {
     const cached = await galleryInflight.get(key);
-    return primaryImage && !cached.includes(primaryImage) ? [primaryImage, ...cached].slice(0, 6) : cached;
+    return primaryImage && !cached.some((item) => item.url === primaryImage) ? [...cached, { url: primaryImage, title: name, source: "Imagen verificada del lugar" }].slice(0, 6) : cached;
   }
   const request = (async () => {
     try {
@@ -315,7 +315,7 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
       galleryCache.set(key, result);
       return result;
     } catch {
-      return primaryImage ? [primaryImage] : [];
+      return primaryImage ? [{ url: primaryImage, title: name, source: "Imagen verificada del lugar" }] : [];
     } finally {
       galleryInflight.delete(key);
     }
