@@ -21,7 +21,8 @@ const AIRPORT_ALIASES = {
   "PALMA DE MALLORCA": "PMI", "BILBAO": "BIO", "ALICANTE": "ALC", "LONDRES HEATHROW": "LHR", "ROMA FIUMICINO": "FCO",
   "NUEVA YORK JFK": "JFK", "MIAMI": "MIA", "TOKIO HANEDA": "HND", "ESTAMBUL": "IST",
 };
-const AIRPORT_NAMES = { TFS: "Tenerife Sur", TFN: "Tenerife Norte", LPA: "Gran Canaria", MAD: "Madrid-Barajas", BCN: "Barcelona-El Prat", SVQ: "Sevilla", VLC: "Valencia", AGP: "Málaga", PMI: "Palma de Mallorca", BIO: "Bilbao", ALC: "Alicante", CDG: "París Charles de Gaulle", LHR: "Londres Heathrow", LIS: "Lisboa", FCO: "Roma Fiumicino", AMS: "Ámsterdam", BER: "Berlín", DUB: "Dublín", JFK: "Nueva York JFK", MIA: "Miami", HND: "Tokio Haneda", IST: "Estambul" };\nconst airportName = (code) => AIRPORT_NAMES[String(code || "").toUpperCase()] || "";\nconst airportCode = (value) => {
+const AIRPORT_NAMES = { TFS: "Tenerife Sur", TFN: "Tenerife Norte", LPA: "Gran Canaria", MAD: "Madrid-Barajas", BCN: "Barcelona-El Prat", SVQ: "Sevilla", VLC: "Valencia", AGP: "Málaga", PMI: "Palma de Mallorca", BIO: "Bilbao", ALC: "Alicante", CDG: "París Charles de Gaulle", LHR: "Londres Heathrow", LIS: "Lisboa", FCO: "Roma Fiumicino", AMS: "Ámsterdam", BER: "Berlín", DUB: "Dublín", JFK: "Nueva York JFK", MIA: "Miami", HND: "Tokio Haneda", IST: "Estambul" };
+const airportName = (code) => AIRPORT_NAMES[String(code || "").toUpperCase()] || "";\nconst airportCode = (value) => {
   const normalized = String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ");
   return /^[A-Z]{3}$/.test(normalized) ? normalized : AIRPORT_ALIASES[normalized] || "";
 };
