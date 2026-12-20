@@ -347,7 +347,14 @@ export default function TripOverview() {
       )}
 
       {tab === "map" && <TripMap trip={trip} days={sortedDays} activities={activities} />}
-      {tab === "flights" && <section className="space-y-6"><LiveFlightGlobe /><TripFlights tripId={id} currency={trip.currency} trip={trip} /></section>}
+      {tab === "flights" && (
+        <section className="space-y-8">
+          <TripFlights tripId={id} currency={trip.currency} trip={trip} />
+          <section aria-label="Flight Globe: tráfico aéreo en directo" className="overflow-hidden rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-5">
+            <LiveFlightGlobe />
+          </section>
+        </section>
+      )}
       {tab === "accommodation" && <TripAccommodation tripId={id} currency={trip.currency} trip={trip} />}
       {tab === "reservations" && <TripReservations tripId={id} currency={trip.currency} trip={trip} />}
       {tab === "budget" && <TripBudget tripId={id} trip={trip} />}
