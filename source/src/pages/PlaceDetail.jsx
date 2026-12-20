@@ -114,11 +114,21 @@ export default function PlaceDetail() {
     queryKey: ["live-nearby-discovery", place?.destination || place?.name, place?.lat || place?.latitude, place?.lng || place?.longitude],
     queryFn: async () => {
       const destination = place?.destination || place?.country || place?.name;
-      const [landmarks, amenities] = await Promise.all([
+      // Keep useful results if one provider phase fails. Promise.all would
+      // discard successful landmarks when amenities time out (or vice versa).
+      const phases = await Promise.allSettled([
         discoverPlaces(destination, 80, "landmarks"),
         discoverPlaces(destination, 80, "amenities"),
       ]);
-      const merged = [...(landmarks?.places || []), ...(amenities?.places || [])];
+      const successful = phases
+        .filter((phase) => phase.status === "fulfilled")
+        .map((phase) => phase.value)
+        .filter(Boolean);
+      if (successful.length === 0) {
+        const failed = phases.find((phase) => phase.status === "rejected");
+        throw failed?.reason || new Error("No se pudieron descubrir lugares cercanos");
+      }
+      const merged = successful.flatMap((phase) => Array.isArray(phase.places) ? phase.places : []);
       const seen = new Set();
       return merged.filter((item) => {
         const key = String(item.name || "").trim().toLocaleLowerCase();
