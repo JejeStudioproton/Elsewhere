@@ -1,12 +1,9 @@
 name: Deploy Elsewhere to GitHub Pages
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "source/**"
-      - ".github/workflows/deploy-pages.yml"
+  # The publish-pages workflow is the canonical automatic deploy and also
+  # builds the supplied Maps app. Keep this workflow manual-only to prevent
+  # competing deployments from cancelling each other through the shared Pages group.
   workflow_dispatch:
 
 permissions:
