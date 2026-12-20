@@ -21,6 +21,8 @@ const AIRPORT_ALIASES = {
   "PALMA DE MALLORCA": "PMI", "BILBAO": "BIO", "ALICANTE": "ALC", "LONDRES HEATHROW": "LHR", "ROMA FIUMICINO": "FCO",
   "NUEVA YORK JFK": "JFK", "MIAMI": "MIA", "TOKIO HANEDA": "HND", "ESTAMBUL": "IST",
 };
+const AIRPORT_NAMES = { TFS: "Tenerife Sur", TFN: "Tenerife Norte", LPA: "Gran Canaria", MAD: "Madrid-Barajas", BCN: "Barcelona-El Prat", SVQ: "Sevilla", VLC: "Valencia", AGP: "Málaga", PMI: "Palma de Mallorca", BIO: "Bilbao", ALC: "Alicante", CDG: "París Charles de Gaulle", LHR: "Londres Heathrow", LIS: "Lisboa", FCO: "Roma Fiumicino", AMS: "Ámsterdam", BER: "Berlín", DUB: "Dublín", JFK: "Nueva York JFK", MIA: "Miami", HND: "Tokio Haneda", IST: "Estambul" };
+const airportName = (code) => AIRPORT_NAMES[String(code || "").toUpperCase()] || "";
 const airportCode = (value) => {
   const normalized = String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ");
   return /^[A-Z]{3}$/.test(normalized) ? normalized : AIRPORT_ALIASES[normalized] || "";
@@ -57,6 +59,7 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
   const [flightDestination, setFlightDestination] = useState("");
   const [flightSearch, setFlightSearch] = useState({ loading: false, error: "", offers: [], source: "", searchedAt: "" });
   const [flightSort, setFlightSort] = useState("price");
+  const [selectedFlightLeg, setSelectedFlightLeg] = useState({});
   const [flightStops, setFlightStops] = useState("any");
   const [flightMaxPrice, setFlightMaxPrice] = useState("");
   const [hotelCity, setHotelCity] = useState(String(trip?.destination || "").trim());
@@ -155,42 +158,46 @@ export default function TripBookingSearch({ trip, kind = "activities" }) {
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3"><div><p className="font-semibold">{visibleFlights.length} vuelos encontrados</p><p className="text-xs text-muted-foreground">Fuente: {flightSearch.source} · {flightSearch.searchedAt ? new Date(flightSearch.searchedAt).toLocaleString("es-ES") : ""}</p></div><button onClick={searchFlights} disabled={flightSearch.loading} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
         <div className="grid gap-3 rounded-xl bg-muted/30 p-3 sm:grid-cols-3"><label className="space-y-1 text-xs"><span className="font-semibold">Ordenar</span><select value={flightSort} onChange={(e) => setFlightSort(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="price">Precio más bajo</option><option value="duration">Duración más corta (aprox.)</option></select></label><label className="space-y-1 text-xs"><span className="flex items-center gap-1 font-semibold"><SlidersHorizontal className="h-3.5 w-3.5" />Escalas</span><select value={flightStops} onChange={(e) => setFlightStops(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="any">Todas</option><option value="direct">Solo directos</option><option value="connecting">Con escalas</option></select></label><label className="space-y-1 text-xs"><span className="font-semibold">Precio máximo (€)</span><input type="number" min="0" value={flightMaxPrice} onChange={(e) => setFlightMaxPrice(e.target.value)} placeholder="Sin límite" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" /></label></div>
         {visibleFlights.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Ningún vuelo coincide con los filtros. Amplía el precio o cambia las escalas.</p>}
-        {visibleFlights.map((offer) => <article key={offer.id} className="group relative overflow-hidden rounded-[22px] border border-[#d8c7a6]/75 bg-[#f7f4ee] text-[#202522] shadow-[0_8px_28px_rgba(24,59,53,0.07)] transition-shadow duration-300 hover:shadow-[0_14px_38px_rgba(24,59,53,0.12)]">
-        <header className="flex items-center justify-between gap-3 bg-[#183b35] px-4 py-3.5 text-[#f7f4ee] sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10"><Plane className="h-[18px] w-[18px]" /></span>
-            <div className="min-w-0"><p className="truncate text-sm font-bold tracking-wide">{offer.validatingAirlines?.join(" · ") || "Aerolínea"}</p><p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/65">ELSEWHERE AIR · FLIGHT OFFER</p></div>
-          </div>
-          <div className="shrink-0 text-right"><p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/60">Estado</p><p className="mt-0.5 text-xs font-semibold">Oferta disponible</p></div>
-        </header>
-        <div className="grid md:grid-cols-[minmax(0,1fr)_218px]">
-          <div className="min-w-0 p-4 sm:p-6">
-            {(offer.itineraries || []).map((itinerary, index) => {
-              const segments = itinerary.segments || [];
-              const first = segments[0];
-              const last = segments[segments.length - 1];
-              const airport = (value) => String(value || "—").toUpperCase();
-              return <section key={index} className={index ? "mt-6 border-t border-dashed border-[#d8c7a6] pt-6" : ""} aria-label={index === 0 ? "Trayecto de ida" : "Trayecto de vuelta"}>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#58736c]">{index === 0 ? "01 · Ida" : "02 · Vuelta"}</p><span className="rounded-full border border-[#d8c7a6] px-3 py-1 text-[10px] font-semibold text-[#49625c]">{segments.length <= 1 ? "Directo" : segments.length - 1 + (segments.length - 1 === 1 ? " escala" : " escalas")}</span></div>
+        {visibleFlights.map((offer) => {
+          const itineraries = offer.itineraries || [];
+          const hasReturn = itineraries.length > 1;
+          const showingReturn = Boolean(selectedFlightLeg[offer.id]);
+          const legIndex = showingReturn && hasReturn ? 1 : 0;
+          const itinerary = itineraries[legIndex];
+          const segments = itinerary?.segments || [];
+          const first = segments[0];
+          const last = segments[segments.length - 1];
+          const airport = (value) => String(value || "—").toUpperCase();
+          const ticket = (index, isBack = false) => {
+            const item = itineraries[index];
+            if (!item) return null;
+            const parts = item.segments || [];
+            const departure = parts[0];
+            const arrival = parts[parts.length - 1];
+            return <article aria-label={index === 0 ? "Billete de ida" : "Billete de vuelta"} className={`relative overflow-hidden rounded-[22px] border border-[#d8c7a6]/75 bg-[#f7f4ee] text-[#202522] shadow-[0_8px_28px_rgba(24,59,53,0.09)] transition-all duration-300 ${isBack ? "rotate-[2deg] scale-[0.975] origin-top-right" : "z-10"}`}>
+              <header className="flex items-center justify-between gap-3 bg-[#183b35] px-4 py-3.5 text-[#f7f4ee] sm:px-6">
+                <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10"><Plane className="h-[18px] w-[18px]" /></span><div className="min-w-0"><p className="truncate text-sm font-bold tracking-wide">{offer.validatingAirlines?.join(" · ") || "Aerolínea"}</p><p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/65">ELSEWHERE AIR · {index === 0 ? "OUTBOUND" : "RETURN"}</p></div></div>
+                <div className="shrink-0 text-right"><p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/60">Referencia</p><p className="mt-0.5 max-w-28 truncate font-mono text-xs font-semibold">{String(offer.id || "ELW-FLIGHT").slice(-12).toUpperCase()}</p></div>
+              </header>
+              <div className="p-4 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#58736c]">{index === 0 ? "01 · Ida" : "02 · Vuelta"}</p><span className="rounded-full border border-[#d8c7a6] px-3 py-1 text-[10px] font-semibold text-[#49625c]">{parts.length <= 1 ? "Directo" : parts.length - 1 + (parts.length - 1 === 1 ? " escala" : " escalas")}</span></div>
                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(76px,.72fr)_minmax(0,1fr)] items-center gap-2 sm:gap-4">
-                  <div className="min-w-0"><p className="text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-none tracking-[-0.06em] text-[#183b35]">{first?.departureAt ? new Date(first.departureAt).toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit"}) : "—"}</p><p className="mt-2 truncate text-lg font-bold tracking-tight">{airport(first?.from)}</p><p className="mt-1 text-[10px] leading-snug text-[#72766f]">{dateTime(first?.departureAt)}</p></div>
-                  <div className="flex min-w-0 flex-col items-center px-0.5"><span className="whitespace-nowrap text-[10px] font-semibold text-[#58736c]">{durationLabel(itinerary.duration)}</span><div className="relative my-2 flex w-full items-center"><span className="h-px flex-1 border-t border-dashed border-[#a8b7ae]"></span><span className="mx-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e6ece5] text-[#183b35]"><Plane className="h-3.5 w-3.5 rotate-90" /></span><span className="h-px flex-1 border-t border-dashed border-[#a8b7ae]"></span></div><span className="whitespace-nowrap text-[9px] text-[#72766f]">{segments.length <= 1 ? "Sin escalas" : "Con escalas"}</span></div>
-                  <div className="min-w-0 text-right"><p className="text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-none tracking-[-0.06em] text-[#183b35]">{last?.arrivalAt ? new Date(last.arrivalAt).toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit"}) : "—"}</p><p className="mt-2 truncate text-lg font-bold tracking-tight">{airport(last?.to)}</p><p className="mt-1 text-[10px] leading-snug text-[#72766f]">{dateTime(last?.arrivalAt)}</p></div>
+                  <div className="min-w-0"><p className="text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-none tracking-[-0.06em] text-[#183b35]">{departure?.departureAt ? new Date(departure.departureAt).toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit"}) : "—"}</p><p className="mt-2 truncate text-lg font-bold tracking-tight">{airport(departure?.from)}</p><p className="mt-1 truncate text-[10px] font-medium text-[#58736c]">{airportName(departure?.from) || "Aeropuerto de salida"}</p><p className="mt-1 text-[10px] leading-snug text-[#72766f]">{dateTime(departure?.departureAt)}</p></div>
+                  <div className="flex min-w-0 flex-col items-center px-0.5"><span className="whitespace-nowrap text-[10px] font-semibold text-[#58736c]">{durationLabel(item.duration)}</span><div className="relative my-2 flex w-full items-center"><span className="h-px flex-1 border-t border-dashed border-[#a8b7ae]"></span><span className="mx-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e6ece5] text-[#183b35]"><Plane className="h-3.5 w-3.5 rotate-90" /></span><span className="h-px flex-1 border-t border-dashed border-[#a8b7ae]"></span></div><span className="whitespace-nowrap text-[9px] text-[#72766f]">{parts.length <= 1 ? "Sin escalas" : "Con escalas"}</span></div>
+                  <div className="min-w-0 text-right"><p className="text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-none tracking-[-0.06em] text-[#183b35]">{arrival?.arrivalAt ? new Date(arrival.arrivalAt).toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit"}) : "—"}</p><p className="mt-2 truncate text-lg font-bold tracking-tight">{airport(arrival?.to)}</p><p className="mt-1 truncate text-[10px] font-medium text-[#58736c]">{airportName(arrival?.to) || "Aeropuerto de llegada"}</p><p className="mt-1 text-[10px] leading-snug text-[#72766f]">{dateTime(arrival?.arrivalAt)}</p></div>
                 </div>
-                {segments.length > 0 && <div className="mt-5 flex flex-wrap gap-1.5">{segments.map((segment, segmentIndex) => <span key={segment.id || segment.flightNumber || segmentIndex} className="inline-flex items-center gap-1.5 rounded-md bg-white/75 px-2.5 py-1.5 text-[10px] text-[#5f6962]"><span className="font-bold text-[#183b35]">{segment.airline || segment.carrier || "Vuelo"}</span>{segment.flightNumber ? <span>{segment.flightNumber}</span> : null}<span className="text-[#b2a58d]">·</span><span>{segment.from}–{segment.to}</span></span>)}</div>}
-              </section>;
-            })}
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#d8c7a6]/80 pt-4"><span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#7b8179]">Información de la oferta</span><span className="text-[10px] text-[#7b8179]">Precio sujeto a reconfirmación</span></div>
-          </div>
-          <aside className="relative flex flex-col justify-center border-t border-dashed border-[#c8b99a] bg-[#eee8dc] px-4 py-5 md:border-l md:border-t-0 md:px-5">
-            <span aria-hidden="true" className="absolute -top-3 left-1/2 hidden h-6 w-6 -translate-x-1/2 rounded-full bg-[#f7f4ee] md:block"></span>
-            <span aria-hidden="true" className="absolute -left-3 top-1/2 hidden h-6 w-6 -translate-y-1/2 rounded-full bg-[#f7f4ee] md:block"></span>
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#64756a]">Precio total</p><p className="mt-2 text-[clamp(1.8rem,3vw,2.25rem)] font-semibold leading-none tracking-[-0.055em] text-[#183b35]">{money(offer.price, offer.currency)}</p><p className="mt-2 text-[11px] text-[#72766f]">Total indicado por el proveedor</p>
-            <div className="my-5 border-t border-dashed border-[#c8b99a]"></div>
-            <div className="flex items-start gap-2 text-[#64756a]"><Info className="mt-0.5 h-4 w-4 shrink-0" /><p className="text-[10px] leading-relaxed">Oferta de vuelo, no tarjeta de embarque emitida. Confirma equipaje, disponibilidad y condiciones antes de reservar.</p></div>
-          </aside>
-        </div>
-      </article>)}
+                {parts.length > 0 && <div className="mt-5 flex flex-wrap gap-1.5">{parts.map((segment, segmentIndex) => <span key={segment.id || segment.flightNumber || segmentIndex} className="inline-flex items-center gap-1.5 rounded-md bg-white/75 px-2.5 py-1.5 text-[10px] text-[#5f6962]"><span className="font-bold text-[#183b35]">{segment.airline || segment.carrier || "Vuelo"}</span>{segment.flightNumber ? <span>{segment.flightNumber}</span> : null}<span className="text-[#b2a58d]">·</span><span>{segment.from}–{segment.to}</span></span>)}</div>}
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#d8c7a6]/80 pt-4"><span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#7b8179]">Billete de {index === 0 ? "ida" : "vuelta"}</span><span className="text-[10px] text-[#7b8179]">Precio del itinerario completo</span></div>
+              </div>
+            </article>;
+          };
+          return <div key={offer.id} className="relative isolate pt-3">
+            {hasReturn && <div className="absolute right-0 top-0 z-0 w-[72%] sm:w-[62%]">{ticket(showingReturn ? 0 : 1, true)}</div>}
+            <div className="relative z-10 pt-2">{ticket(legIndex)}</div>
+            {hasReturn && <button type="button" onClick={() => setSelectedFlightLeg((current) => ({...current, [offer.id]: !current[offer.id]}))} aria-label={showingReturn ? "Mostrar billete de ida" : "Mostrar billete de vuelta"} className="absolute right-3 top-0 z-20 flex max-w-[75%] items-center gap-2 rounded-full border border-[#d8c7a6] bg-[#eee8dc] px-3 py-2 text-[10px] font-bold text-[#183b35] shadow-md transition hover:-translate-y-0.5 hover:bg-[#e3dac8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183b35]"><Ticket className="h-3.5 w-3.5 shrink-0" />{showingReturn ? "Ver billete de ida" : "Ver billete de vuelta"}<span aria-hidden="true">↗</span></button>}
+            <div className="mt-4 rounded-xl border border-[#d8c7a6]/70 bg-[#eee8dc] p-4 sm:flex sm:items-center sm:justify-between sm:gap-4"><div><p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#64756a]">Precio total · ida{hasReturn ? " y vuelta" : ""}</p><p className="mt-1 text-2xl font-semibold tracking-tight text-[#183b35]">{money(offer.price, offer.currency)}</p><p className="mt-1 text-[10px] text-[#72766f]">Oferta del proveedor; no es una tarjeta de embarque emitida.</p></div><div className="mt-3 flex items-center gap-2 sm:mt-0"><div aria-hidden="true" className="flex h-8 items-stretch gap-[3px] overflow-hidden opacity-65">{Array.from({ length: 32 }, (_, i) => <span key={i} className="shrink-0 bg-[#183b35]" style={{ width: [1, 3, 2, 1, 4, 2, 1][i % 7] + "px" }} />)}</div><span className="font-mono text-[8px] tracking-[0.2em] text-[#64756a]">{String(offer.id || "OFFER").slice(-8).toUpperCase()}</span></div></div>
+          </div>;
+        })}
       </div>}
     </>}
 
