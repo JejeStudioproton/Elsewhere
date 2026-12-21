@@ -323,7 +323,7 @@ export default function Explore() {
             <h2 className="font-display text-xl font-medium">{t("explore.highlights")}</h2>
             <p className="text-sm text-muted-foreground mt-1">{t("explore.starterIdeas")}</p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {[...new Set([...CURATED_DESTINATIONS, ...destinations])].map((name) => (
               <DestinationCard key={name} name={name} places={dbPlaces.filter((p) => p.destination === name).length || undefined} />
             ))}
@@ -335,7 +335,7 @@ export default function Explore() {
       {!destination && tab === "overview" && dbPlaces.length > 0 && (
         <section>
           <h2 className="font-display text-xl font-medium mb-4">{t("explore.featured")}</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {dbPlaces.map((place) => (
               <PlaceCard key={place.id} place={place} saved={savedPlaceIds.has(place.id)} onSave={setSavePlace} />
             ))}
@@ -350,7 +350,7 @@ export default function Explore() {
         return catPlaces.length > 0 ? (
           <section>
             <h2 className="font-display text-xl font-medium mb-4">{t(tabDef.labelKey)}</h2>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {catPlaces.slice(0, visibleCount).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
@@ -435,7 +435,7 @@ export default function Explore() {
               <p className="text-sm">{t("explore.degradedNotice")}</p>
               <p className="text-xs text-muted-foreground mt-1">{t("explore.catalogFallback")}</p>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {dbPlaces.filter((p) => matchesDestination(p, destination)).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
@@ -446,7 +446,7 @@ export default function Explore() {
         ) : fatalError && dbPlaces.filter((p) => matchesDestination(p, destination)).length > 0 ? (
           <section>
             <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {destination}.</p></div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {dbPlaces.filter((p) => matchesDestination(p, destination)).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
@@ -455,7 +455,7 @@ export default function Explore() {
         ) : fatalError ? (
           null
         ) : tab === "cities" && subDestinations.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {subDestinations.map((d) => (
               <SubDestinationCard key={d.place_id || d.name} dest={d} />
             ))}
@@ -465,7 +465,7 @@ export default function Explore() {
             {subDestinations.length > 0 && (
               <section>
                 <h3 className="font-display text-xl font-medium mb-4">{t("explore.citiesAndTowns")}</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {subDestinations.map((d) => (
                     <SubDestinationCard key={d.place_id || d.name} dest={d} />
                   ))}
@@ -475,7 +475,7 @@ export default function Explore() {
             {filtered.length > 0 && (
               <section>
                 <h3 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {filtered.map((p) => (
                     <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
                   ))}
@@ -510,7 +510,7 @@ export default function Explore() {
           <OverviewGrid places={filtered} savedIds={savedPlaceIds} onSave={setSavePlace} />
         ) : (
           <>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {visible.map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
               ))}
@@ -594,15 +594,30 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
 }
 
 function DestinationFilters({ maxDistanceKm, setMaxDistanceKm, maxPriceLevel, setMaxPriceLevel, t }) {
+  const hasFilters = maxDistanceKm > 0 || maxPriceLevel > 0;
   return (
-    <div className="grid grid-cols-2 md:flex md:items-center gap-3 rounded-2xl border border-border bg-card p-3" aria-label={t("explore.filterHint")}>
-      <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.distance")}</span><select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.distance")}><option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option></select></label>
-      <label className="space-y-1 text-xs text-muted-foreground"><span>{t("explore.maxBudget")}</span><select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" aria-label={t("explore.maxBudget")}><option value={0}>{t("explore.anyBudget")}</option><option value={1}>$</option><option value={2}>$$</option><option value={3}>$$$</option></select></label>
-      <p className="col-span-2 md:col-span-1 text-xs text-muted-foreground md:ml-auto">{t("explore.filterHint")}</p>
+    <div className="rounded-2xl border border-border/70 bg-card/80 p-3 sm:p-4" aria-label={t("explore.filterHint")}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="min-w-0 flex-1 space-y-1.5 text-xs font-medium text-muted-foreground">
+          <span>{t("explore.distance")}</span>
+          <select value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15" aria-label={t("explore.distance")}>
+            <option value={0}>{t("explore.anyDistance")}</option><option value={5}>5 km</option><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option>
+          </select>
+        </label>
+        <label className="min-w-0 flex-1 space-y-1.5 text-xs font-medium text-muted-foreground">
+          <span>{t("explore.maxBudget")}</span>
+          <select value={maxPriceLevel} onChange={(e) => setMaxPriceLevel(Number(e.target.value))} className="block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15" aria-label={t("explore.maxBudget")}>
+            <option value={0}>{t("explore.anyBudget")}</option><option value={1}>$</option><option value={2}>$$</option><option value={3}>$$$</option>
+          </select>
+        </label>
+        <div className="flex min-h-10 items-center justify-between gap-3 sm:max-w-[45%] sm:pb-2">
+          <p className="text-xs leading-relaxed text-muted-foreground">{t("explore.filterHint")}</p>
+          {hasFilters && <button type="button" onClick={() => { setMaxDistanceKm(0); setMaxPriceLevel(0); }} className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Restablecer</button>}
+        </div>
+      </div>
     </div>
   );
 }
-
 function DestinationGuide({ destination, tabs, tab, setTab }) {
   const { t } = useI18n();
   const normalized = normalizeDestination(destination);
@@ -652,7 +667,7 @@ function OverviewGrid({ places, savedIds, onSave }) {
     <div className="space-y-8">
       <div>
         <h3 className="font-display text-xl font-medium mb-4">{t("explore.highlights")}</h3>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {highlights.map((p) => (
             <PlaceCard key={p.id} place={p} saved={savedIds.has(p.id)} onSave={onSave} />
           ))}
@@ -661,7 +676,7 @@ function OverviewGrid({ places, savedIds, onSave }) {
       {rest.length > 0 && (
         <div>
           <h3 className="font-display text-xl font-medium mb-4">{t("explore.moreToExplore")}</h3>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {rest.map((p) => (
               <PlaceCard key={p.id} place={p} saved={savedIds.has(p.id)} onSave={onSave} />
             ))}
