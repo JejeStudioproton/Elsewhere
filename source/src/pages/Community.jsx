@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, RefreshCw, Search } from "lucide-react";
+import { ImagePlus, Send, Users, Trash2, MapPin, Loader2, CalendarDays, Plus, Camera, Grid2X2, MapPinned, X, MessageCircle, RefreshCw, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import CommunityChat from "@/components/CommunityChat";
 import SocialPostActions from "@/components/SocialPostActions";
 import { useI18n } from "@/lib/I18nContext";
@@ -319,6 +319,26 @@ export default function Community() {
   if (!supabase) return <div className="mx-auto max-w-3xl py-10"><h1 className="font-display text-3xl">{t("community.title")}</h1><p className="mt-3 text-muted-foreground">{t("community.sessionRequired")}</p></div>;
   
   const scrollToComposer = () => setComposerOpen(true);
+
+  // Stories can be browsed in sequence without closing the viewer.
+  const moveStory = (direction) => {
+    if (!selectedStory) return;
+    const storyItems = [
+      { id: user.id, full_name: profileName, avatar_url: profilePhoto || user.user_metadata?.avatar_url || user.user_metadata?.picture || null, own: true, hasStatus: Boolean(myStatus), status_text: myStatus?.status_text || "", overlay_text: myStatus?.overlay_text || myStatus?.status_text || "", media_type: myStatus?.media_type || null, media_url: myStatus?.media_url || null },
+      ...friends.map((friend) => {
+        const status = friendStatuses.find((item) => item.user_id === friend.id);
+        const active = Boolean(status && (!status.expires_at || new Date(status.expires_at) > new Date()));
+        return { ...friend, status_text: status?.status_text || "", overlay_text: status?.overlay_text || status?.status_text || "", media_type: status?.media_type || null, media_url: status?.media_url || null, updated_at: status?.updated_at || null, hasStatus: active, own: false };
+      }),
+    ];
+    const current = Math.max(0, storyItems.findIndex((item) => item.own === selectedStory.own && (item.own || item.id === selectedStory.id)));
+    const next = Math.min(storyItems.length - 1, Math.max(0, current + direction));
+    if (next !== current) {
+      setSelectedStory(storyItems[next]);
+      setEditingStatus(false);
+      setStoryFile(null);
+    }
+  };
   const normalizedFeedQuery = feedQuery.trim().toLocaleLowerCase();
   const visiblePosts = posts.filter((post) => {
     const matchesQuery = !normalizedFeedQuery || [post.author_name, post.caption, post.destination, post.location_name]
@@ -379,6 +399,8 @@ export default function Community() {
         <section role="dialog" aria-modal="true" aria-label={selectedStory.own ? t("community.yourStatus") : selectedStory.full_name} className="relative h-[min(82dvh,760px)] w-full max-w-[420px] overflow-hidden rounded-[28px] bg-black p-5 text-white shadow-2xl">
           <button type="button" onClick={() => { setSelectedStory(null); setEditingStatus(false); }} aria-label={t("common.close")} className="absolute right-3 top-3 z-30 rounded-full bg-black/45 p-2 text-white backdrop-blur"><X className="h-5 w-5" /></button>
           {(selectedStory.own ? myStatus?.media_url : selectedStory.media_url) && <div className="absolute inset-0 z-0">{(selectedStory.own ? myStatus?.media_type : selectedStory.media_type) === "video" ? <video src={selectedStory.own ? myStatus?.media_url : selectedStory.media_url} autoPlay controls playsInline className="h-full w-full object-cover" /> : <img src={selectedStory.own ? myStatus?.media_url : selectedStory.media_url} alt="" className="h-full w-full object-cover" />}<div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/65" /></div>}
+          <button type="button" onClick={() => moveStory(-1)} disabled={selectedStory.own} aria-label="Historia anterior" className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white backdrop-blur transition hover:bg-black/65 disabled:opacity-20"><ChevronLeft className="h-5 w-5" /></button>
+          <button type="button" onClick={() => moveStory(1)} disabled={!selectedStory.own && friends.findIndex((friend) => friend.id === selectedStory.id) >= friends.length - 1} aria-label="Historia siguiente" className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white backdrop-blur transition hover:bg-black/65 disabled:opacity-20"><ChevronRight className="h-5 w-5" /></button>
           <div className="relative z-10 flex h-full flex-col">
           <div className="mb-4 flex items-center gap-2"><span className="h-1 flex-1 rounded-full bg-white/80" /><span className="text-xs text-white/85">{selectedStory.own ? t("community.yourStatus") : selectedStory.full_name}</span></div>
           <div className="flex flex-1 flex-col items-center justify-center text-center">
