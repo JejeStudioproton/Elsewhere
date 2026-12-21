@@ -4,6 +4,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "23 15 * * 1"
+  workflow_run:
+    workflows: ["Build and publish Elsewhere"]
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -19,11 +23,14 @@ concurrency:
 
 jobs:
   smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
