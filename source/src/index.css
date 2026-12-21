@@ -681,17 +681,14 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
   padding-top: 1rem !important;
 }
 .community-page .community-section-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 19;
-  background: hsl(var(--background) / 0.96);
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 35 !important;
+  isolation: isolate;
+  background: hsl(var(--background) / 0.97);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid hsl(var(--border) / 0.7);
-}
-@media (max-width: 639px) {
-  /* Keep the section switcher visible directly beneath the sticky community header. */
-  .community-page .community-section-tabs { top: 4.1rem; }
 }
 @media (min-width: 768px) {
   .community-fullscreen-feed { gap: 1.6rem !important; }
