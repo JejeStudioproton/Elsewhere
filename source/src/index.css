@@ -702,3 +702,27 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .community-fullscreen-media img { transition: none !important; }
 }
+
+
+/* Fix community tab persistence: scroll the page, not a nested full-height feed. */
+.community-page .community-fullscreen-feed {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  scroll-snap-type: none !important;
+  overscroll-behavior: auto !important;
+  align-items: center !important;
+}
+.community-page .community-fullscreen-post {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  scroll-snap-align: none !important;
+  scroll-snap-stop: normal !important;
+}
+.community-page .community-section-tabs {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 45 !important;
+}
