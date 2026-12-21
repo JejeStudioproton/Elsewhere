@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -373,11 +372,11 @@ export default function Community() {
         </div>
       </header>
 
-      {createPortal(<div className="community-section-tabs grid grid-cols-3">
+      <div className="community-section-tabs grid grid-cols-3">
         <button type="button" onClick={() => setFeedTab("posts")} className={`community-section-tab ${feedTab === "posts" ? "is-active" : ""}`}><Grid2X2 className="h-4 w-4" />{t("community.posts")}</button>
         <button type="button" onClick={() => setFeedTab("trips")} className={`community-section-tab ${feedTab === "trips" ? "is-active" : ""}`}><MapPinned className="h-4 w-4" />{t("community.trips")}</button>
         <button type="button" onClick={() => setFeedTab("chat")} className={`community-section-tab ${feedTab === "chat" ? "is-active" : ""}`}><span className="flex -space-x-2">{friends.slice(0,3).map((friend) => <span key={friend.id} className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-secondary text-[9px]">{friendPhoto(friend) ? <img src={friendPhoto(friend)} alt="" className="h-full w-full object-cover" /> : <span>{(friend.full_name || "?").slice(0,1).toUpperCase()}</span>}</span>)}{friends.length === 0 && <MessageCircle className="h-4 w-4" />}</span>{t("community.messages")}</button>
-      </div>, document.body)}
+</div>
 
       <section aria-label={t("community.friends")} className="mb-4 bg-transparent px-0 py-2">
         <div className="flex gap-4 overflow-x-auto pb-1">
