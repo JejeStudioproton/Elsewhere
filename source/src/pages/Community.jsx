@@ -363,7 +363,7 @@ export default function Community() {
 
   return (
     <main className={`community-page ${feedTab === "posts" ? "community-page-feed-active" : ""} mx-auto w-full max-w-none space-y-3 pb-24 pt-0 sm:pt-2`}>
-      <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
+      <header className="relative -mx-4 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-[28px] sm:border sm:bg-card sm:px-6 sm:py-5 sm:shadow-sm">
         <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{t("community.tagline")}</p><Link to="/home" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t("community.title")}<span className="text-primary">.</span></Link></div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => { loadFeed(); loadSocial(); }} disabled={loading} aria-label={t("community.refreshCommunity")} title={t("community.refreshCommunity")} className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-secondary disabled:opacity-50"><RefreshCw className={`h-5 w-5 ${loading ? "animate-spin" : ""}`} /></button>
