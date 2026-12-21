@@ -823,3 +823,27 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
     right: max(0px, calc((100vw - 1000px) / 2)) !important;
   }
 }
+
+
+/* App-wide accessibility and motion preferences. */
+@layer base {
+  :where(a, button, input, select, textarea, [role="button"], [role="tab"], summary):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  :where(button, input, select, textarea) {
+    accent-color: hsl(var(--primary));
+  }
+  ::selection {
+    background: hsl(var(--secondary) / 0.75);
+    color: hsl(var(--secondary-foreground));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
