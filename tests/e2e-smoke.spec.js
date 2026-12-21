@@ -42,7 +42,8 @@ test('Exploración amplia: todas las rutas principales cargan sin errores de apl
         notFound: /page not found|página no encontrada|lugar no encontrado|404 not found/i.test(document.body?.innerText || '')
       }));
       findings.push(JSON.stringify({ route, status: response?.status() ?? 'no response', ...snapshot }));
-      if (!response || response.status() >= 500) findings.push('ROUTE_FAILURE ' + route + ' HTTP ' + (response?.status() ?? 'no response'));
+      if (!response || response.status() >= 400) findings.push('ROUTE_FAILURE ' + route + ' HTTP ' + (response?.status() ?? 'no response'));
+      if (snapshot.bodyLength < 35) findings.push('EMPTY_VIEW ' + route + ' — la página tiene muy poco contenido visible');
       if (snapshot.notFound && !['/place/test-e2e'].includes(route)) findings.push('NOT_FOUND_VIEW ' + route);
       if (route === '/') await page.screenshot({ path: 'test-results/elsewhere-homepage.png', fullPage: true }).catch(() => {});
     } catch (e) {
@@ -51,7 +52,8 @@ test('Exploración amplia: todas las rutas principales cargan sin errores de apl
   }
 
   await context.close();
-  expect(findings.filter(x => x.startsWith('ROUTE_FAILURE') || x.startsWith('ROUTE_EXCEPTION')).join('\n'), 'Hay rutas que no cargan correctamente:\n' + findings.join('\n')).toBe('');
+  const critical = findings.filter(x => x.startsWith('ROUTE_FAILURE') || x.startsWith('ROUTE_EXCEPTION') || x.startsWith('EMPTY_VIEW') || x.startsWith('NOT_FOUND_VIEW'));
+  expect(critical.join('\n'), 'Hay rutas que no cargan o muestran contenido vacío/no encontrado:\n' + critical.join('\n')).toBe('');
   expect(jsErrors, 'Errores JavaScript no capturados: ' + jsErrors.join(' | ')).toEqual([]);
   test.info().annotations.push({ type: 'route-audit', description: findings.join('\n') });
 });
