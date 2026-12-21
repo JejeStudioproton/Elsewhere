@@ -264,48 +264,60 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
   }
   const request = (async () => {
     try {
-      const url = new URL("https://commons.wikimedia.org/w/api.php");
-      url.search = new URLSearchParams({
-        action: "query",
-        generator: "search",
-        gsrsearch: `filetype:bitmap "${name}" ${destination ? `"${destination}"` : ""}`.trim(),
-        gsrnamespace: "6",
-        gsrlimit: "20",
-        prop: "imageinfo",
-        iiprop: "url|size|extmetadata",
-        iiurlwidth: "1600",
-        format: "json",
-        origin: "*",
-      }).toString();
-      const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
-      if (!response.ok) return primaryImage ? [{ url: primaryImage, title: name, source: "Imagen verificada del lugar" }] : [];
-      const data = await response.json();
-      const pages = Object.values(data?.query?.pages || {});
-      const nameKey = normalizeGalleryText(name);
-      const destinationKey = normalizeGalleryText(destination);
-      const nameTokens = nameKey.split(" ").filter((token) => token.length > 2);
-      const candidates = pages.map((page) => {
-        const info = page?.imageinfo?.[0];
-        const title = String(page?.title || "").replace(/^File:/i, "");
-        const titleKey = normalizeGalleryText(title);
-        if (!info?.thumburl || !info?.width || !info?.height) return null;
-        if (info.width < 700 || info.height < 400) return null;
-        if (/logo|icon|flag|map|diagram|coat of arms|screenshot|poster|collage|advertisement|watermark/i.test(title)) return null;
-        const matchingTokens = nameTokens.filter((token) => titleKey.includes(token)).length;
-        const exactName = titleKey.includes(nameKey);
-        const destinationMatch = !!destinationKey && titleKey.includes(destinationKey);
-        // Reject unrelated images instead of filling the gallery with guesses.
-        if (!exactName && matchingTokens < Math.min(2, nameTokens.length)) return null;
-        let score = matchingTokens * 5 + (exactName ? 12 : 0) + (destinationMatch ? 4 : 0);
-        const ratio = info.width / info.height;
-        if (ratio >= 1.25 && ratio <= 2.2) score += 3;
-        if (/view|panorama|landscape|exterior|aerial|facade|façade|sunset|coast|architecture/i.test(title)) score += 2;
-        if (/interior|people|portrait|selfie/i.test(title)) score -= 2;
-        const license = info.extmetadata?.LicenseShortName?.value || "";
-        const artist = String(info.extmetadata?.Artist?.value || "").replace(/<[^>]*>/g, "").trim();
-        const sourceUrl = info.descriptionurl || "";
-        return { url: info.thumburl, title, score, license, artist, sourceUrl, source: "Wikimedia Commons" };
-      }).filter(Boolean).sort((a, b) => b.score - a.score);
+      const fetchCandidates = async (searchText) => {
+        const url = new URL("https://commons.wikimedia.org/w/api.php");
+        url.search = new URLSearchParams({
+          action: "query",
+          generator: "search",
+          gsrsearch: searchText,
+          gsrnamespace: "6",
+          gsrlimit: "20",
+          prop: "imageinfo",
+          iiprop: "url|size|extmetadata",
+          iiurlwidth: "1600",
+          format: "json",
+          origin: "*",
+        }).toString();
+        const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
+        if (!response.ok) return [];
+        const data = await response.json();
+        const pages = Object.values(data?.query?.pages || {});
+        const nameKey = normalizeGalleryText(name);
+        const destinationKey = normalizeGalleryText(destination);
+        const nameTokens = nameKey.split(" ").filter((token) => token.length > 2);
+        return pages.map((page) => {
+          const info = page?.imageinfo?.[0];
+          const title = String(page?.title || "").replace(/^File:/i, "");
+          const titleKey = normalizeGalleryText(title);
+          if (!info?.thumburl || !info?.width || !info?.height) return null;
+          if (info.width < 700 || info.height < 400) return null;
+          if (/logo|icon|flag|map|diagram|coat of arms|screenshot|poster|collage|advertisement|watermark/i.test(title)) return null;
+          const matchingTokens = nameTokens.filter((token) => titleKey.includes(token)).length;
+          const exactName = titleKey.includes(nameKey);
+          const destinationMatch = !!destinationKey && titleKey.includes(destinationKey);
+          // Keep the gallery conservative: a broad fallback query must still
+          // match the place name, not merely the destination or a popular image.
+          if (!exactName && matchingTokens < Math.min(2, nameTokens.length)) return null;
+          let score = matchingTokens * 5 + (exactName ? 12 : 0) + (destinationMatch ? 4 : 0);
+          const ratio = info.width / info.height;
+          if (ratio >= 1.25 && ratio <= 2.2) score += 3;
+          if (/view|panorama|landscape|exterior|aerial|facade|façade|sunset|coast|architecture/i.test(title)) score += 2;
+          if (/interior|people|portrait|selfie/i.test(title)) score -= 2;
+          const license = info.extmetadata?.LicenseShortName?.value || "";
+          const artist = String(info.extmetadata?.Artist?.value || "").replace(/<[^>]*>/g, "").trim();
+          const sourceUrl = info.descriptionurl || "";
+          return { url: info.thumburl, title, score, license, artist, sourceUrl, source: "Wikimedia Commons" };
+        }).filter(Boolean);
+      };
+      // First try the exact place + destination. If that is too restrictive,
+      // retry by place name alone, then merge and rank both sets.
+      let candidates = await fetchCandidates(`filetype:bitmap "${name}" ${destination ? `"${destination}"` : ""}`.trim());
+      if (candidates.length < 3) {
+        const fallbackCandidates = await fetchCandidates(`filetype:bitmap "${name}"`);
+        const knownUrls = new Set(candidates.map((candidate) => candidate.url));
+        candidates = [...candidates, ...fallbackCandidates.filter((candidate) => !knownUrls.has(candidate.url))];
+      }
+      candidates.sort((a, b) => b.score - a.score);
       const urls = [];
       for (const candidate of candidates) {
         if (!urls.includes(candidate.url)) urls.push(candidate.url);
