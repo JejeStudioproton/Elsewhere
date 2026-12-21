@@ -68,6 +68,7 @@ export default function AppLayout() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-background text-foreground">
+      <a href="#main-content" className="sr-only z-[100] rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">Saltar al contenido</a>
       {/* Keep the same compact header on phones, tablets and desktop. */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
@@ -80,12 +81,12 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="app-native-scroll mx-auto w-full max-w-5xl flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 [scrollbar-gutter:stable]">
+      <main id="main-content" tabIndex={-1} className="app-native-scroll mx-auto w-full max-w-5xl flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] [scrollbar-gutter:stable] focus:outline-none">
         <Outlet context={{ preference: pref, refreshPref: () => qc.invalidateQueries({ queryKey: ["my-preference"] }) }} />
       </main>
 
       {/* The primary navigation stays at the bottom at every screen width. */}
-      <nav aria-label={t("common.primaryNavigation")} className="app-native-nav relative z-40 shrink-0 border-t border-border bg-background/95 backdrop-blur-md">
+      <nav aria-label={t("common.primaryNavigation")} className="app-native-nav relative z-40 shrink-0 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-end justify-around px-2">
           {navItems.map((item) => {
             const active = location.pathname === item.to ||
@@ -94,7 +95,7 @@ export default function AppLayout() {
             const Icon = item.icon;
             if (item.center) {
               return (
-                <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center -mt-6">
+                <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center -mt-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
                     <Icon className="h-6 w-6" />
                   </span>
@@ -103,7 +104,7 @@ export default function AppLayout() {
               );
             }
             return (
-              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition">
+              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                 <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl transition-colors", active ? "bg-secondary text-primary" : "text-muted-foreground")}>
                   <Icon className="h-5 w-5" />
                 </span>
