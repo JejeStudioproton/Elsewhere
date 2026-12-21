@@ -129,6 +129,7 @@ export default function Community() {
   const storyFileRef = useRef(null);
   const [selectedStory, setSelectedStory] = useState(null);
   const [selectedChatFriendId, setSelectedChatFriendId] = useState("");
+  const [selectedProfile, setSelectedProfile] = useState(null);
 
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
@@ -467,13 +468,13 @@ export default function Community() {
           {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : visiblePosts.length === 0 ? <div className="flex min-h-48 w-full max-w-[600px] flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center"><Search className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSearchResults")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.noSearchResultsHint")}</p><button type="button" onClick={() => { setFeedQuery(""); setMediaFilter("all"); }} className="mt-4 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">{t("community.clearFilters")}</button></div> : visiblePosts.map((post) => (
             <article id={`post-${post.id}`} key={post.id} className="community-instagram-post community-fullscreen-post">
               <header className="community-fullscreen-post-header flex items-center gap-3 px-3 py-3 sm:px-4">
-                <span className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
+                <button type="button" onClick={() => setSelectedProfile(post)} aria-label={`Ver perfil de ${post.author_name || t("community.travelerFallback")}`} className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary ring-offset-2 transition hover:ring-2 hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   {post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{post.author_name || t("community.travelerFallback")}</span>
+                </button>
+                <button type="button" onClick={() => setSelectedProfile(post)} className="min-w-0 flex-1 text-left" aria-label={`Ver publicaciones de ${post.author_name || t("community.travelerFallback")}`}>
+                  <span className="block truncate text-sm font-semibold hover:underline">{post.author_name || t("community.travelerFallback")}</span>
                   <span className="block text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
-                </span>
+                </button>
                 {post.author_id === user.id && <button type="button" onClick={() => deletePost(post)} aria-label={t("community.deletePost")} className="rounded-full p-2 text-muted-foreground transition hover:bg-secondary hover:text-foreground"><Trash2 className="h-4 w-4" /></button>}
               </header>
               {post.image_path && <div className="community-instagram-media community-fullscreen-media relative w-full overflow-hidden bg-muted">
@@ -485,6 +486,29 @@ export default function Community() {
           </div>
         </section>
       )}
+      {selectedProfile && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedProfile(null); }}>
+        <section role="dialog" aria-modal="true" aria-label={`Perfil de ${selectedProfile.author_name || t("community.travelerFallback")}`} className="w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
+          <div className="flex items-start gap-4 p-5">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary ring-2 ring-primary/20">
+              {selectedProfile.avatar_url ? <img src={selectedProfile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="font-display text-xl">{(selectedProfile.author_name || "?").slice(0,1).toUpperCase()}</span>}
+            </div>
+            <div className="min-w-0 flex-1 pt-1">
+              <h2 className="truncate font-display text-xl font-medium">{selectedProfile.author_name || t("community.travelerFallback")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{posts.filter((item) => item.author_id === selectedProfile.author_id).length} publicaciones visibles</p>
+            </div>
+            <button type="button" onClick={() => setSelectedProfile(null)} aria-label={t("common.close")} className="rounded-full p-2 text-muted-foreground transition hover:bg-secondary"><X className="h-4 w-4" /></button>
+          </div>
+          <div className="border-t border-border p-4">
+            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Publicaciones recientes</p>
+            <div className="grid grid-cols-3 gap-2">
+              {posts.filter((item) => item.author_id === selectedProfile.author_id).slice(0,6).map((item) => <button key={item.id} type="button" onClick={() => { setSelectedProfile(null); document.getElementById(`post-${item.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="aspect-square overflow-hidden rounded-xl bg-secondary text-left transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Ir a publicación">
+                {item.image_path ? <FeedMedia path={item.image_path} alt="" /> : <span className="flex h-full w-full items-center justify-center p-2 text-[10px] text-muted-foreground">{item.caption || "Publicación"}</span>}
+              </button>)}
+            </div>
+            {posts.filter((item) => item.author_id === selectedProfile.author_id).length === 0 && <p className="text-sm text-muted-foreground">No hay publicaciones visibles en este feed.</p>}
+          </div>
+        </section>
+      </div>}
       <p className="px-2 pt-5 text-center text-[11px] leading-5 text-muted-foreground">{t("community.privacyFooter")}</p>
     </main>
   );
