@@ -292,19 +292,25 @@ export async function resolvePlaceGallery(place, primaryImage = null) {
           if (!info?.thumburl || !info?.width || !info?.height) return null;
           if (info.width < 700 || info.height < 400) return null;
           if (/logo|icon|flag|map|diagram|coat of arms|screenshot|poster|collage|advertisement|watermark/i.test(title)) return null;
+          const metadata = info.extmetadata || {};
+          const description = String(metadata.ImageDescription?.value || metadata.ObjectName?.value || "")
+            .replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").trim();
+          const descriptionKey = normalizeGalleryText(description);
           const matchingTokens = nameTokens.filter((token) => titleKey.includes(token)).length;
+          const descriptionMatches = nameTokens.filter((token) => descriptionKey.includes(token)).length;
           const exactName = titleKey.includes(nameKey);
-          const destinationMatch = !!destinationKey && titleKey.includes(destinationKey);
-          // Keep the gallery conservative: a broad fallback query must still
-          // match the place name, not merely the destination or a popular image.
-          if (!exactName && matchingTokens < Math.min(2, nameTokens.length)) return null;
-          let score = matchingTokens * 5 + (exactName ? 12 : 0) + (destinationMatch ? 4 : 0);
+          const destinationMatch = !!destinationKey && (titleKey.includes(destinationKey) || descriptionKey.includes(destinationKey));
+          // A broad fallback must still identify the actual place, either in
+          // the filename or in Commons' descriptive metadata.
+          if (!exactName && matchingTokens < Math.min(2, nameTokens.length) &&
+              descriptionMatches < Math.min(2, nameTokens.length)) return null;
+          let score = matchingTokens * 5 + descriptionMatches * 2 + (exactName ? 12 : 0) + (destinationMatch ? 4 : 0);
           const ratio = info.width / info.height;
           if (ratio >= 1.25 && ratio <= 2.2) score += 3;
-          if (/view|panorama|landscape|exterior|aerial|facade|façade|sunset|coast|architecture/i.test(title)) score += 2;
-          if (/interior|people|portrait|selfie/i.test(title)) score -= 2;
-          const license = info.extmetadata?.LicenseShortName?.value || "";
-          const artist = String(info.extmetadata?.Artist?.value || "").replace(/<[^>]*>/g, "").trim();
+          if (/view|panorama|landscape|exterior|aerial|facade|façade|sunset|coast|architecture|waterfall|mountain|beach/i.test(title + " " + description)) score += 3;
+          if (/interior|people|portrait|selfie|logo|poster/i.test(title + " " + description)) score -= 2;
+          const license = metadata.LicenseShortName?.value || "";
+          const artist = String(metadata.Artist?.value || "").replace(/<[^>]*>/g, "").trim();
           const sourceUrl = info.descriptionurl || "";
           return { url: info.thumburl, title, score, license, artist, sourceUrl, source: "Wikimedia Commons" };
         }).filter(Boolean);
