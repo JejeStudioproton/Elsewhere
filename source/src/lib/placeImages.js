@@ -115,7 +115,9 @@ async function resolveWikipediaPhoto(name, destination = "") {
       return title.length >= 3 && title.includes(normalized) && destinationKey && (title.includes(destinationKey) || description.includes(destinationKey));
     });
     const loose = pages.find((page) => page.thumbnail?.source && (normalize(page.title).includes(normalized) || normalized.includes(normalize(page.title))));
-    const match = exact || contextual || loose || pages.find((page) => page.thumbnail?.source);
+    // Never use an unrelated search result as a fallback: a visually striking but
+    // incorrect photo is worse than a neutral placeholder for the selected place.
+    const match = exact || contextual || loose;
     if (!match?.thumbnail?.source || !match?.fullurl) return null;
     return {
       image: match.thumbnail.source,
