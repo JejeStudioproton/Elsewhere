@@ -131,6 +131,15 @@ export default function Community() {
   const [selectedChatFriendId, setSelectedChatFriendId] = useState("");
   const [selectedProfile, setSelectedProfile] = useState(null);
 
+  useEffect(() => {
+    if (!selectedProfile) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setSelectedProfile(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedProfile]);
+
   const loadFeed = useCallback(async () => {
     if (!supabase || !user?.id) { setLoading(false); return; }
     setLoading(true);
@@ -501,7 +510,7 @@ export default function Community() {
           <div className="border-t border-border p-4">
             <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Publicaciones recientes</p>
             <div className="grid grid-cols-3 gap-2">
-              {posts.filter((item) => item.author_id === selectedProfile.author_id).slice(0,6).map((item) => <button key={item.id} type="button" onClick={() => { setSelectedProfile(null); document.getElementById(`post-${item.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="aspect-square overflow-hidden rounded-xl bg-secondary text-left transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Ir a publicación">
+              {posts.filter((item) => item.author_id === selectedProfile.author_id).slice(0,6).map((item) => <button key={item.id} type="button" onClick={() => { setSelectedProfile(null); document.getElementById(`post-${item.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="relative aspect-square overflow-hidden rounded-xl bg-secondary text-left transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Ir a publicación">
                 {item.image_path ? <FeedMedia path={item.image_path} alt="" /> : <span className="flex h-full w-full items-center justify-center p-2 text-[10px] text-muted-foreground">{item.caption || "Publicación"}</span>}
               </button>)}
             </div>
