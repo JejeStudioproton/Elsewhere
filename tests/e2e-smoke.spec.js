@@ -1,79 +1,150 @@
 import { test, expect } from '@playwright/test';
 
 const baseURL = process.env.ELSEWHERE_BASE_URL || 'https://jejestudioproton.github.io/Elsewhere/';
+const base = new URL(baseURL);
+const routes = [
+  '/', '/login', '/register', '/forgot-password', '/reset-password',
+  '/home', '/explore', '/plan', '/trips', '/travel-center', '/map',
+  '/saved', '/profile', '/friends', '/account-settings', '/groq-chat',
+  '/privacy-settings', '/community', '/preferences', '/connect',
+  '/weather', '/trip/test-e2e/flight-globe', '/trip/test-e2e',
+  '/trip/test-e2e/on-trip', '/trip/test-e2e/companion', '/place/test-e2e',
+  '/onboarding'
+];
 
-test('Elsewhere opens successfully on desktop', async ({ page }) => {
-  const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
-  expect(response, 'Browser received no document response').not.toBeNull();
-  expect(response.status(), 'Homepage HTTP status').toBeLessThan(400);
-  await expect(page.locator('body')).toBeVisible();
-  await expect(page).toHaveTitle(/elsewhere/i);
-});
+const forbiddenAction = /delete|eliminar|borrar|logout|cerrar sesión|sign out|pagar|payment|purchase|comprar|reservar|book now|publicar|publish|send|enviar|confirmar|save|guardar|crear|create|add|añadir|agregar|submit|registrar|register|login|iniciar sesión|password|contraseña/i;
+const safeAction = /search|buscar|filter|filtrar|sort|ordenar|open|abrir|menu|menú|close|cerrar|cancel|cancelar|tab|map|mapa|explore|explorar|back|volver|next|siguiente|previous|anterior|show|mostrar|view|ver|more|más|expand|expandir/i;
 
-test('mobile layout has no horizontal overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
-  expect(response).not.toBeNull();
-  expect(response.status()).toBeLessThan(400);
-  await expect(page.locator('body')).toBeVisible();
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    page: document.documentElement.scrollWidth,
-  }));
-  expect(dimensions.page, `Horizontal overflow: viewport=${dimensions.viewport}px, page=${dimensions.page}px`)
-    .toBeLessThanOrEqual(dimensions.viewport + 1);
-});
-
-test('interactive controls respond and browser reports no uncaught JavaScript errors', async ({ page }) => {
+test('Exploración amplia: todas las rutas principales cargan sin errores de aplicación', async ({ browser }) => {
+  const findings = [];
+  const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+  const page = await context.newPage();
   const jsErrors = [];
-  page.on('pageerror', error => jsErrors.push(error.message));
-  const response = await page.goto(baseURL, { waitUntil: 'networkidle', timeout: 45000 });
-  expect(response).not.toBeNull();
-  expect(response.status()).toBeLessThan(400);
+  page.on('pageerror', e => jsErrors.push(e.message));
+  page.on('console', msg => { if (msg.type() === 'error') findings.push('Console: ' + msg.text().slice(0, 180)); });
+  page.on('requestfailed', req => {
+    const url = req.url();
+    if (url.startsWith(base.origin) && !/favicon|\.map($|\?)/i.test(url)) findings.push('Request failed: ' + url + ' — ' + (req.failure()?.errorText || 'unknown'));
+  });
 
-  // Check visible, enabled controls without activating destructive, payment, or account actions.
-  const controls = page.locator('button:visible:enabled, [role="button"]:visible, a:visible');
-  const count = Math.min(await controls.count(), 30);
-  const inspected = [];
-  for (let i = 0; i < count; i++) {
-    const control = controls.nth(i);
-    const info = await control.evaluate(el => ({
-      tag: el.tagName.toLowerCase(),
-      text: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().slice(0, 80),
-      href: el.getAttribute('href') || '',
-      type: el.getAttribute('type') || '',
-      disabled: el.hasAttribute('disabled'),
-    }));
-    inspected.push(info);
-    // Verify that links point somewhere meaningful; don't click external or action links.
-    if (info.tag === 'a' && info.href && !info.href.startsWith('#') && !info.href.startsWith('javascript:')) {
-      const resolved = new URL(info.href, baseURL);
-      if (resolved.origin === new URL(baseURL).origin) {
-        expect(resolved.pathname, `Empty internal link target for "${info.text}"`).not.toBe('');
-      }
+  for (const route of routes) {
+    const url = new URL(route.replace(/^\//, ''), baseURL.endsWith('/') ? baseURL : baseURL + '/').href;
+    try {
+      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+      await page.waitForTimeout(700);
+      const snapshot = await page.evaluate(() => ({
+        title: document.title,
+        text: (document.body?.innerText || '').slice(0, 450),
+        bodyLength: document.body?.innerText?.length || 0,
+        buttons: document.querySelectorAll('button,[role="button"]').length,
+        inputs: document.querySelectorAll('input,textarea,select').length,
+        links: document.querySelectorAll('a[href]').length,
+        notFound: /page not found|página no encontrada|lugar no encontrado|404 not found/i.test(document.body?.innerText || '')
+      }));
+      findings.push(JSON.stringify({ route, status: response?.status() ?? 'no response', ...snapshot }));
+      if (!response || response.status() >= 500) findings.push('ROUTE_FAILURE ' + route + ' HTTP ' + (response?.status() ?? 'no response'));
+      if (snapshot.notFound && !['/place/test-e2e'].includes(route)) findings.push('NOT_FOUND_VIEW ' + route);
+      if (route === '/') await page.screenshot({ path: 'test-results/elsewhere-homepage.png', fullPage: true }).catch(() => {});
+    } catch (e) {
+      findings.push('ROUTE_EXCEPTION ' + route + ': ' + e.message.slice(0, 200));
     }
   }
-  await page.screenshot({ path: 'test-results/elsewhere-homepage.png', fullPage: true }).catch(() => {});
-  expect(inspected.length, 'No visible interactive controls found; UI may not have rendered').toBeGreaterThan(0);
-  expect(jsErrors, 'Uncaught JavaScript errors: ' + jsErrors.join(' | ')).toEqual([]);
+
+  await context.close();
+  expect(findings.filter(x => x.startsWith('ROUTE_FAILURE') || x.startsWith('ROUTE_EXCEPTION')).join('\n'), 'Hay rutas que no cargan correctamente:\n' + findings.join('\n')).toBe('');
+  expect(jsErrors, 'Errores JavaScript no capturados: ' + jsErrors.join(' | ')).toEqual([]);
+  test.info().annotations.push({ type: 'route-audit', description: findings.join('\n') });
 });
 
-test('important internal navigation targets do not return 404', async ({ page }) => {
-  await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
-  const hrefs = await page.locator('a[href]').evaluateAll(els =>
-    [...new Set(els.map(el => el.href).filter(href => {
-      try { return new URL(href).origin === new URL(document.baseURI).origin && !href.endsWith('#'); }
-      catch { return false; }
-    }))].slice(0, 12)
-  );
-  const broken = [];
-  for (const href of hrefs) {
-    try {
-      const response = await page.request.get(href, { timeout: 10000 });
-      if (response.status() === 404) broken.push(`${response.status()} ${href}`);
-    } catch (error) {
-      broken.push(`REQUEST FAILED ${href}: ${error.message}`);
+test('Interacción exploratoria: botones, pestañas, menús y controles de búsqueda', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const issues = [];
+  const actions = [];
+  const jsErrors = [];
+  page.on('pageerror', e => jsErrors.push(e.message));
+  await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForTimeout(1200);
+
+  // Try the public navigation and visible controls, one at a time. Never trigger purchases,
+  // account creation, publishing, deleting, or persistent save/create actions on production data.
+  for (let pass = 0; pass < 3; pass++) {
+    const candidates = page.locator('button:visible:enabled, [role="button"]:visible, [role="tab"]:visible, summary:visible');
+    const count = Math.min(await candidates.count().catch(() => 0), 35);
+    let clicked = false;
+    for (let i = 0; i < count; i++) {
+      const el = candidates.nth(i);
+      const info = await el.evaluate(node => ({
+        text: (node.innerText || node.getAttribute('aria-label') || node.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 90),
+        aria: node.getAttribute('aria-label') || '',
+        expanded: node.getAttribute('aria-expanded'),
+        disabled: node.hasAttribute('disabled'),
+        rect: (() => { const r = node.getBoundingClientRect(); return { x:r.x,y:r.y,w:r.width,h:r.height }; })()
+      })).catch(() => null);
+      if (!info || info.disabled || !info.rect.w || !info.rect.h || !info.text) continue;
+      const label = (info.text + ' ' + info.aria).trim();
+      if (forbiddenAction.test(label) || !safeAction.test(label)) continue;
+      try {
+        await el.click({ timeout: 1200 });
+        await page.waitForTimeout(250);
+        actions.push('Clicked: ' + label);
+        clicked = true;
+        break;
+      } catch {}
+    }
+    if (!clicked) break;
+  }
+
+  // Exercise input behavior with harmless sample values, but do not submit mutation forms.
+  const inputs = page.locator('input:visible:not([type="password"]), textarea:visible');
+  const inputCount = Math.min(await inputs.count().catch(() => 0), 12);
+  for (let i = 0; i < inputCount; i++) {
+    const input = inputs.nth(i);
+    const meta = await input.evaluate(el => ({
+      type: el.getAttribute('type') || 'text',
+      placeholder: el.getAttribute('placeholder') || '',
+      name: el.getAttribute('name') || '',
+      value: el.value || ''
+    })).catch(() => null);
+    if (!meta || /email|name|destination|place|search|buscar|city|ciudad|location|ubicación|message|mensaje|title|título/i.test(meta.placeholder + ' ' + meta.name)) {
+      try {
+        await input.fill('Test Elsewhere', { timeout: 1000 });
+        actions.push('Filled input: ' + (meta?.placeholder || meta?.name || 'unnamed'));
+      } catch {}
     }
   }
-  expect(broken, 'Broken internal links found: ' + broken.join(' | ')).toEqual([]);
+
+  await page.screenshot({ path: 'test-results/elsewhere-interaction.png', fullPage: true }).catch(() => {});
+  expect(actions.length, 'No se pudo interactuar con ningún control seguro de la pantalla inicial').toBeGreaterThan(0);
+  expect(jsErrors, 'Errores JavaScript durante interacciones: ' + jsErrors.join(' | ')).toEqual([]);
+  test.info().annotations.push({ type: 'interaction-audit', description: actions.join('\n') + (issues.length ? '\n' + issues.join('\n') : '') });
+  await context.close();
+});
+
+test('Las rutas públicas y los enlaces internos no producen errores HTTP 404', async ({ page }) => {
+  const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  expect(response).not.toBeNull();
+  expect(response.status()).toBeLessThan(400);
+  const links = await page.locator('a[href]').evaluateAll(els => [...new Set(els.map(el => el.href).filter(href => {
+    try { const u = new URL(href); return u.origin === location.origin && !href.endsWith('#'); } catch { return false; }
+  }))].slice(0, 30));
+  const broken = [];
+  for (const href of links) {
+    try {
+      const r = await page.request.get(href, { timeout: 10000 });
+      if (r.status() === 404) broken.push('404 ' + href);
+      if (r.status() >= 500) broken.push(r.status() + ' ' + href);
+    } catch (e) { broken.push('REQUEST FAILED ' + href + ': ' + e.message); }
+  }
+  expect(broken, 'Enlaces internos rotos: ' + broken.join(' | ')).toEqual([]);
+});
+
+test('Diseño móvil sin desbordamiento horizontal en pantallas principales', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const route of ['/', '/explore', '/community', '/trips', '/plan', '/profile', '/saved']) {
+    await page.goto(new URL(route.replace(/^\//, ''), baseURL.endsWith('/') ? baseURL : baseURL + '/').href, { waitUntil: 'domcontentloaded', timeout: 25000 });
+    await page.waitForTimeout(300);
+    const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+    expect(dimensions.page, 'Desbordamiento horizontal en ' + route + ': ' + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
 });
