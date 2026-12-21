@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, MapPin, Clock } from "lucide-react";
+import { Bookmark, MapPin, Clock, ArrowUpRight } from "lucide-react";
 import { priceDots } from "@/lib/constants";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveImageForPlace } from "@/lib/placeImages";
@@ -51,54 +51,73 @@ export default function PlaceCard({ place, saved, onSave }) {
   const categoryKey = `category.${place.category}`;
   const translatedCategory = t(categoryKey);
   const categoryLabel = translatedCategory === categoryKey ? place.category : translatedCategory;
+  const locationLabel = place.destination || place.country || place.address || "";
+  const hasMeta = Boolean(place.estimated_duration || place.price_level > 0);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={to} state={linkState} aria-label={place.name} className="relative block h-44 overflow-hidden bg-muted">
-        {imageLoading && <div aria-hidden="true" className="absolute inset-0 z-10 animate-pulse bg-gradient-to-br from-muted via-muted/60 to-muted" />}
-        <img
-          src={displayImg}
-          alt={place.name ? `${place.name}${place.destination ? `, ${place.destination}` : ""}` : ""}
-          loading="lazy"
-          decoding="async"
-          onLoad={() => setImageLoading(false)}
-          onError={(event) => {
-            setImageLoading(false);
-            if (event.currentTarget.src !== PLACEHOLDER_IMG) event.currentTarget.src = PLACEHOLDER_IMG;
-          }}
-          className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-105"
-        />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
-        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-primary shadow-sm">
-          {categoryLabel}
-        </span>
-      </Link>
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
-          <Link to={to} state={linkState} className="min-w-0">
-            <h3 className="truncate font-medium text-foreground">{place.name}</h3>
-            <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {place.destination || place.country || ""}
+    <article className="group flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-border/70 bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_18px_45px_-24px_rgba(24,59,53,0.38)]">
+      <div className="relative">
+        <Link to={to} state={linkState} aria-label={place.name} className="relative block h-52 overflow-hidden bg-muted sm:h-56">
+          {imageLoading && <div aria-hidden="true" className="absolute inset-0 z-10 animate-pulse bg-gradient-to-br from-muted via-muted/60 to-muted" />}
+          <img
+            src={displayImg}
+            alt={place.name ? `${place.name}${locationLabel ? `, ${locationLabel}` : ""}` : ""}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setImageLoading(false)}
+            onError={(event) => {
+              setImageLoading(false);
+              if (event.currentTarget.src !== PLACEHOLDER_IMG) event.currentTarget.src = PLACEHOLDER_IMG;
+            }}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
+          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
+          <span className="absolute left-3.5 top-3.5 max-w-[75%] truncate rounded-full border border-white/35 bg-white/95 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#183B35] shadow-sm backdrop-blur">
+            {categoryLabel}
+          </span>
+          <span className="absolute bottom-3.5 right-3.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-black/20 text-white backdrop-blur-sm transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-white group-hover:text-[#183B35]" aria-hidden="true">
+            <ArrowUpRight className="h-4 w-4" />
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => onSave?.(place)}
+          aria-label={saved ? `Quitar ${place.name} de guardados` : `Guardar ${place.name}`}
+          aria-pressed={Boolean(saved)}
+          title={saved ? "Guardado" : "Guardar lugar"}
+          className="absolute right-3.5 top-3.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <Bookmark className={`h-[18px] w-[18px] ${saved ? "fill-[#183B35]" : ""}`} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <Link to={to} state={linkState} className="group/title block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <h3 className="line-clamp-2 text-[1.05rem] font-semibold leading-snug tracking-[-0.025em] text-foreground transition-colors group-hover/title:text-primary sm:text-lg">
+            {place.name}
+          </h3>
+          {locationLabel && (
+            <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-2">{locationLabel}</span>
             </p>
-          </Link>
-          <button
-            type="button"
-            onClick={() => onSave?.(place)}
-            aria-label={saved ? `Quitar ${place.name} de guardados` : `Guardar ${place.name}`}
-            aria-pressed={Boolean(saved)}
-            title={saved ? "Guardado" : "Guardar lugar"}
-            className="shrink-0 rounded-full p-1.5 text-primary transition hover:scale-110 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <Bookmark className={`h-5 w-5 ${saved ? "fill-primary" : "text-muted-foreground"}`} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
-          {place.estimated_duration && (
-            <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" aria-hidden="true" />{place.estimated_duration}</span>
           )}
-          {place.price_level > 0 && <span className="font-medium text-foreground/80">{priceDots(place.price_level)}</span>}
-        </div>
+        </Link>
+        {hasMeta && (
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 pt-3.5 mt-4 text-xs text-muted-foreground">
+            {place.estimated_duration && (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {place.estimated_duration}
+              </span>
+            )}
+            {place.price_level > 0 && (
+              <span className="font-semibold tracking-[0.12em] text-foreground/75" aria-label={`Nivel de precio ${place.price_level}`}>
+                {priceDots(place.price_level)}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
