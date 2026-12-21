@@ -327,7 +327,6 @@ export default function Community() {
     const isVideo = /\.(mp4|mov|webm)$/i.test(path);
     const matchesMedia = mediaFilter === "all"
       || (mediaFilter === "media" && Boolean(path))
-      || (mediaFilter === "media" && Boolean(path))
       || (mediaFilter === "text" && !path);
     return matchesQuery && matchesMedia;
   });
@@ -439,7 +438,7 @@ export default function Community() {
               {feedQuery && <button type="button" onClick={() => setFeedQuery("")} aria-label={t("community.clearSearch")} className="rounded-full p-1 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}
             </label>
             <div className="flex gap-1 overflow-x-auto" role="group" aria-label={t("community.filterPosts")}>
-              {[["all", t("community.filterAll")], ["photo", t("community.filterMedia")], ["video", t("community.filterMedia")], ["text", t("community.filterText")]].map(([value, label]) => <button key={value} type="button" aria-pressed={mediaFilter === value} onClick={() => setMediaFilter(value)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition ${mediaFilter === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{label}</button>)}
+              {[["all", t("community.filterAll")], ["media", t("community.filterMedia")], ["text", t("community.filterText")]].map(([value, label]) => <button key={value} type="button" aria-pressed={mediaFilter === value} onClick={() => setMediaFilter(value)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition ${mediaFilter === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{label}</button>)}
             </div>
           </div>}
           <div className="community-instagram-feed community-fullscreen-feed">
