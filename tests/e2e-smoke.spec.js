@@ -141,7 +141,7 @@ test('Los enlaces internos de React Router funcionan al pulsarlos', async ({ pag
     if (!href || href.startsWith('#') || /^(https?:|mailto:|tel:)/i.test(href)) continue;
     const target = new URL(href, page.url());
     if (target.origin !== origin) continue;
-    if (/logout|delete|remove|publish|post|save|create|register|login|payment|book|reserv|send|submit|eliminar|borrar|publicar|guardar|crear|registrar|iniciar sesión|pagar|reservar|enviar/i.test(label + ' ' + href)) continue;
+    if (/logout|delete|remove|publish|post|save|create|payment|book|reserv|send|submit|eliminar|borrar|publicar|guardar|crear|pagar|reservar|enviar/i.test(label + ' ' + href)) continue;
     try {
       await link.click({ timeout: 1500 });
       await page.waitForTimeout(250);
