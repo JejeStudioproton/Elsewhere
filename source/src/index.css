@@ -726,3 +726,32 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
   top: 0 !important;
   z-index: 45 !important;
 }
+
+
+/* Robust Community tabs: fixed to the app viewport, independent of nested scroll containers. */
+.community-page {
+  padding-top: 3.75rem !important;
+}
+.community-page .community-section-tabs {
+  position: fixed !important;
+  top: 56px !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 80 !important;
+  width: auto !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  padding: 8px max(16px, calc((100vw - 1000px) / 2)) !important;
+  background: hsl(var(--background) / 0.98) !important;
+  box-shadow: 0 8px 24px rgb(24 59 53 / 0.10) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+}
+@media (min-width: 768px) {
+  .community-page { padding-top: 4rem !important; }
+  .community-page .community-section-tabs {
+    left: max(0px, calc((100vw - 1000px) / 2)) !important;
+    right: max(0px, calc((100vw - 1000px) / 2)) !important;
+    border-radius: 0 0 16px 16px !important;
+  }
+}
