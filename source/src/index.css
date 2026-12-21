@@ -431,3 +431,140 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   html:focus-within { scroll-behavior: auto; }
 }
+
+
+/* Elsewhere Community refresh: premium travel-editorial surfaces and tactile story rails. */
+.community-page {
+  --community-ink: #183b35;
+  --community-sand: #d8c7a6;
+  isolation: isolate;
+}
+.community-page > header {
+  border-color: hsl(var(--border) / 0.72);
+  box-shadow: 0 8px 30px rgb(24 59 53 / 0.045);
+}
+.community-page > header a.font-display {
+  letter-spacing: -0.045em;
+}
+.community-page > header button,
+.community-page > header a[aria-label] {
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+.community-page > header button:hover,
+.community-page > header a[aria-label]:hover {
+  transform: translateY(-1px);
+}
+.community-page > header button:active,
+.community-page > header a[aria-label]:active {
+  transform: scale(0.96);
+}
+.community-page > section[aria-label] {
+  position: relative;
+  border-radius: 1.25rem;
+}
+.community-page > section[aria-label] > div {
+  padding: 0.45rem 0.1rem 0.7rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.community-page > section[aria-label] > div::-webkit-scrollbar { display: none; }
+.community-page > section[aria-label] button {
+  scroll-snap-align: start;
+  transition: transform 180ms ease;
+}
+.community-page > section[aria-label] button:hover { transform: translateY(-2px); }
+.community-page > section[aria-label] button > span:first-child {
+  box-shadow: 0 4px 14px rgb(24 59 53 / 0.10);
+}
+.community-page .community-section-tabs {
+  box-shadow: 0 8px 24px rgb(24 59 53 / 0.055);
+}
+.community-fullscreen-feed {
+  border-radius: 1.25rem;
+  background: #101413;
+  box-shadow: 0 16px 44px rgb(24 59 53 / 0.10);
+}
+.community-fullscreen-post-header {
+  padding: 18px 18px;
+}
+.community-fullscreen-post-header .community-post-avatar {
+  outline: 2px solid rgb(255 255 255 / 0.14);
+  outline-offset: 2px;
+}
+.community-fullscreen-post .social-post-actions-immersive {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.community-fullscreen-post .social-post-actions-immersive > div:first-child button {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.10);
+  backdrop-filter: blur(12px);
+}
+.community-fullscreen-post .social-post-actions-immersive > div:first-child button:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.community-fullscreen-post .social-post-actions-immersive > p,
+.community-fullscreen-post .social-post-actions-immersive > button {
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.28);
+}
+.community-fullscreen-post:not(:has(.community-fullscreen-media)) {
+  background:
+    radial-gradient(ellipse at 18% 18%, rgb(216 199 166 / 0.24), transparent 34%),
+    radial-gradient(ellipse at 88% 76%, rgb(48 105 91 / 0.62), transparent 42%),
+    linear-gradient(145deg, #183b35, #101413 76%);
+}
+.community-page .community-fullscreen-post:focus-within {
+  outline: 2px solid rgb(216 199 166 / 0.8);
+  outline-offset: -2px;
+}
+.community-page button:focus-visible,
+.community-page a:focus-visible,
+.community-page input:focus-visible,
+.community-page textarea:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+@media (min-width: 768px) {
+  .community-page {
+    max-width: 1040px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .community-page > header {
+    margin-top: 0.5rem;
+  }
+  .community-fullscreen-feed {
+    border: 1px solid hsl(var(--border) / 0.8);
+    border-radius: 1.5rem;
+  }
+  .community-fullscreen-post-header {
+    padding: 22px 24px;
+  }
+  .community-fullscreen-post .social-post-actions-immersive {
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 639px) {
+  .community-page > section[aria-label] > div {
+    gap: 0.8rem;
+    padding-inline: 0.25rem;
+  }
+  .community-page > section[aria-label] button { width: 64px; }
+  .community-page > section[aria-label] button > span:first-child {
+    width: 60px;
+    height: 60px;
+  }
+  .community-fullscreen-feed { border-radius: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community-page > header button,
+  .community-page > header a[aria-label],
+  .community-page > section[aria-label] button { transition: none; }
+}
