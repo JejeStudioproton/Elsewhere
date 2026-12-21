@@ -48,8 +48,8 @@ jobs:
         env:
           ELSEWHERE_BASE_URL: https://jejestudioproton.github.io/Elsewhere/
 
-      - name: Upload Playwright report if tests fail
-        if: failure()
+      - name: Upload Playwright diagnostics and screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: elsewhere-playwright-report
