@@ -780,3 +780,21 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
     border-radius: 0 0 16px 16px !important;
   }
 }
+
+
+/* Final Community tabs behavior: sticky within the app's actual scrolling main pane. */
+.community-page .community-section-tabs {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 80 !important;
+  left: auto !important;
+  right: auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 0 14px 14px !important;
+  padding: 8px 0 !important;
+  background: hsl(var(--background) / 0.98) !important;
+  box-shadow: 0 8px 24px rgb(24 59 53 / 0.10) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+}
