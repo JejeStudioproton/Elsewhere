@@ -326,8 +326,8 @@ export default function Community() {
     const path = String(post.image_path || "");
     const isVideo = /\.(mp4|mov|webm)$/i.test(path);
     const matchesMedia = mediaFilter === "all"
-      || (mediaFilter === "video" && isVideo)
-      || (mediaFilter === "photo" && Boolean(path) && !isVideo)
+      || (mediaFilter === "media" && Boolean(path))
+      || (mediaFilter === "media" && Boolean(path))
       || (mediaFilter === "text" && !path);
     return matchesQuery && matchesMedia;
   });
@@ -435,11 +435,11 @@ export default function Community() {
           {!loading && posts.length > 0 && <div className="community-feed-tools mx-auto flex w-full max-w-[720px] flex-col gap-3 rounded-2xl border border-border/70 bg-card/80 p-3 shadow-sm backdrop-blur sm:flex-row sm:items-center">
             <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <input type="search" value={feedQuery} onChange={(e) => setFeedQuery(e.target.value)} aria-label={t("community.searchPosts")} placeholder={t("community.searchPosts")} className="min-w-0 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-              {feedQuery && <button type="button" onClick={() => setFeedQuery("")} aria-label={t("common.clear")} className="rounded-full p-1 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}
+              <input type="search" value={feedQuery} onChange={(e) => setFeedQuery(e.target.value)} aria-label={t("community.feedSearchLabel")} placeholder={t("community.feedSearchPlaceholder")} className="min-w-0 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+              {feedQuery && <button type="button" onClick={() => setFeedQuery("")} aria-label={t("community.clearSearch")} className="rounded-full p-1 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}
             </label>
             <div className="flex gap-1 overflow-x-auto" role="group" aria-label={t("community.filterPosts")}>
-              {[["all", t("community.allPosts")], ["photo", t("community.photos")], ["video", t("community.videos")], ["text", t("community.textPosts")]].map(([value, label]) => <button key={value} type="button" aria-pressed={mediaFilter === value} onClick={() => setMediaFilter(value)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition ${mediaFilter === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{label}</button>)}
+              {[["all", t("community.filterAll")], ["photo", t("community.filterMedia")], ["video", t("community.filterMedia")], ["text", t("community.filterText")]].map(([value, label]) => <button key={value} type="button" aria-pressed={mediaFilter === value} onClick={() => setMediaFilter(value)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition ${mediaFilter === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{label}</button>)}
             </div>
           </div>}
           <div className="community-instagram-feed community-fullscreen-feed">
