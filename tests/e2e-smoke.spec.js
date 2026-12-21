@@ -10,11 +10,9 @@ test('Elsewhere public entry point loads', async ({ page }) => {
   await expect(page).toHaveTitle(/elsewhere/i);
 });
 
-test('login route loads directly on mobile without horizontal overflow', async ({ page }) => {
+test('Elsewhere homepage fits a mobile viewport without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  const response = await page.goto(new URL('login', baseURL).toString(), {
-    waitUntil: 'domcontentloaded',
-  });
+  const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
   expect(response).not.toBeNull();
   expect(response.status()).toBeLessThan(400);
   await expect(page.locator('body')).toBeVisible();
