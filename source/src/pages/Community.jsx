@@ -349,8 +349,9 @@ export default function Community() {
           </button>
           {friends.map((friend) => {
             const status = friendStatuses.find((item) => item.user_id === friend.id);
-            return <button key={friend.id} type="button" onClick={() => { setSelectedStory({ ...friend, status_text: status?.status_text || "", overlay_text: status?.overlay_text || status?.status_text || "", media_type: status?.media_type || null, media_url: status?.media_url || null, updated_at: status?.updated_at || null, hasStatus: Boolean(status), own: false }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-              <span className="flex h-[62px] w-[62px] items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-600 p-[2.5px]">
+            const hasActiveStory = Boolean(status && (!status.expires_at || new Date(status.expires_at) > new Date()));
+            return <button key={friend.id} type="button" aria-label={hasActiveStory ? `${friend.full_name || t("community.travelerFallback")}, ${t("community.viewStory")}` : `${friend.full_name || t("community.travelerFallback")}, ${t("community.noFriendStatuses")}`} onClick={() => { setSelectedStory({ ...friend, status_text: status?.status_text || "", overlay_text: status?.overlay_text || status?.status_text || "", media_type: status?.media_type || null, media_url: status?.media_url || null, updated_at: status?.updated_at || null, hasStatus: hasActiveStory, own: false }); setEditingStatus(false); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+              <span className={`flex h-[62px] w-[62px] items-center justify-center rounded-full p-[2.5px] ${hasActiveStory ? "bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-600" : "border border-border bg-secondary"}`}>
                 <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary">
                   {friendPhoto(friend) ? <img src={friendPhoto(friend)} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(friend.full_name || "?").slice(0,1).toUpperCase()}</span>}
                 </span>
