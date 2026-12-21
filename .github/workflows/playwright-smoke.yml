@@ -43,12 +43,64 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run smoke tests against published Elsewhere
-        run: npx playwright test tests/e2e-smoke.spec.js
+      - name: Run browser checks
+        id: browser_tests
+        continue-on-error: true
+        run: npx playwright test tests/e2e-smoke.spec.js --reporter=list,json
         env:
           ELSEWHERE_BASE_URL: https://jejestudioproton.github.io/Elsewhere/
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
 
-      - name: Upload Playwright diagnostics and screenshots
+      - name: Publish simple report in GitHub
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'test-results/results.json';
+          const summary = process.env.GITHUB_STEP_SUMMARY;
+          let md = '# Informe de pruebas de Elsewhere\n\n';
+          md += 'Revisión automática de la versión publicada. No realiza compras ni acciones destructivas.\n\n';
+          if (!fs.existsSync(file)) {
+            md += '## Resultado: no se pudo generar el informe\n\n';
+            md += 'Abre los registros de esta ejecución para ver el error de instalación o ejecución.\n';
+            fs.appendFileSync(summary, md);
+            process.exit(0);
+          }
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const tests = [];
+          function walk(suites) {
+            for (const suite of suites || []) {
+              for (const spec of suite.specs || []) {
+                for (const test of spec.tests || []) {
+                  const results = test.results || [];
+                  const last = results[results.length - 1] || {};
+                  tests.push({ title: spec.title || test.title || 'Prueba', status: last.status || 'unknown', error: last.error?.message || last.errors?.[0]?.message || '' });
+                }
+              }
+              walk(suite.suites);
+            }
+          }
+          walk(report.suites);
+          const passed = tests.filter(t => t.status === 'passed').length;
+          const failed = tests.filter(t => ['failed', 'timedOut', 'interrupted'].includes(t.status)).length;
+          const other = tests.length - passed - failed;
+          md += '## Resultado: ' + (failed === 0 && tests.length > 0 ? 'Correcto' : 'Hay problemas que revisar') + '\n\n';
+          md += '- **Pruebas superadas:** ' + passed + '\n';
+          md += '- **Pruebas fallidas:** ' + failed + '\n';
+          if (other) md += '- **Sin resultado definitivo:** ' + other + '\n';
+          md += '\n## Detalles\n\n';
+          if (!tests.length) md += 'No se encontraron resultados de pruebas en el informe.\n';
+          for (const t of tests) {
+            const ok = t.status === 'passed';
+            md += '- ' + (ok ? 'Correcto' : 'Revisar') + ' — **' + t.title + '**';
+            if (!ok && t.error) md += ': ' + t.error.split('\n')[0].slice(0, 300);
+            md += '\n';
+          }
+          md += '\n[Ver ejecución completa y capturas](https://github.com/' + process.env.GITHUB_REPOSITORY + '/actions/runs/' + process.env.GITHUB_RUN_ID + ')\n';
+          fs.appendFileSync(summary, md);
+          NODE
+
+      - name: Upload diagnostics and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -58,3 +110,7 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Fail workflow if browser checks failed
+        if: steps.browser_tests.outcome == 'failure'
+        run: exit 1
