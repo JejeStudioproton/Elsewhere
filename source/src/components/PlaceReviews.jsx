@@ -82,36 +82,46 @@ export default function PlaceReviews({ place }) {
     if (body.trim().length < 10) { setError("La reseña debe tener al menos 10 caracteres."); return; }
     if (!supabase) { setError("El servicio de reseñas no está disponible."); return; }
     setSaving(true);
-    const reviewerName = user.user_metadata?.full_name || user.user_metadata?.name || "Viajero de Elsewhere";
-    const payload = {
-      place_id: String(place.id),
-      place_name: String(place.name || "Lugar").slice(0, 250),
-      user_id: user.id,
-      reviewer_name: String(reviewerName).slice(0, 80),
-      rating,
-      title: title.trim().slice(0, 100),
-      body: body.trim(),
-      visit_date: visitDate || null,
-      updated_at: new Date().toISOString(),
-    };
-    const { error: saveError } = await supabase.from("place_reviews").upsert(payload, { onConflict: "place_id,user_id" });
-    if (saveError) {
-      setError(/row-level security|permission|policy/i.test(saveError.message || "") ? "No tienes permiso para guardar esta reseña. Actualiza la sesión e inténtalo de nuevo." : "No se pudo guardar la reseña. Comprueba la conexión e inténtalo de nuevo.");
-    } else {
-      setNotice(ownReview ? "Reseña actualizada." : "Reseña publicada.");
-      setEditing(false);
-      await loadReviews();
+    try {
+      const reviewerName = user.user_metadata?.full_name || user.user_metadata?.name || "Viajero de Elsewhere";
+      const payload = {
+        place_id: String(place.id),
+        place_name: String(place.name || "Lugar").slice(0, 250),
+        user_id: user.id,
+        reviewer_name: String(reviewerName).slice(0, 80),
+        rating,
+        title: title.trim().slice(0, 100),
+        body: body.trim(),
+        visit_date: visitDate || null,
+        updated_at: new Date().toISOString(),
+      };
+      const { error: saveError } = await supabase.from("place_reviews").upsert(payload, { onConflict: "place_id,user_id" });
+      if (saveError) {
+        setError(/row-level security|permission|policy/i.test(saveError.message || "") ? "No tienes permiso para guardar esta reseña. Actualiza la sesión e inténtalo de nuevo." : "No se pudo guardar la reseña. Comprueba la conexión e inténtalo de nuevo.");
+      } else {
+        setNotice(ownReview ? "Reseña actualizada." : "Reseña publicada.");
+        setEditing(false);
+        await loadReviews();
+      }
+    } catch {
+      setError("Se perdió la conexión al guardar la reseña. Comprueba tu conexión e inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const deleteReview = async () => {
     if (!ownReview || !supabase || !window.confirm("¿Eliminar tu reseña? Esta acción no se puede deshacer.")) return;
     setSaving(true); setError(""); setNotice("");
-    const { error: deleteError } = await supabase.from("place_reviews").delete().eq("id", ownReview.id).eq("user_id", user.id);
-    if (deleteError) setError("No se pudo eliminar la reseña. Inténtalo de nuevo.");
-    else { setNotice("Reseña eliminada."); setEditing(false); setRating(0); setTitle(""); setBody(""); setVisitDate(""); await loadReviews(); }
-    setSaving(false);
+    try {
+      const { error: deleteError } = await supabase.from("place_reviews").delete().eq("id", ownReview.id).eq("user_id", user.id);
+      if (deleteError) setError("No se pudo eliminar la reseña. Inténtalo de nuevo.");
+      else { setNotice("Reseña eliminada."); setEditing(false); setRating(0); setTitle(""); setBody(""); setVisitDate(""); await loadReviews(); }
+    } catch {
+      setError("Se perdió la conexión al eliminar la reseña. Inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -159,7 +169,7 @@ export default function PlaceReviews({ place }) {
       {ownReview && !editing && <div className="flex justify-end"><button type="button" disabled={saving} onClick={deleteReview} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:text-destructive disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Eliminar mi reseña</button></div>}
 
       <div className="flex items-center justify-between gap-3"><h3 className="font-display text-lg font-medium">Opiniones de la comunidad</h3><select value={sort} onChange={(e) => setSort(e.target.value)} className="h-9 rounded-lg border border-border bg-card px-2 text-xs"><option value="recent">Más recientes</option><option value="helpful">Mayor puntuación</option></select></div>
-      {loading ? <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Cargando reseñas…</div> : sortedReviews.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-5 py-8 text-center"><MessageSquareText className="mx-auto h-7 w-7 text-muted-foreground/60" /><p className="mt-2 font-medium">Aún no hay reseñas</p><p className="mt-1 text-sm text-muted-foreground">Sé la primera persona en compartir su experiencia con este lugar.</p></div> : (
+      {loading ? <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Cargando reseñas…</div> : error ? null : sortedReviews.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-5 py-8 text-center"><MessageSquareText className="mx-auto h-7 w-7 text-muted-foreground/60" /><p className="mt-2 font-medium">Aún no hay reseñas</p><p className="mt-1 text-sm text-muted-foreground">Sé la primera persona en compartir su experiencia con este lugar.</p></div> : (
         <div className="space-y-3">{sortedReviews.map((review) => (
           <article key={review.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{review.reviewer_name || "Viajero de Elsewhere"}{review.user_id === user?.id ? <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">Tu reseña</span> : null}</p><div className="mt-1 flex flex-wrap items-center gap-2"><RatingStars value={review.rating} label={`${review.rating} de 5 estrellas`} /><span className="text-xs text-muted-foreground">{formatDate(review.created_at, locale)}</span></div></div>{review.visit_date && <span className="shrink-0 text-xs text-muted-foreground">Fecha indicada: {formatDate(review.visit_date, locale)}</span>}</div>
