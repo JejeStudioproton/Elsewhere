@@ -33,6 +33,13 @@ export default function ItineraryQualityPanel({ days, activities, trip }) {
         const activity = dayActivities[i];
         const start = minutes(activity.start_time);
         const end = minutes(activity.end_time);
+        const hasStart = String(activity.start_time || "").trim() !== "";
+        const hasEnd = String(activity.end_time || "").trim() !== "";
+        if ((hasStart && start === null) || (hasEnd && end === null)) {
+          found.push({ key: "invalid-time-" + activity.id, kind: "invalid-time", title: activity.title, day: day.day_number });
+        } else if (hasStart !== hasEnd) {
+          found.push({ key: "missing-time-" + activity.id, kind: "missing-time", title: activity.title, day: day.day_number });
+        }
         if (start !== null && end !== null && end <= start) {
           found.push({ key: "time-" + activity.id, kind: "time", title: activity.title, day: day.day_number });
         }
@@ -57,6 +64,8 @@ export default function ItineraryQualityPanel({ days, activities, trip }) {
     if (issue.kind === "date") return es ? "El día " + issue.day + " queda fuera de las fechas del viaje." : "Day " + issue.day + " falls outside the trip dates.";
     if (issue.kind === "busy") return es ? "Día " + issue.day + ": " + issue.count + " actividades. Revisa si el ritmo es realista." : "Day " + issue.day + ": " + issue.count + " activities. Check whether the pace is realistic.";
     if (issue.kind === "time") return es ? "Revisa las horas de «" + issue.title + "»: la hora de fin debe ser posterior al inicio." : "Check the times for “" + issue.title + "”: end time should be after start.";
+    if (issue.kind === "invalid-time") return es ? "«" + issue.title + "» tiene una hora no válida. Usa el formato HH:MM." : "“" + issue.title + "” has an invalid time. Use HH:MM format.";
+    if (issue.kind === "missing-time") return es ? "«" + issue.title + "» solo tiene una de las dos horas. Completa inicio y fin." : "“" + issue.title + "” has only one time. Add both start and end times.";
     if (issue.kind === "overlap") return es ? "Día " + issue.day + ": «" + issue.first + "» se solapa con «" + issue.second + "»." : "Day " + issue.day + ": “" + issue.first + "” overlaps with “" + issue.second + "”.";
     return es ? "«" + issue.title + "» no tiene coordenadas verificadas y puede no aparecer en el mapa." : "“" + issue.title + "” has no verified coordinates and may not appear on the map.";
   };
