@@ -405,7 +405,7 @@ export default function TripOverview() {
           ) : (
             <div className="space-y-4">
               {sortedDays.map((day) => (
-                <ItineraryDay key={day.id} day={day} activities={activities.filter((a) => a.trip_day_id === day.id)} onAdd={() => openAdd(day.id)} onEdit={openEdit} onDelete={deleteActivity} onMove={moveActivity} />
+                <ItineraryDay key={day.id} day={day} destination={trip.destination} activities={activities.filter((a) => a.trip_day_id === day.id)} onAdd={() => openAdd(day.id)} onEdit={openEdit} onDelete={deleteActivity} onMove={moveActivity} />
               ))}
             </div>
           )}
