@@ -24,7 +24,7 @@ export default function Trips() {
   return (
     <div className="travel-hub space-y-8 pt-2">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-medium">{t("trips.myTrips")}</h1>
+        <h1 data-tour="trips-title" className="font-display text-3xl md:text-4xl font-medium">{t("trips.myTrips")}</h1>
         <p className="text-muted-foreground mt-2">{t("trips.allJourneys")}</p>
       </div>
 
