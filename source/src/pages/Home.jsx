@@ -132,7 +132,7 @@ export default function Home() {
       {/* Welcome — centered, premium */}
       <div className="text-center pt-2 relative">
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Elsewhere</p>
-        <h1 className="font-display text-4xl md:text-5xl font-medium mt-3 text-balance">
+        <h1 data-tour="home-title" className="font-display text-4xl md:text-5xl font-medium mt-3 text-balance">
           {t("home.greeting")}, {name}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-md mx-auto leading-relaxed">
