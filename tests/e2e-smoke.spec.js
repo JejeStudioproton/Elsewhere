@@ -189,7 +189,7 @@ test('Prueba segura de navegación e interacciones en páginas clave', async ({ 
   const keyRoutes = ['/explore', '/plan', '/trips', '/map', '/community', '/profile'];
 
   for (const route of keyRoutes) {
-    const url = new URL(route.replace(/^\\//, ''), baseURL.endsWith('/') ? baseURL : baseURL + '/').href;
+    const url = new URL(route.replace(/^\//, ''), baseURL.endsWith('/') ? baseURL : baseURL + '/').href;
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForTimeout(500);
     const bodyText = await page.locator('body').innerText().catch(() => '');
@@ -203,7 +203,7 @@ test('Prueba segura de navegación e interacciones en páginas clave', async ({ 
     for (let i = 0; i < count; i++) {
       const control = controls.nth(i);
       const label = await control.evaluate(el =>
-        (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().replace(/\\s+/g, ' ')
+        (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ')
       ).catch(() => '');
       if (!label || forbiddenAction.test(label) || !safeAction.test(label)) continue;
       try {
