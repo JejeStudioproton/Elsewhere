@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -20,12 +21,12 @@ import Explore from '@/pages/Explore';
 import Plan from '@/pages/Plan';
 import Trips from '@/pages/Trips';
 import TripOverview from '@/pages/TripOverview';
-import FlightGlobePage from '@/pages/FlightGlobePage';
+const FlightGlobePage = lazy(() => import('@/pages/FlightGlobePage'));
 import PlaceDetail from '@/pages/PlaceDetail';
 import Profile from '@/pages/Profile';
 import Preferences from '@/pages/Preferences';
 import Saved from '@/pages/Saved';
-import MapPage from '@/pages/Map';
+const MapPage = lazy(() => import('@/pages/Map'));
 import OnTrip from '@/pages/OnTrip';
 import TravelCompanion from './pages/TravelCompanion';
 import TravelCenter from './pages/TravelCenter';
@@ -65,6 +66,7 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
+    <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center" role="status">Cargando…</div>}>
     <Routes>
       <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
@@ -102,6 +104,7 @@ const AuthenticatedApp = () => {
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 
