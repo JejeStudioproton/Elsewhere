@@ -9,6 +9,7 @@ import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
 import { generateFullItinerary, applyGeneratedItinerary } from "@/lib/itinerary";
 import { saveActivityItem, reorderActivities } from "@/lib/tripWrites";
 import ItineraryDay from "@/components/itinerary/ItineraryDay";
+import ItineraryQualityPanel from "@/components/itinerary/ItineraryQualityPanel";
 import ActivityEditor from "@/components/itinerary/ActivityEditor";
 import TripSettingsDialog from "@/components/itinerary/TripSettingsDialog";
 import TripFlights from "@/components/trip/TripFlights";
@@ -365,6 +366,7 @@ export default function TripOverview() {
             </div>
           </div>
           {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
+          <ItineraryQualityPanel days={sortedDays} activities={activities} />
           {sortedDays.length === 0 ? (
             <div className="rounded-3xl bg-card border border-border p-8 text-center text-muted-foreground">{t("trip.noDays")}</div>
           ) : (
