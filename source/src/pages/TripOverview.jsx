@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -15,7 +15,13 @@ import TripFlights from "@/components/trip/TripFlights";
 import TripAccommodation from "@/components/trip/TripAccommodation";
 import TripReservations from "@/components/trip/TripReservations";
 import TripBudget from "@/components/trip/TripBudget";
-import TripMap from "@/components/trip/TripMap";
+import { lazy, Suspense } from "react";
+const TripMap = lazy(() => import("@/components/trip/TripMap"));
+const offlineKey = (tripId) => `elsewhere:trip-offline:v1:${tripId}`;
+function readOfflineTrip(tripId) {
+  try { const value = JSON.parse(localStorage.getItem(offlineKey(tripId)) || "null"); return value && typeof value === "object" ? value : {}; }
+  catch { return {}; }
+}
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 import WeatherCard from "@/components/trip/WeatherCard";
@@ -51,19 +57,34 @@ export default function TripOverview() {
   const [generating, setGenerating] = useState(false);
   const [, setGenResult] = useState(null);
   const [error, setError] = useState("");
+  const [offlineSnapshot] = useState(() => readOfflineTrip(id));
+  const [lastSyncedAt, setLastSyncedAt] = useState(() => readOfflineTrip(id).savedAt || null);
 
   const { data: trip, isLoading } = useQuery({
     queryKey: ["trip", id],
     queryFn: () => base44.entities.Trip.get(id),
   });
-  const { data: days = [] } = useQuery({
+  const { data: days = [], isSuccess: daysQuerySuccess, isError: daysQueryError } = useQuery({
     queryKey: ["trip-days", id],
     queryFn: () => base44.entities.TripDay.filter({ trip_id: id }, "day_number", 100),
+    initialData: () => Array.isArray(offlineSnapshot.days) ? offlineSnapshot.days : undefined,
   });
-  const { data: activities = [] } = useQuery({
+  const { data: activities = [], isSuccess: activitiesQuerySuccess, isError: activitiesQueryError } = useQuery({
     queryKey: ["trip-activities", id],
     queryFn: () => base44.entities.Activity.filter({ trip_id: id }, "order", 500),
+    initialData: () => Array.isArray(offlineSnapshot.activities) ? offlineSnapshot.activities : undefined,
   });
+  useEffect(() => {
+    if (!daysQuerySuccess || !activitiesQuerySuccess || daysQueryError || activitiesQueryError) return;
+    const savedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(offlineKey(id), JSON.stringify({ days, activities, savedAt }));
+      setLastSyncedAt(savedAt);
+    } catch (storageError) {
+      console.warn("Could not cache trip itinerary for offline use", storageError);
+    }
+  }, [id, days, activities, daysQuerySuccess, activitiesQuerySuccess, daysQueryError, activitiesQueryError]);
+
   const { data: items = [] } = useQuery({
     queryKey: ["all-collection-items"],
     queryFn: () => base44.entities.CollectionItem.list("-created_date", 500),
@@ -309,6 +330,17 @@ export default function TripOverview() {
       )}
 
       {tab === "itinerary" && (
+        <p className="mb-3 text-xs text-muted-foreground" role="status">
+          {daysQueryError || activitiesQueryError
+            ? (lastSyncedAt
+              ? `Modo sin conexión · Última sincronización: ${new Date(lastSyncedAt).toLocaleString()}`
+              : "Sin conexión y sin itinerario guardado en este dispositivo.")
+            : (lastSyncedAt
+              ? `Última sincronización: ${new Date(lastSyncedAt).toLocaleString()}`
+              : "Sincronizando itinerario…")}
+        </p>
+      )}
+      {tab === "itinerary" && (
         <section>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
@@ -345,7 +377,7 @@ export default function TripOverview() {
         </section>
       )}
 
-      {tab === "map" && <TripMap trip={trip} days={sortedDays} activities={activities} />}
+      {tab === "map" && <Suspense fallback={<Loader label={t("common.loading") || "Cargando mapa…"} />}><TripMap trip={trip} days={sortedDays} activities={activities} /></Suspense>}
       {tab === "flights" && (
         <section className="space-y-5">
           <Link
