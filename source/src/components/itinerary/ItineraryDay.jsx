@@ -6,25 +6,37 @@ import { resolvePlaceImage } from "@/lib/placeImages";
 function ActivityPhoto({ activity, destination }) {
   const [resolvedImage, setResolvedImage] = useState("");
   const [failed, setFailed] = useState(false);
+  const [primaryFailed, setPrimaryFailed] = useState(false);
+
   useEffect(() => {
-    let active = true;
     setResolvedImage("");
     setFailed(false);
-    if (activity.place_image) return () => { active = false; };
-    const name = activity.place_name || activity.title;
-    if (!name) return () => { active = false; };
-    resolvePlaceImage(name, destination || "").then((result) => {
-      if (active && result?.image) setResolvedImage(result.image);
-      else if (active) setFailed(true);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+    setPrimaryFailed(false);
   }, [activity.id, activity.place_image, activity.place_name, activity.title, destination]);
 
-  const src = activity.place_image || resolvedImage;
+  useEffect(() => {
+    let active = true;
+    if (activity.place_image && !primaryFailed) return () => { active = false; };
+    const name = activity.place_name || activity.title;
+    if (!name) { setFailed(true); return () => { active = false; }; }
+    setFailed(false);
+    resolvePlaceImage(name, destination || "").then((result) => {
+      if (!active) return;
+      if (result?.image && result.image !== activity.place_image) setResolvedImage(result.image);
+      else setFailed(true);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [activity.id, activity.place_image, activity.place_name, activity.title, destination, primaryFailed]);
+
+  const src = activity.place_image && !primaryFailed ? activity.place_image : resolvedImage;
   return (
     <div className="w-[76px] h-[76px] sm:w-24 sm:h-20 rounded-lg overflow-hidden shrink-0 bg-secondary/40 border border-border/60">
       {src ? (
-        <img src={src} alt={activity.place_name || activity.title || ""} loading="lazy" referrerPolicy="no-referrer" onError={() => { setResolvedImage(""); setFailed(true); }} className="h-full w-full object-cover" />
+        <img src={src} alt={activity.place_name || activity.title || ""} loading="lazy" referrerPolicy="no-referrer" onError={() => {
+          if (activity.place_image && !primaryFailed) { setPrimaryFailed(true); return; }
+          setResolvedImage("");
+          setFailed(true);
+        }} className="h-full w-full object-cover" />
       ) : (
         <div className="h-full w-full flex flex-col items-center justify-center gap-1 text-muted-foreground" aria-label={failed ? "No hay una fotografía verificada" : "Buscando fotografía"}>
           <ImageOff className="w-4 h-4 opacity-60" />
