@@ -12,7 +12,7 @@ import "@/components/trip/travel-experience.css";
 export default function Trips() {
   const { t } = useI18n();
   const [tab, setTab] = useState("upcoming");
-  const { data: trips = [], isLoading } = useQuery({
+  const { data: trips = [], isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["my-trips"],
     queryFn: () => base44.entities.Trip.list("-start_date", 100),
   });
@@ -42,6 +42,14 @@ export default function Trips() {
 
       {isLoading ? (
         <Loader label={t("trips.loadingTrips")} />
+      ) : isError ? (
+        <section role="alert" className="rounded-3xl border border-destructive/30 bg-destructive/5 p-6 space-y-3">
+          <h2 className="font-display text-xl font-medium">{t("trips.loadFailed") || "No se pudieron cargar tus viajes"}</h2>
+          <p className="text-sm text-muted-foreground">{error?.message || t("common.connectionTryAgain") || "Comprueba la conexión e inténtalo de nuevo."}</p>
+          <button type="button" onClick={() => refetch()} disabled={isFetching} className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60">
+            {isFetching ? (t("common.loading") || "Reintentando…") : (t("common.retry") || "Reintentar")}
+          </button>
+        </section>
       ) : list.length === 0 ? (
         <EmptyState
           icon={Luggage}
