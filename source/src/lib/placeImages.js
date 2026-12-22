@@ -199,7 +199,16 @@ export async function resolveImageForPlace(place) {
   if (source === "none") payload.businessOnly = true;
   // Una foto verificada se guarda en el catálogo (solo lugares con entidad).
   if (place.id && !String(place.id).startsWith("osm_")) payload.place_id = place.id;
-  return invokeResolve(payload);
+  return invokeResolve(payload).then((result) => {
+    if (result?.image) return result;
+    // For landmark-type places, try an exact/contextual Wikimedia article
+    // photo if the image service has no result. Business categories are
+    // deliberately excluded to avoid showing a namesake's unrelated photo.
+    if (!NO_SEARCH_CATEGORIES.has(normalizeCategory(place.category))) {
+      return resolveWikipediaPhoto(place.name, place.destination || place.country || "");
+    }
+    return null;
+  });
 }
 
 export async function batchResolvePlaceImages(items) {
