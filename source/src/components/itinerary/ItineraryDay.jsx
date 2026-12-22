@@ -1,5 +1,39 @@
-import { Clock, MapPin, Pencil, Trash2, ArrowUp, ArrowDown, Plus, Check, Circle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clock, MapPin, Pencil, Trash2, ArrowUp, ArrowDown, Plus, Check, Circle, ImageOff } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
+import { resolvePlaceImage } from "@/lib/placeImages";
+
+function ActivityPhoto({ activity, destination }) {
+  const [resolvedImage, setResolvedImage] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setResolvedImage("");
+    setFailed(false);
+    if (activity.place_image) return () => { active = false; };
+    const name = activity.place_name || activity.title;
+    if (!name) return () => { active = false; };
+    resolvePlaceImage(name, destination || "").then((result) => {
+      if (active && result?.image) setResolvedImage(result.image);
+      else if (active) setFailed(true);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [activity.id, activity.place_image, activity.place_name, activity.title, destination]);
+
+  const src = activity.place_image || resolvedImage;
+  return (
+    <div className="w-[76px] h-[76px] sm:w-24 sm:h-20 rounded-lg overflow-hidden shrink-0 bg-secondary/40 border border-border/60">
+      {src ? (
+        <img src={src} alt={activity.place_name || activity.title || ""} loading="lazy" referrerPolicy="no-referrer" onError={() => { setResolvedImage(""); setFailed(true); }} className="h-full w-full object-cover" />
+      ) : (
+        <div className="h-full w-full flex flex-col items-center justify-center gap-1 text-muted-foreground" aria-label={failed ? "No hay una fotografía verificada" : "Buscando fotografía"}>
+          <ImageOff className="w-4 h-4 opacity-60" />
+          <span className="text-[9px]">{failed ? "Sin foto" : "Cargando…"}</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const PLACE_NAMES_ES = {
   "eiffel tower": "Torre Eiffel",
@@ -35,7 +69,7 @@ function displayActivityTitle(title, placeName, language) {
   return result;
 }
 
-export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete, onMove, completedIds = [], onToggleComplete, currentActivityId = null }) {
+export default function ItineraryDay({ day, activities, destination = "", onAdd, onEdit, onDelete, onMove, completedIds = [], onToggleComplete, currentActivityId = null }) {
   const { t, language } = useI18n();
   const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
   const sorted = [...activities].sort((a, b) => (a.order || 0) - (b.order || 0) || (a.start_time || "").localeCompare(b.start_time || ""));
@@ -67,9 +101,7 @@ export default function ItineraryDay({ day, activities, onAdd, onEdit, onDelete,
                 <span className={`absolute left-1.5 top-1.5 w-3 h-3 rounded-full border-2 ${completed ? "border-primary bg-primary" : current ? "border-primary bg-primary/20" : "border-primary bg-card"}`} />
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 flex gap-3">
-                    {a.place_image && (
-                      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 cover-img" style={{ backgroundImage: `url(${a.place_image})` }} />
-                    )}
+                    <ActivityPhoto activity={a} destination={destination} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         {a.start_time && <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{a.start_time}{a.end_time ? ` – ${a.end_time}` : ""}</span>}
