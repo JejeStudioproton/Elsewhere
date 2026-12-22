@@ -170,7 +170,8 @@ export default function Plan() {
             <div className="space-y-2">
               <Label>{t("plan.destination")}</Label>
               <SearchAutocomplete
-                placeholder={t("plan.destinationPlaceholder")}
+                dataTour="plan-destination"
+                placeholder={t("plan.destinationPlaceholder")
                 onSelect={selectDestination}
               />
               {form.destination && (
