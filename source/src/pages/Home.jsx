@@ -161,7 +161,7 @@ export default function Home() {
           <p className="mt-4 text-sm md:text-base opacity-90 max-w-md mx-auto leading-relaxed">
             {t("home.heroDesc")}
           </p>
-          <Link to="/plan" className="inline-flex items-center gap-2 mt-7 px-7 py-3.5 rounded-full bg-white text-primary text-sm font-medium hover:bg-white/90 transition">
+          <Link to="/plan" data-tour="home-plan-button" className="inline-flex items-center gap-2 mt-7 px-7 py-3.5 rounded-full bg-white text-primary text-sm font-medium hover:bg-white/90 transition">
             <Plus className="w-4 h-4" />
             {t("home.planNewTrip")}
           </Link>
