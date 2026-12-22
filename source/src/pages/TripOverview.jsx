@@ -64,18 +64,18 @@ export default function TripOverview() {
     queryKey: ["trip", id],
     queryFn: () => base44.entities.Trip.get(id),
   });
-  const { data: days = [], isSuccess: daysQuerySuccess, isError: daysQueryError } = useQuery({
+  const { data: days = [], isSuccess: daysQuerySuccess, isError: daysQueryError, isFetchedAfterMount: daysFetchedAfterMount } = useQuery({
     queryKey: ["trip-days", id],
     queryFn: () => base44.entities.TripDay.filter({ trip_id: id }, "day_number", 100),
     initialData: () => Array.isArray(offlineSnapshot.days) ? offlineSnapshot.days : undefined,
   });
-  const { data: activities = [], isSuccess: activitiesQuerySuccess, isError: activitiesQueryError } = useQuery({
+  const { data: activities = [], isSuccess: activitiesQuerySuccess, isError: activitiesQueryError, isFetchedAfterMount: activitiesFetchedAfterMount } = useQuery({
     queryKey: ["trip-activities", id],
     queryFn: () => base44.entities.Activity.filter({ trip_id: id }, "order", 500),
     initialData: () => Array.isArray(offlineSnapshot.activities) ? offlineSnapshot.activities : undefined,
   });
   useEffect(() => {
-    if (!daysQuerySuccess || !activitiesQuerySuccess || daysQueryError || activitiesQueryError) return;
+    if (!daysQuerySuccess || !activitiesQuerySuccess || !daysFetchedAfterMount || !activitiesFetchedAfterMount || daysQueryError || activitiesQueryError) return;
     const savedAt = new Date().toISOString();
     try {
       localStorage.setItem(offlineKey(id), JSON.stringify({ days, activities, savedAt }));
@@ -83,7 +83,7 @@ export default function TripOverview() {
     } catch (storageError) {
       console.warn("Could not cache trip itinerary for offline use", storageError);
     }
-  }, [id, days, activities, daysQuerySuccess, activitiesQuerySuccess, daysQueryError, activitiesQueryError]);
+  }, [id, days, activities, daysQuerySuccess, activitiesQuerySuccess, daysQueryError, activitiesQueryError, daysFetchedAfterMount, activitiesFetchedAfterMount]);
 
   const { data: items = [] } = useQuery({
     queryKey: ["all-collection-items"],
