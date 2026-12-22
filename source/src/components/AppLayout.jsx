@@ -19,7 +19,7 @@ export default function AppLayout() {
   // who have never been shown it. Keep the receipt per account on this device.
   useEffect(() => {
     if (!user?.id) return;
-    const seenKey = `elsewhere:tutorial-seen:${user.id}`;
+    const seenKey = `elsewhere:tutorial-seen:v2:${user.id}`;
     try {
       if (window.sessionStorage.getItem("elsewhere:start-tutorial-after-onboarding") === "1") {
         window.sessionStorage.removeItem("elsewhere:start-tutorial-after-onboarding");
