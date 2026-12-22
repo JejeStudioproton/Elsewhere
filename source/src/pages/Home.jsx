@@ -105,7 +105,19 @@ export default function Home() {
       </div>
 
       {/* Stable hero: keep the same image and headline regardless of trip status. */}
-      <div className="relative rounded-[2rem] overflow-hidden h-80 md:h-[28rem] cover-img" style={{ backgroundImage: `url(${HOME_HERO})` }}>
+      <div className="relative rounded-[2rem] overflow-hidden h-80 md:h-[28rem] bg-muted">
+        <img
+          src={HOME_HERO}
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          decoding="async"
+          onError={(event) => {
+            const fallback = "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=85";
+            if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback;
+          }}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" />
         <div className="absolute inset-0 flex flex-col items-center justify-end md:justify-center text-center text-white px-6 pb-10 md:pb-0">
           <p className="text-xs uppercase tracking-[0.3em] opacity-80">Elsewhere</p>
