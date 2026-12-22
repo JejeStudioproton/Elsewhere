@@ -39,7 +39,8 @@ export default function ItineraryQualityPanel({ days, activities }) {
             found.push({ key: "overlap-" + activity.id + "-" + next.id, kind: "overlap", first: activity.title, second: next.title, day: day.day_number });
           }
         }
-        if ((!Number.isFinite(Number(activity.place_lat)) || !Number.isFinite(Number(activity.place_lng))) && !activity.place_name) {
+        const hasCoordinates = activity.place_lat !== null && activity.place_lat !== undefined && activity.place_lat !== "" && activity.place_lng !== null && activity.place_lng !== undefined && activity.place_lng !== "" && Number.isFinite(Number(activity.place_lat)) && Number.isFinite(Number(activity.place_lng));
+        if (!hasCoordinates) {
           found.push({ key: "place-" + activity.id, kind: "place", title: activity.title, day: day.day_number });
         }
       }
@@ -53,7 +54,7 @@ export default function ItineraryQualityPanel({ days, activities }) {
     if (issue.kind === "busy") return es ? "Día " + issue.day + ": " + issue.count + " actividades. Revisa si el ritmo es realista." : "Day " + issue.day + ": " + issue.count + " activities. Check whether the pace is realistic.";
     if (issue.kind === "time") return es ? "Revisa las horas de «" + issue.title + "»: la hora de fin debe ser posterior al inicio." : "Check the times for “" + issue.title + "”: end time should be after start.";
     if (issue.kind === "overlap") return es ? "Día " + issue.day + ": «" + issue.first + "» se solapa con «" + issue.second + "»." : "Day " + issue.day + ": “" + issue.first + "” overlaps with “" + issue.second + "”.";
-    return es ? "«" + issue.title + "» no tiene un lugar asociado; no aparecerá como punto en el mapa." : "“" + issue.title + "” has no place attached and won't appear as a map point.";
+    return es ? "«" + issue.title + "» no tiene coordenadas verificadas y puede no aparecer en el mapa." : "“" + issue.title + "” has no verified coordinates and may not appear on the map.";
   };
 
   return (
