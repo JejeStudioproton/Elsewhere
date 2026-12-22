@@ -8,7 +8,7 @@ function minutes(value) {
   return hours * 60 + mins;
 }
 
-export default function ItineraryQualityPanel({ days, activities }) {
+export default function ItineraryQualityPanel({ days, activities, trip }) {
   const { language } = useI18n();
   const issues = useMemo(() => {
     const found = [];
@@ -18,6 +18,9 @@ export default function ItineraryQualityPanel({ days, activities }) {
     });
 
     for (const day of days || []) {
+      if (day.date && trip?.start_date && day.date < trip.start_date || day.date && trip?.end_date && day.date > trip.end_date) {
+        found.push({ key: "date-" + day.id, kind: "date", day: day.day_number, date: day.date });
+      }
       const dayActivities = (byDay.get(day.id) || []).slice().sort((a, b) => {
         const aTime = minutes(a.start_time);
         const bTime = minutes(b.start_time);
@@ -46,11 +49,12 @@ export default function ItineraryQualityPanel({ days, activities }) {
       }
     }
     return found.slice(0, 8);
-  }, [days, activities]);
+  }, [days, activities, trip?.start_date, trip?.end_date]);
 
   if (!issues.length) return null;
   const es = language === "Spanish";
   const text = (issue) => {
+    if (issue.kind === "date") return es ? "El día " + issue.day + " queda fuera de las fechas del viaje." : "Day " + issue.day + " falls outside the trip dates.";
     if (issue.kind === "busy") return es ? "Día " + issue.day + ": " + issue.count + " actividades. Revisa si el ritmo es realista." : "Day " + issue.day + ": " + issue.count + " activities. Check whether the pace is realistic.";
     if (issue.kind === "time") return es ? "Revisa las horas de «" + issue.title + "»: la hora de fin debe ser posterior al inicio." : "Check the times for “" + issue.title + "”: end time should be after start.";
     if (issue.kind === "overlap") return es ? "Día " + issue.day + ": «" + issue.first + "» se solapa con «" + issue.second + "»." : "Day " + issue.day + ": “" + issue.first + "” overlaps with “" + issue.second + "”.";
