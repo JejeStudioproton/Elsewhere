@@ -14,7 +14,7 @@ function weatherStyle(code) {
   if ([95, 96, 99].includes(n)) return { Icon: CloudLightning, icon: "text-violet-600", glow: "from-violet-100/90 via-indigo-50/60 to-transparent dark:from-violet-950/50 dark:via-indigo-950/20", tile: "bg-violet-50 dark:bg-violet-950/30", symbol: "text-violet-600" };
   return { Icon: Cloud, icon: "text-slate-500", glow: "from-slate-100/80 to-transparent dark:from-slate-800/50", tile: "bg-slate-100 dark:bg-slate-800/60", symbol: "text-slate-500" };
 }
-export default function WeatherCard({ place, compact = false, editable = false, onPlaceChange, widget = false }) {
+export default function WeatherCard({ place, compact = false, editable = false, onPlaceChange, widget = false, fullscreen = false }) {
   const { t, language } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,9 +68,9 @@ export default function WeatherCard({ place, compact = false, editable = false, 
     );
   }
   return (
-    <section className={`relative isolate overflow-hidden rounded-3xl border border-border bg-card ${compact ? "p-4" : "p-5 md:p-6"}`} aria-label={t("weather.title")}>
-      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-br ${currentStyle.glow}`} />
-      <div className="relative">
+    <section className={fullscreen ? "relative isolate min-h-[calc(100vh-5rem)] overflow-hidden bg-transparent px-1 py-6 sm:px-4 md:py-10" : `relative isolate overflow-hidden rounded-3xl border border-border bg-card ${compact ? "p-4" : "p-5 md:p-6"}`} aria-label={t("weather.title")}>
+      <div aria-hidden="true" className={`pointer-events-none absolute ${fullscreen ? "inset-0 opacity-80" : "inset-x-0 top-0 h-36"} bg-gradient-to-br ${currentStyle.glow}`} />
+      <div className={`relative ${fullscreen ? "mx-auto w-full max-w-5xl" : ""}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1"><p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t("weather.title")}</p><h3 className="mt-1 truncate font-display text-xl font-medium">{data?.location ? [data.location.name, data.location.country].filter(Boolean).join(", ") : place}</h3></div>
           <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${currentStyle.tile} shadow-sm`}><WeatherIcon className={`h-9 w-9 ${currentStyle.icon}`} strokeWidth={1.8} aria-hidden="true" /></div>
