@@ -28,7 +28,7 @@ export default function Trips() {
         <p className="text-muted-foreground mt-2">{t("trips.allJourneys")}</p>
       </div>
 
-      <div className="inline-flex p-1 rounded-full bg-secondary/40 border border-border">
+      <div data-tour="trips-tabs" className="inline-flex p-1 rounded-full bg-secondary/40 border border-border">
         {["upcoming", "past"].map((tabKey) => (
           <button
             key={tabKey}
