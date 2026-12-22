@@ -287,7 +287,7 @@ export default function Explore() {
         />
       )}
       {/* Real search with autocomplete */}
-      <SearchAutocomplete autoFocus={!destination} />
+      <SearchAutocomplete autoFocus={false} dataTour="explore-search" />
 
       {destination && (
         <DestinationGuide destination={destination} tabs={availableTabs} tab={tab} setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }} />
