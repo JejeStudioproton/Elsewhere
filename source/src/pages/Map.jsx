@@ -29,7 +29,7 @@ export default function MapPage() {
     <main className="space-y-4 pb-4">
       {!isFullscreen && (
         <header className="space-y-1">
-          <h1 className="font-display text-3xl font-medium md:text-4xl">{t("map.title")}</h1>
+          <h1 data-tour="map-title" className="font-display text-3xl font-medium md:text-4xl">{t("map.title")}</h1>
           <p className="text-muted-foreground">{t("map.subtitle")}</p>
         </header>
       )}
