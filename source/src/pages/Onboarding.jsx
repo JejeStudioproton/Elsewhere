@@ -78,6 +78,8 @@ export default function Onboarding() {
     }
 
     await qc.invalidateQueries({ queryKey: ["my-preference"] });
+    // The first guided tour is triggered only after successful onboarding.
+    try { window.sessionStorage.setItem("elsewhere:start-tutorial-after-onboarding", "1"); } catch {}
     navigate("/home");
   };
 
