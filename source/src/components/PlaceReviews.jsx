@@ -155,11 +155,10 @@ export default function PlaceReviews({ place }) {
       </div>
 
       {!loading && reviews.length > 0 && (
-        <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="rounded-2xl border border-border bg-card p-4">
           <div className="space-y-2">{distribution.map(({ score, count }) => (
             <div key={score} className="flex items-center gap-2 text-xs"><span className="w-10 shrink-0">{score} estrellas</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-amber-400" style={{ width: `${reviews.length ? count / reviews.length * 100 : 0}%` }} /></div><span className="w-5 text-right text-muted-foreground">{count}</span></div>
           ))}</div>
-          <p className="self-center text-sm leading-6 text-muted-foreground">La media se calcula con las valoraciones publicadas. La fecha de visita es indicada por cada usuario y no está verificada.</p>
         </div>
       )}
 
