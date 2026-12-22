@@ -1,136 +1,121 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Compass, MapPinned, CalendarDays, Luggage, Sparkles, ArrowLeft, ArrowRight, X, Check } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, X, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 
 const STEPS = [
-  { key: "welcome", icon: Sparkles, route: null },
-  { key: "explore", icon: Compass, route: "/explore" },
-  { key: "plan", icon: CalendarDays, route: "/plan" },
-  { key: "trips", icon: Luggage, route: "/trips" },
-  { key: "map", icon: MapPinned, route: "/map" },
-  { key: "finish", icon: Check, route: null },
+  { route: "/home", target: '[data-tour="home-title"]', key: "home" },
+  { route: "/explore", target: '[data-tour="explore-title"]', key: "explore" },
+  { route: "/plan", target: '[data-tour="plan-title"]', key: "plan" },
+  { route: "/trips", target: '[data-tour="trips-title"]', key: "trips" },
+  { route: "/map", target: '[data-tour="map-title"]', key: "map" },
+  { route: "/map", target: '[data-tour="nav-map"]', key: "finish" },
 ];
 
 const COPY = {
   Spanish: {
-    eyebrow: "TU PRIMER VIAJE, MEJOR ORGANIZADO",
-    welcomeTitle: "Bienvenido a Elsewhere",
-    welcomeBody: "Una guía breve para descubrir lugares, crear un itinerario realista y tener todo tu viaje organizado en un mismo sitio.",
-    exploreTitle: "Encuentra lugares que encajen contigo",
-    exploreBody: "Explora destinos y lugares, abre sus fichas para revisar la información disponible y guarda tus favoritos para decidir después.",
-    exploreTip: "Consejo: guarda primero los lugares que de verdad te interesan.",
-    planTitle: "Convierte ideas en un plan",
-    planBody: "Define destino, fechas, viajeros, presupuesto y estilo. Después podrás organizar las visitas por días y ajustar el ritmo a tu manera.",
-    planTip: "Consejo: deja huecos para comer, desplazarte y descubrir algo sin planear.",
-    tripsTitle: "Todo el viaje, bajo control",
-    tripsBody: "En Mis viajes puedes volver a tus planes, revisar el itinerario y mantener a mano los preparativos. Comprueba siempre los datos de horarios y reservas.",
-    tripsTip: "Importante: una sugerencia no equivale a una reserva confirmada.",
-    mapTitle: "Entiende dónde está todo",
-    mapBody: "Usa el mapa para situar los lugares y preparar el recorrido. La disponibilidad de rutas y tiempos depende de los datos que haya para cada sitio.",
-    mapTip: "Consejo: agrupa las visitas cercanas para reducir desplazamientos.",
-    finishTitle: "Ya puedes empezar",
-    finishBody: "No necesitas completar todo ahora. Empieza por explorar o crea un viaje cuando tengas destino y fechas.",
-    finishTip: "Puedes volver a abrir esta guía desde el icono de ayuda de la parte superior.",
-    skip: "Saltar guía",
-    next: "Siguiente",
-    previous: "Anterior",
-    open: "Abrir sección",
-    finish: "Empezar a explorar",
-    close: "Cerrar tutorial",
-    step: "Paso",
-    of: "de",
+    homeTitle: "Tu espacio de viaje", homeBody: "Aquí tienes una visión general de tus viajes, ideas y recomendaciones. Este es tu punto de partida.",
+    exploreTitle: "Descubre lugares", exploreBody: "Desde Explorar puedes buscar destinos y lugares reales. Abre sus fichas y guarda los que te interesen.",
+    planTitle: "Crea un viaje", planBody: "Pulsa aquí para empezar un plan: elige destino, fechas, viajeros, presupuesto y estilo.",
+    tripsTitle: "Tus viajes, reunidos", tripsBody: "Aquí volverás a tus viajes guardados para consultar y organizar sus itinerarios.",
+    mapTitle: "Oriéntate en el mapa", mapBody: "Sitúa los lugares y explora la zona para preparar mejor tus desplazamientos.",
+    finishTitle: "Ya conoces lo esencial", finishBody: "Puedes moverte por la app y volver a abrir esta guía desde el icono de ayuda cuando quieras.",
+    next: "Siguiente", back: "Anterior", skip: "Saltar", finish: "Terminar", close: "Cerrar guía", step: "PASO",
   },
   English: {
-    eyebrow: "YOUR FIRST TRIP, BETTER ORGANISED",
-    welcomeTitle: "Welcome to Elsewhere",
-    welcomeBody: "A quick guide to discover places, build a realistic itinerary and keep your trip organised in one place.",
-    exploreTitle: "Find places that fit you",
-    exploreBody: "Explore destinations and places, open their details to review available information, and save favourites for later.",
-    exploreTip: "Tip: save the places you genuinely want to visit.",
-    planTitle: "Turn ideas into a plan",
-    planBody: "Set your destination, dates, travellers, budget and style. Then organise visits by day and adjust the pace to suit you.",
-    planTip: "Tip: leave room for meals, travel time and unplanned discoveries.",
-    tripsTitle: "Keep the whole trip in view",
-    tripsBody: "Return to your plans, review your itinerary and keep preparations handy in My trips. Always verify times and booking details.",
-    tripsTip: "Important: a suggestion is not a confirmed booking.",
-    mapTitle: "See where everything is",
-    mapBody: "Use the map to locate places and prepare your route. Route and travel-time availability depends on the data available for each place.",
-    mapTip: "Tip: group nearby visits to reduce travel time.",
-    finishTitle: "You're ready to begin",
-    finishBody: "You don't need to complete everything now. Start exploring or create a trip when you know your destination and dates.",
-    finishTip: "You can reopen this guide from the help icon at the top.",
-    skip: "Skip guide",
-    next: "Next",
-    previous: "Back",
-    open: "Open section",
-    finish: "Start exploring",
-    close: "Close tutorial",
-    step: "Step",
-    of: "of",
+    homeTitle: "Your travel space", homeBody: "Get an overview of your trips, ideas and recommendations. This is your starting point.",
+    exploreTitle: "Discover places", exploreBody: "Search for destinations and real places in Explore. Open details and save the ones you like.",
+    planTitle: "Create a trip", planBody: "Start a plan here: choose your destination, dates, travellers, budget and travel style.",
+    tripsTitle: "All your trips in one place", tripsBody: "Return here to find saved trips and review or organise their itineraries.",
+    mapTitle: "Find your way around", mapBody: "Locate places and explore the area to plan your journeys more effectively.",
+    finishTitle: "You're ready to go", finishBody: "Explore the app and reopen this guide from the help icon whenever you need it.",
+    next: "Next", back: "Back", skip: "Skip", finish: "Finish", close: "Close guide", step: "STEP",
   },
 };
 
-export default function NewUserTutorial({ open, onClose, preference }) {
+export default function NewUserTutorial({ open, onClose }) {
   const { language } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const [index, setIndex] = useState(0);
+  const [targetRect, setTargetRect] = useState(null);
   const copy = COPY[language] || COPY.English;
   const step = STEPS[index];
-  const Icon = step.icon;
   const finalStep = index === STEPS.length - 1;
-  const displayName = String(preference?.name || "").trim();
-  const interestLabels = Array.isArray(preference?.interests) ? preference.interests.filter((item) => typeof item === "string" && item.trim()).slice(0, 3) : [];
 
   useEffect(() => {
-    if (!open) setIndex(0);
-  }, [open]);
+    if (!open) { setIndex(0); setTargetRect(null); return; }
+    if (location.pathname !== step.route) {
+      navigate(step.route);
+      return;
+    }
+    let frame;
+    let cancelled = false;
+    const locate = () => {
+      if (cancelled) return;
+      const element = document.querySelector(step.target);
+      if (element) {
+        const rect = element.getBoundingClientRect();
+        setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+      } else {
+        const heading = document.querySelector("main h1, main h2, h1, h2");
+        if (heading) {
+          const rect = heading.getBoundingClientRect();
+          setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+        } else setTargetRect(null);
+      }
+    };
+    frame = window.requestAnimationFrame(() => window.setTimeout(locate, 100));
+    const onResize = () => locate();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onResize, true);
+    const observer = new MutationObserver(locate);
+    observer.observe(document.body, { childList: true, subtree: true });
+    locate();
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onResize, true);
+      observer.disconnect();
+    };
+  }, [open, index, location.pathname, step, navigate]);
 
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (event) => {
       if (event.key === "Escape") onClose();
-      if (event.key === "ArrowRight") setIndex((current) => Math.min(current + 1, STEPS.length - 1));
-      if (event.key === "ArrowLeft") setIndex((current) => Math.max(current - 1, 0));
+      if (event.key === "ArrowRight") advance();
+      if (event.key === "ArrowLeft") setIndex((current) => Math.max(0, current - 1));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  });
 
   if (!open) return null;
-
+  const advance = () => {
+    if (finalStep) { onClose(); navigate("/home"); return; }
+    const next = index + 1;
+    setIndex(next);
+    navigate(STEPS[next].route);
+  };
   const title = copy[step.key + "Title"];
   const body = copy[step.key + "Body"];
-  const tip = copy[step.key + "Tip"];
-
-  const advance = () => {
-    if (finalStep) {
-      onClose();
-      navigate("/explore");
-      return;
-    }
-    if (step.route) navigate(step.route);
-    setIndex((current) => Math.min(current + 1, STEPS.length - 1));
-  };
+  const tooltipTop = targetRect ? (targetRect.top + targetRect.height + 16 + 220 < window.innerHeight ? targetRect.top + targetRect.height + 14 : Math.max(12, targetRect.top - 210)) : null;
+  const tooltipLeft = targetRect ? Math.min(Math.max(12, targetRect.left + targetRect.width / 2 - 160), window.innerWidth - 332) : null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-[#15231f]/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" role="presentation">
-      <section role="dialog" aria-modal="true" aria-labelledby="elsewhere-tutorial-title" aria-describedby="elsewhere-tutorial-description" className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-border bg-card text-card-foreground shadow-2xl">
-        <div className="h-1.5 w-full bg-secondary"><div className="h-full bg-primary transition-all duration-300" style={{ width: ((index + 1) / STEPS.length) * 100 + "%" }} /></div>
-        <button type="button" onClick={onClose} aria-label={copy.close} className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><X className="h-5 w-5" /></button>
-        <div className="p-6 pt-8 sm:p-9">
-          <div className="mb-6 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground"><span>{copy.eyebrow}</span><span className="ml-auto mr-10 whitespace-nowrap">{copy.step} {index + 1} {copy.of} {STEPS.length}</span></div>
-          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Icon className="h-7 w-7" /></div>
-          <h2 id="elsewhere-tutorial-title" className="font-display text-3xl font-medium leading-tight tracking-tight">{step.key === "welcome" && displayName ? (language === "Spanish" ? "Bienvenido/a, " : "Welcome, ") + displayName : title}</h2>
-          <p id="elsewhere-tutorial-description" className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">{body}</p>
-          {step.key === "welcome" && interestLabels.length > 0 && <div className="mt-4 flex flex-wrap gap-2" aria-label={language === "Spanish" ? "Tus intereses" : "Your interests"}>{interestLabels.map((interest) => <span key={interest} className="rounded-full border border-border bg-muted/50 px-3 py-1 text-xs text-muted-foreground">{interest}</span>)}</div>}
-          {tip && <div className="mt-5 flex gap-3 rounded-2xl border border-primary/10 bg-primary/[0.045] p-4"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><p className="text-sm leading-5">{tip}</p></div>}
-          <div className="mt-8 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => index === 0 ? onClose() : setIndex((current) => current - 1)} className="inline-flex min-h-7 items-center gap-1 rounded-full px-2 text-[11px] font-normal text-muted-foreground/60 transition hover:bg-muted/60 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{index === 0 ? copy.skip : <><ArrowLeft className="h-4 w-4" />{copy.previous}</>}</button>
-            <button type="button" onClick={advance} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">{finalStep ? copy.finish : step.route ? copy.open : copy.next}{finalStep ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}</button>
-          </div>
-          <p className="mt-4 text-center text-[11px] text-muted-foreground">Elsewhere · {copy.step} {index + 1}/{STEPS.length}</p>
-        </div>
+    <div className="fixed inset-0 z-[120] pointer-events-none" aria-live="polite">
+      {targetRect && <>
+        <div className="fixed rounded-2xl border-2 border-[#D8C7A6] shadow-[0_0_0_9999px_rgba(12,24,21,0.68)] transition-all duration-300" style={{ top: targetRect.top - 5, left: targetRect.left - 5, width: targetRect.width + 10, height: targetRect.height + 10, pointerEvents: "none" }} />
+        <div className="fixed h-2.5 w-2.5 rounded-full bg-[#D8C7A6] shadow-[0_0_0_6px_rgba(216,199,166,0.2)]" style={{ top: targetRect.top + targetRect.height + 1, left: targetRect.left + targetRect.width / 2 - 5 }} />
+      </>}
+      <section role="dialog" aria-modal="false" aria-labelledby="tour-title" className="pointer-events-auto fixed w-[min(320px,calc(100vw-24px))] rounded-2xl border border-white/10 bg-[#183B35] p-5 text-[#F7F4EE] shadow-2xl transition-all duration-300" style={targetRect ? { top: tooltipTop, left: tooltipLeft } : { bottom: 24, left: 12 }}>
+        <div className="mb-3 flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-[#D8C7A6]"><Sparkles className="h-3.5 w-3.5" />{copy.step} {index + 1} / {STEPS.length}</span><button type="button" onClick={onClose} aria-label={copy.close} className="rounded-full p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button></div>
+        <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#D8C7A6] transition-all" style={{ width: ((index + 1) / STEPS.length) * 100 + "%" }} /></div>
+        <h2 id="tour-title" className="font-display text-xl font-medium leading-tight">{title}</h2>
+        <p className="mt-2 text-sm leading-5 text-white/75">{body}</p>
+        <div className="mt-5 flex items-center justify-between gap-2"><button type="button" onClick={() => index === 0 ? onClose() : (setIndex(index - 1), navigate(STEPS[index - 1].route))} className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] text-white/45 transition hover:text-white/80">{index === 0 ? copy.skip : <><ArrowLeft className="h-3 w-3" />{copy.back}</>}</button><button type="button" onClick={advance} className="inline-flex items-center gap-2 rounded-full bg-[#D8C7A6] px-4 py-2 text-xs font-semibold text-[#183B35] transition hover:brightness-105">{finalStep ? copy.finish : copy.next}<ArrowRight className="h-3.5 w-3.5" /></button></div>
       </section>
     </div>
   );
