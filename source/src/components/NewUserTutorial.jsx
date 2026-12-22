@@ -14,21 +14,21 @@ const STEPS = [
 
 const COPY = {
   Spanish: {
-    homeTitle: "Empieza a planificar", homeBody: "Este botón abre el formulario para crear un viaje. Después podrás elegir destino, fechas, viajeros y presupuesto. Pulsa «Continuar» para ver dónde está; no se creará ningún viaje durante la guía.",
-    exploreTitle: "Busca un destino", exploreBody: "Pulsa el campo de búsqueda y escribe una ciudad, región o país. Elige una sugerencia para consultar lugares reales; también puedes investigar el texto escrito si no aparece una sugerencia adecuada.",
-    planTitle: "Elige el destino del viaje", planBody: "Este campo busca destinos para tu nuevo viaje. Selecciona un resultado para guardar su ubicación y, en este primer paso, completa también el nombre y las fechas cuando estés listo. La guía no enviará el formulario.",
-    tripsTitle: "Cambia entre tus viajes", tripsBody: "Estos controles separan los viajes próximos o en preparación de los ya terminados. Si la lista está vacía, crea primero un viaje desde «Planificar»; esta pantalla no inventa viajes de ejemplo.",
-    mapTitle: "Amplía el mapa", mapBody: "Este botón abre el mapa en una vista más amplia. Desde el mapa puedes explorar ubicaciones y usar los marcadores disponibles para consultar lugares.",
-    finishTitle: "Recarga el mapa si falla", finishBody: "Si el mapa no termina de cargar, usa este botón para volver a cargarlo. La guía termina aquí; puedes cerrarla en cualquier momento sin modificar tus viajes.",
+    homeTitle: "Crea un viaje desde aquí", homeBody: "El botón resaltado «Planificar» abre el formulario para preparar un viaje nuevo. Allí podrás indicar destino, fechas y otros detalles. En esta guía solo te mostramos dónde está: no se creará ni guardará ningún viaje."
+    exploreTitle: "Explora lugares por nombre", exploreBody: "El campo resaltado sirve para buscar una ciudad, una región o un lugar concreto. Escribe el nombre y espera los resultados; abre el que te interese para consultar su información. No hace falta escribir nada durante el tutorial."
+    planTitle: "Indica dónde quieres viajar", planBody: "Empieza por el campo resaltado para buscar el destino. Selecciona una sugerencia para asociar el lugar correcto al viaje. Después podrás completar el resto del formulario, como las fechas y el nombre; esta guía no enviará ni guardará nada.
+    tripsTitle: "Organiza tus viajes", tripsBody: "Las pestañas resaltadas permiten cambiar entre las categorías de viajes disponibles. Úsalas para localizar un viaje en preparación o consultar los que ya has terminado. Si no aparece ninguno, comprueba que hayas creado un viaje primero.
+    mapTitle: "Abre el mapa ampliado", mapBody: "Pulsa el botón resaltado para ampliar la vista del mapa y disponer de más espacio para orientarte. Después puedes moverte por el mapa y seleccionar los marcadores que estén disponibles para consultar lugares.
+    finishTitle: "Qué hacer si el mapa no carga", finishBody: "El botón resaltado vuelve a intentar cargar el mapa. Úsalo si ves el mapa vacío o si los datos no aparecen después de esperar. Has terminado la guía: puedes cerrarla sin modificar tus viajes.
     next: "Continuar", back: "Atrás", skip: "Omitir guía", finish: "Finalizar", close: "Cerrar guía", step: "GUÍA",
   },
   English: {
-    homeTitle: "Start planning", homeBody: "This button opens the form to create a trip. You can then choose a destination, dates, travellers and budget. Select Continue to see it; the guide will not create a trip.",
-    exploreTitle: "Search for a destination", exploreBody: "Use this search field to enter a city, region or country. Choose a suggestion to explore real places, or search the text directly if no suitable suggestion appears.",
-    planTitle: "Choose your trip destination", planBody: "This field searches destinations for your new trip. Select a result to keep its location; you can also enter the trip name and dates when ready. The guide will not submit the form.",
-    tripsTitle: "Switch between your trips", tripsBody: "These controls separate upcoming or in-planning trips from completed ones. If the list is empty, create a trip from Plan first; this screen does not invent sample trips.",
-    mapTitle: "Expand the map", mapBody: "This button opens the map in a larger view. Explore locations and use available markers to inspect places.",
-    finishTitle: "Reload the map if needed", finishBody: "If the map does not finish loading, use this button to reload it. The guide ends here; you can close it at any time without changing your trips.",
+    homeTitle: "Create a trip from here", homeBody: "The highlighted Plan button opens the form for a new trip. There you can enter a destination, dates and other details. This guide only points it out; it will not create or save a trip.
+    exploreTitle: "Find places by name", exploreBody: "Use the highlighted field to search for a city, region or specific place. Type a name and wait for the results, then open a result to see its information. You do not need to type anything during this guide.
+    planTitle: "Choose where you want to go", planBody: "Start with the highlighted destination field. Choose a suggestion to attach the correct place to your trip. You can then complete the remaining details, such as dates and trip name; this guide will not submit or save the form.
+    tripsTitle: "Organise your trips", tripsBody: "The highlighted tabs switch between the available trip categories. Use them to find a trip you are preparing or review completed trips. If none appear, check that you have created a trip first.
+    mapTitle: "Open the expanded map", mapBody: "Select the highlighted button to give the map more room and make it easier to navigate. You can then move around and select available markers to inspect places.
+    finishTitle: "If the map does not load", finishBody: "The highlighted button retries loading the map. Use it if the map stays blank or its data does not appear after waiting. You have reached the end of the guide; closing it will not change your trips.
     next: "Continue", back: "Back", skip: "Skip guide", finish: "Finish", close: "Close guide", step: "GUIDE",
   },
 };
@@ -39,6 +39,7 @@ export default function NewUserTutorial({ open, onClose }) {
   const location = useLocation();
   const [index, setIndex] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
+  const [cardSide, setCardSide] = useState("bottom");
   const cardRef = useRef(null);
   const copy = COPY[language] || COPY.English;
   const step = STEPS[index];
@@ -69,6 +70,8 @@ export default function NewUserTutorial({ open, onClose }) {
         return;
       }
       setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+      // Keep the explanation on the opposite side of the highlighted control.
+      setCardSide(rect.top + rect.height / 2 > window.innerHeight / 2 ? "top" : "bottom");
     };
     frame = window.requestAnimationFrame(() => { timer = window.setTimeout(locate, 100); });
     const onResize = () => locate();
@@ -131,7 +134,7 @@ export default function NewUserTutorial({ open, onClose }) {
         role="dialog"
         aria-modal="false"
         aria-labelledby="tour-title"
-        className="pointer-events-auto fixed bottom-3 left-1/2 w-[min(360px,calc(100vw-24px))] max-h-[min(72dvh,560px)] -translate-x-1/2 overflow-y-auto rounded-xl border border-[#183B35]/10 bg-[#F7F4EE] p-4 text-[#202522] shadow-[0_12px_36px_rgba(0,0,0,0.18)]"
+        className={"pointer-events-auto fixed left-1/2 w-[min(390px,calc(100vw-24px))] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-xl border border-[#183B35]/10 bg-[#F7F4EE] p-4 text-[#202522] shadow-[0_12px_36px_rgba(0,0,0,0.18)] " + (cardSide === "top" ? "top-3 max-h-[min(44dvh,340px)]" : "bottom-3 max-h-[min(44dvh,340px)]")}
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <span className="text-[10px] font-semibold tracking-[0.14em] text-[#64736B]">{copy.step} · {String(index + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}</span>
