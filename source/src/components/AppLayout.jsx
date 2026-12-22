@@ -1,17 +1,32 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, MapPinned } from "lucide-react";
+import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp } from "lucide-react";
+import NewUserTutorial from "@/components/NewUserTutorial";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
   const { user } = useAuth();
   const location = useLocation();
   const qc = useQueryClient();
-  const { t, setLanguage } = useI18n();
+  const { t, setLanguage, language } = useI18n();
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+
+  // Start the guided tour only after a new user completes onboarding.
+  // Existing users can reopen it any time from the help button.
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem("elsewhere:start-tutorial-after-onboarding") === "1") {
+        window.sessionStorage.removeItem("elsewhere:start-tutorial-after-onboarding");
+        setTutorialOpen(true);
+      }
+    } catch {
+      // Storage can be disabled; the help button still opens the tutorial.
+    }
+  }, []);
   const { data: pref, isLoading, isError, error, refetch, isFetching } = useQuery({
     // Scope the cache to the authenticated user and only request that user's row.
     // This avoids relying on an unfiltered table read during app startup.
@@ -74,6 +89,7 @@ export default function AppLayout() {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
           <Link to="/home" className="font-display text-xl font-medium tracking-tight">Elsewhere</Link>
           <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setTutorialOpen(true)} aria-label={language === "Spanish" ? "Abrir tutorial de Elsewhere" : "Open Elsewhere tutorial"} title={language === "Spanish" ? "Guía rápida" : "Quick guide"} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><CircleHelp className="h-5 w-5" /></button>
             <Link to="/profile" aria-label={t("common.profile")} title={t("common.profile")} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
               {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
             </Link>
@@ -114,6 +130,7 @@ export default function AppLayout() {
           })}
         </div>
       </nav>
+      <NewUserTutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }
