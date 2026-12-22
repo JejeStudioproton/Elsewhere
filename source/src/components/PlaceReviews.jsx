@@ -155,9 +155,9 @@ export default function PlaceReviews({ place }) {
       </div>
 
       {!loading && reviews.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="space-y-2">{distribution.map(({ score, count }) => (
-            <div key={score} className="flex items-center gap-2 text-xs"><span className="w-10 shrink-0">{score} estrellas</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-amber-400" style={{ width: `${reviews.length ? count / reviews.length * 100 : 0}%` }} /></div><span className="w-5 text-right text-muted-foreground">{count}</span></div>
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <div className="mx-auto w-full max-w-3xl space-y-2.5">{distribution.map(({ score, count }) => (
+            <div key={score} className="grid grid-cols-[5.5rem_minmax(0,1fr)_1.5rem] items-center gap-3 text-xs sm:grid-cols-[6.5rem_minmax(0,1fr)_1.5rem] sm:gap-4"><span className="whitespace-nowrap font-medium text-muted-foreground">{score} estrellas</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-amber-400 transition-[width] duration-300" style={{ width: `${reviews.length ? count / reviews.length * 100 : 0}%` }} /></div><span className="text-right tabular-nums text-muted-foreground">{count}</span></div>
           ))}</div>
         </div>
       )}
