@@ -43,13 +43,26 @@ export default function PlaceReviews({ place }) {
   const sortedReviews = useMemo(() => [...reviews].sort((a, b) => sort === "helpful" ? b.rating - a.rating || new Date(b.created_at) - new Date(a.created_at) : new Date(b.created_at) - new Date(a.created_at)), [reviews, sort]);
 
   const loadReviews = useCallback(async () => {
-    if (!supabase || !place?.id) { setError("El servicio de reseñas no está disponible."); setLoading(false); return; }
+    if (!supabase || !place?.id) {
+      setError("El servicio de reseñas no está disponible.");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
-    const { data, error: loadError } = await supabase.from("place_reviews").select("id,place_id,place_name,user_id,reviewer_name,rating,title,body,visit_date,created_at,updated_at").eq("place_id", String(place.id)).order("created_at", { ascending: false }).limit(200);
-    if (loadError) setError("No se pudieron cargar las reseñas. Comprueba la conexión e inténtalo de nuevo.");
-    else setReviews(data || []);
-    setLoading(false);
+    try {
+      const { data, error: loadError } = await supabase.from("place_reviews")
+        .select("id,place_id,place_name,user_id,reviewer_name,rating,title,body,visit_date,created_at,updated_at")
+        .eq("place_id", String(place.id))
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (loadError) setError("No se pudieron cargar las reseñas. Comprueba la conexión e inténtalo de nuevo.");
+      else setReviews(data || []);
+    } catch {
+      setError("Se perdió la conexión al cargar las reseñas. Comprueba tu conexión e inténtalo de nuevo.");
+    } finally {
+      setLoading(false);
+    }
   }, [place?.id]);
 
   useEffect(() => { loadReviews(); }, [loadReviews]);
