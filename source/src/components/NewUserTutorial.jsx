@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
@@ -39,6 +39,7 @@ export default function NewUserTutorial({ open, onClose }) {
   const location = useLocation();
   const [index, setIndex] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
+  const cardRef = useRef(null);
   const copy = COPY[language] || COPY.English;
   const step = STEPS[index];
   const finalStep = index === STEPS.length - 1;
@@ -54,12 +55,20 @@ export default function NewUserTutorial({ open, onClose }) {
     let cancelled = false;
     const locate = () => {
       if (cancelled) return;
-      const element = document.querySelector(step.target);
-      const target = element;
-      if (target) {
-        const rect = target.getBoundingClientRect();
-        setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
-      } else setTargetRect(null);
+      const target = document.querySelector(step.target);
+      if (!target || !target.isConnected) { setTargetRect(null); return; }
+      const style = window.getComputedStyle(target);
+      const rect = target.getBoundingClientRect();
+      const unavailable = style.display === "none" || style.visibility === "hidden" ||
+        Number(style.opacity) === 0 || rect.width < 2 || rect.height < 2 ||
+        target.matches(":disabled, [aria-disabled='true']");
+      if (unavailable) { setTargetRect(null); return; }
+      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
+        target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+        window.requestAnimationFrame(locate);
+        return;
+      }
+      setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
     };
     frame = window.requestAnimationFrame(() => { timer = window.setTimeout(locate, 100); });
     const onResize = () => locate();
@@ -88,7 +97,10 @@ export default function NewUserTutorial({ open, onClose }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") { onClose(); return; }
+      const active = document.activeElement;
+      const editing = active && (active.matches("input, textarea, select") || active.isContentEditable);
+      if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "ArrowRight") advance();
       if (event.key === "ArrowLeft") {
         setIndex((current) => {
@@ -105,15 +117,6 @@ export default function NewUserTutorial({ open, onClose }) {
   if (!open) return null;
   const title = copy[step.key + "Title"];
   const body = copy[step.key + "Body"];
-  const cardHeight = 245;
-  const tooltipTop = targetRect
-    ? (targetRect.top + targetRect.height + 16 + cardHeight < window.innerHeight
-        ? targetRect.top + targetRect.height + 14
-        : Math.max(12, targetRect.top - cardHeight - 14))
-    : null;
-  const tooltipLeft = targetRect
-    ? Math.min(Math.max(12, targetRect.left + targetRect.width / 2 - 160), window.innerWidth - 332)
-    : null;
 
   return (
     <div className="fixed inset-0 z-[120] pointer-events-none" aria-live="polite">
@@ -124,11 +127,11 @@ export default function NewUserTutorial({ open, onClose }) {
         />
       )}
       <section
+        ref={cardRef}
         role="dialog"
         aria-modal="false"
         aria-labelledby="tour-title"
-        className="pointer-events-auto fixed w-[min(320px,calc(100vw-24px))] rounded-xl border border-[#183B35]/10 bg-[#F7F4EE] p-4 text-[#202522] shadow-[0_12px_36px_rgba(0,0,0,0.18)] transition-[top,left] duration-200 ease-out"
-        style={targetRect ? { top: tooltipTop, left: tooltipLeft } : { bottom: 24, left: 12 }}
+        className="pointer-events-auto fixed bottom-3 left-1/2 w-[min(360px,calc(100vw-24px))] max-h-[min(72dvh,560px)] -translate-x-1/2 overflow-y-auto rounded-xl border border-[#183B35]/10 bg-[#F7F4EE] p-4 text-[#202522] shadow-[0_12px_36px_rgba(0,0,0,0.18)]"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <span className="text-[10px] font-semibold tracking-[0.14em] text-[#64736B]">{copy.step} · {String(index + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}</span>
