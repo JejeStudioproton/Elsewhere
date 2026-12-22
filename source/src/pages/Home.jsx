@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useOutletContext } from "react-router-dom";
@@ -12,8 +12,43 @@ import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 import WeatherCard from "@/components/trip/WeatherCard";
 
+// The first-ever visit keeps the original hero. Later visits to Home (including
+// returning from another screen and reopening the app) rotate through curated
+// real travel/nature photography without changing any other image in the app.
+const HOME_HERO_ROTATION_KEY = "elsewhere:home-hero-rotation:v1";
+const HOME_HERO_GALLERY = [
+  "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1800&q=85",
+];
+
 export default function Home() {
   const { preference } = useOutletContext();
+  const [heroImage, setHeroImage] = useState(HOME_HERO);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(HOME_HERO_ROTATION_KEY);
+      if (stored === null) {
+        // Preserve the existing first-visit image exactly as requested.
+        window.localStorage.setItem(HOME_HERO_ROTATION_KEY, "0");
+        setHeroImage(HOME_HERO);
+        return;
+      }
+      const previousIndex = Number.parseInt(stored, 10);
+      const safeIndex = Number.isFinite(previousIndex) && previousIndex >= 0 ? previousIndex : 0;
+      const nextIndex = safeIndex % HOME_HERO_GALLERY.length;
+      setHeroImage(HOME_HERO_GALLERY[nextIndex]);
+      window.localStorage.setItem(HOME_HERO_ROTATION_KEY, String((nextIndex + 1) % HOME_HERO_GALLERY.length));
+    } catch {
+      // If storage is unavailable, the original hero remains usable.
+      setHeroImage(HOME_HERO);
+    }
+  }, []);
   const { t } = useI18n();
   const { data: trips = [], isLoading: tripsLoading } = useQuery({
     queryKey: ["my-trips"],
@@ -107,7 +142,7 @@ export default function Home() {
       {/* Stable hero: keep the same image and headline regardless of trip status. */}
       <div className="relative rounded-[2rem] overflow-hidden h-80 md:h-[28rem] bg-muted">
         <img
-          src={HOME_HERO}
+          src={heroImage}
           alt=""
           aria-hidden="true"
           fetchPriority="high"
