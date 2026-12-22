@@ -4,31 +4,31 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 
 const STEPS = [
-  { route: "/home", target: '[data-tour="home-title"]', key: "home" },
-  { route: "/explore", target: '[data-tour="explore-title"]', key: "explore" },
-  { route: "/plan", target: '[data-tour="plan-title"]', key: "plan" },
-  { route: "/trips", target: '[data-tour="trips-title"]', key: "trips" },
-  { route: "/map", target: '[data-tour="map-title"]', key: "map" },
-  { route: "/map", target: '[data-tour="nav-map"]', key: "finish" },
+  { route: "/home", target: '[data-tour="home-plan-button"]', key: "home" },
+  { route: "/explore", target: '[data-tour="explore-search"]', key: "explore" },
+  { route: "/plan", target: '[data-tour="plan-destination"]', key: "plan" },
+  { route: "/trips", target: '[data-tour="trips-tabs"]', key: "trips" },
+  { route: "/map", target: '[data-tour="map-expand"]', key: "map" },
+  { route: "/map", target: '[data-tour="map-reload"]', key: "finish" },
 ];
 
 const COPY = {
   Spanish: {
-    homeTitle: "Inicio", homeBody: "Consulta tus viajes y vuelve rápidamente a lo que estabas preparando.",
-    exploreTitle: "Explorar destinos", exploreBody: "Busca lugares, consulta su información y guarda los que quieras visitar.",
-    planTitle: "Preparar un viaje", planBody: "Define el destino, las fechas y tus preferencias para empezar a organizar el viaje.",
-    tripsTitle: "Mis viajes", tripsBody: "Accede a tus viajes guardados y revisa sus planes e itinerarios.",
-    mapTitle: "Mapa", mapBody: "Consulta dónde están los lugares y cómo se distribuyen por la zona.",
-    finishTitle: "Todo listo", finishBody: "Ya conoces las secciones principales. Puedes volver a esta guía desde el botón de ayuda.",
+    homeTitle: "Empieza a planificar", homeBody: "Este botón abre el formulario para crear un viaje. Después podrás elegir destino, fechas, viajeros y presupuesto. Pulsa «Continuar» para ver dónde está; no se creará ningún viaje durante la guía.",
+    exploreTitle: "Busca un destino", exploreBody: "Pulsa el campo de búsqueda y escribe una ciudad, región o país. Elige una sugerencia para consultar lugares reales; también puedes investigar el texto escrito si no aparece una sugerencia adecuada.",
+    planTitle: "Elige el destino del viaje", planBody: "Este campo busca destinos para tu nuevo viaje. Selecciona un resultado para guardar su ubicación y, en este primer paso, completa también el nombre y las fechas cuando estés listo. La guía no enviará el formulario.",
+    tripsTitle: "Cambia entre tus viajes", tripsBody: "Estos controles separan los viajes próximos o en preparación de los ya terminados. Si la lista está vacía, crea primero un viaje desde «Planificar»; esta pantalla no inventa viajes de ejemplo.",
+    mapTitle: "Amplía el mapa", mapBody: "Este botón abre el mapa en una vista más amplia. Desde el mapa puedes explorar ubicaciones y usar los marcadores disponibles para consultar lugares.",
+    finishTitle: "Recarga el mapa si falla", finishBody: "Si el mapa no termina de cargar, usa este botón para volver a cargarlo. La guía termina aquí; puedes cerrarla en cualquier momento sin modificar tus viajes.",
     next: "Continuar", back: "Atrás", skip: "Omitir guía", finish: "Finalizar", close: "Cerrar guía", step: "GUÍA",
   },
   English: {
-    homeTitle: "Home", homeBody: "Review your trips and return to what you were planning.",
-    exploreTitle: "Explore destinations", exploreBody: "Find places, check their details and save the ones you want to visit.",
-    planTitle: "Plan a trip", planBody: "Choose your destination, dates and preferences to start planning.",
-    tripsTitle: "My trips", tripsBody: "Open your saved trips and review their plans and itineraries.",
-    mapTitle: "Map", mapBody: "See where places are and how they are spread across the area.",
-    finishTitle: "You're all set", finishBody: "You now know the main sections. Reopen this guide from the help button whenever you need it.",
+    homeTitle: "Start planning", homeBody: "This button opens the form to create a trip. You can then choose a destination, dates, travellers and budget. Select Continue to see it; the guide will not create a trip.",
+    exploreTitle: "Search for a destination", exploreBody: "Use this search field to enter a city, region or country. Choose a suggestion to explore real places, or search the text directly if no suitable suggestion appears.",
+    planTitle: "Choose your trip destination", planBody: "This field searches destinations for your new trip. Select a result to keep its location; you can also enter the trip name and dates when ready. The guide will not submit the form.",
+    tripsTitle: "Switch between your trips", tripsBody: "These controls separate upcoming or in-planning trips from completed ones. If the list is empty, create a trip from Plan first; this screen does not invent sample trips.",
+    mapTitle: "Expand the map", mapBody: "This button opens the map in a larger view. Explore locations and use available markers to inspect places.",
+    finishTitle: "Reload the map if needed", finishBody: "If the map does not finish loading, use this button to reload it. The guide ends here; you can close it at any time without changing your trips.",
     next: "Continue", back: "Back", skip: "Skip guide", finish: "Finish", close: "Close guide", step: "GUIDE",
   },
 };
@@ -55,7 +55,7 @@ export default function NewUserTutorial({ open, onClose }) {
     const locate = () => {
       if (cancelled) return;
       const element = document.querySelector(step.target);
-      const target = element || document.querySelector("main h1, main h2, h1, h2");
+      const target = element;
       if (target) {
         const rect = target.getBoundingClientRect();
         setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
@@ -105,7 +105,7 @@ export default function NewUserTutorial({ open, onClose }) {
   if (!open) return null;
   const title = copy[step.key + "Title"];
   const body = copy[step.key + "Body"];
-  const cardHeight = 205;
+  const cardHeight = 245;
   const tooltipTop = targetRect
     ? (targetRect.top + targetRect.height + 16 + cardHeight < window.innerHeight
         ? targetRect.top + targetRect.height + 14
@@ -143,6 +143,7 @@ export default function NewUserTutorial({ open, onClose }) {
         </div>
         <h2 id="tour-title" className="font-display text-lg font-medium leading-snug">{title}</h2>
         <p className="mt-1.5 text-[13px] leading-5 text-[#59615C]">{body}</p>
+        {!targetRect && <p className="mt-2 text-xs text-[#8A5A24]">{language === "Spanish" ? "No se ha localizado el control de esta etapa. Continúa o vuelve atrás; no se resaltará un elemento distinto." : "This step control could not be located. Continue or go back; a different element will not be highlighted."}</p>}
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#183B35]/10 pt-3">
           <div className="flex items-center gap-2">
             {index > 0 && (
