@@ -12,8 +12,10 @@ export default function PlaceCard({ place, saved, onSave }) {
   const isExternal = isExternalPlace(place);
   const [img, setImg] = useState(place.image || null);
   const [imageLoading, setImageLoading] = useState(true);
+  const [fallbackAttempted, setFallbackAttempted] = useState(false);
 
   useEffect(() => {
+    setFallbackAttempted(false);
     if (place.image) {
       setImg(place.image);
       setImageLoading(true);
@@ -65,9 +67,21 @@ export default function PlaceCard({ place, saved, onSave }) {
             loading="lazy"
             decoding="async"
             onLoad={() => setImageLoading(false)}
-            onError={(event) => {
+            onError={() => {
               setImageLoading(false);
-              if (event.currentTarget.src !== PLACEHOLDER_IMG) event.currentTarget.src = PLACEHOLDER_IMG;
+              if (fallbackAttempted) {
+                setImg(PLACEHOLDER_IMG);
+                return;
+              }
+              setFallbackAttempted(true);
+              // If a catalogue URL is dead, retry with a place-specific source
+              // using the selected place's coordinates/identity. Never use a
+              // random image or another place's photo.
+              resolveImageForPlace({ ...place, image: null, description: "" })
+                .then((result) => {
+                  setImg(result?.image && result.image !== img ? result.image : PLACEHOLDER_IMG);
+                })
+                .catch(() => setImg(PLACEHOLDER_IMG));
             }}
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
           />
