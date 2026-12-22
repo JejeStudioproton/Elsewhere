@@ -11,6 +11,7 @@ import { trackPlaceView } from "@/lib/recentlyViewed";
 import { isExternalPlace } from "@/lib/placeSource";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
+import PlaceReviews from "@/components/PlaceReviews";
 import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 
@@ -433,6 +434,8 @@ export default function PlaceDetail() {
           {t("place.verifiedNote")}
         </p>
       </section>
+
+      <PlaceReviews place={{ id: place.id || id, name: place.name }} />
 
       {/* Live nearby places from OpenStreetMap, Foursquare and the catalogue */}
       {(nearby.length > 0 || loadingLiveDiscovery) && (
