@@ -30,6 +30,8 @@ jobs:
         shell: bash
         env:
           VITE_MAPILLARY_API_KEY: ${{ secrets.VITE_MAPILLARY_API_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           git fetch --depth=1 origin replace/maps-with-provided-file
