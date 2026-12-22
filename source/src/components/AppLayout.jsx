@@ -15,18 +15,28 @@ export default function AppLayout() {
   const { t, setLanguage, language } = useI18n();
   const [tutorialOpen, setTutorialOpen] = useState(false);
 
-  // Start the guided tour only after a new user completes onboarding.
-  // Existing users can reopen it any time from the help button.
+  // Show the tutorial after onboarding, or on the next app visit for users
+  // who have never been shown it. Keep the receipt per account on this device.
   useEffect(() => {
+    if (!user?.id) return;
+    const seenKey = `elsewhere:tutorial-seen:${user.id}`;
     try {
       if (window.sessionStorage.getItem("elsewhere:start-tutorial-after-onboarding") === "1") {
         window.sessionStorage.removeItem("elsewhere:start-tutorial-after-onboarding");
+        window.localStorage.setItem(seenKey, "1");
+        setTutorialOpen(true);
+        return;
+      }
+      if (window.localStorage.getItem(seenKey) !== "1") {
+        window.localStorage.setItem(seenKey, "1");
         setTutorialOpen(true);
       }
     } catch {
-      // Storage can be disabled; the help button still opens the tutorial.
+      // If storage is unavailable, still show the tutorial for this session.
+      setTutorialOpen(true);
     }
-  }, []);
+  }, [user?.id]);
+
   const { data: pref, isLoading, isError, error, refetch, isFetching } = useQuery({
     // Scope the cache to the authenticated user and only request that user's row.
     // This avoids relying on an unfiltered table read during app startup.
