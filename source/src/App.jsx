@@ -28,7 +28,7 @@ import Preferences from '@/pages/Preferences';
 import Saved from '@/pages/Saved';
 const MapPage = lazy(() => import('@/pages/Map'));
 import OnTrip from '@/pages/OnTrip';
-import TravelCompanion from './pages/TravelCompanion';
+const TravelCompanion = lazy(() => import('./pages/TravelCompanion'));
 import TravelCenter from './pages/TravelCenter';
 import OAuthConsent from '@/pages/OAuthConsent';
 import Connect from '@/pages/Connect';
