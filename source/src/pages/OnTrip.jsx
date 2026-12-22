@@ -421,6 +421,7 @@ export default function OnTrip() {
 
         {todayDay ? (
           <ItineraryDay
+            destination={trip.destination}
             day={todayDay}
             activities={todayActivities}
             onAdd={() => openAdd(todayDay.id)}
