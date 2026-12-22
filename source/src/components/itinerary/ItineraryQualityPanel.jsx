@@ -29,6 +29,14 @@ export default function ItineraryQualityPanel({ days, activities, trip }) {
       if (dayActivities.length > 7) {
         found.push({ key: "busy-" + day.id, kind: "busy", day: day.day_number, count: dayActivities.length });
       }
+      const scheduledMinutes = dayActivities.reduce((total, activity) => {
+        const start = minutes(activity.start_time);
+        const end = minutes(activity.end_time);
+        return start !== null && end !== null && end > start ? total + end - start : total;
+      }, 0);
+      if (scheduledMinutes > 9 * 60) {
+        found.push({ key: "long-day-" + day.id, kind: "long-day", day: day.day_number, hours: Math.round(scheduledMinutes / 60 * 10) / 10 });
+      }
       for (let i = 0; i < dayActivities.length; i += 1) {
         const activity = dayActivities[i];
         const start = minutes(activity.start_time);
@@ -63,6 +71,7 @@ export default function ItineraryQualityPanel({ days, activities, trip }) {
   const text = (issue) => {
     if (issue.kind === "date") return es ? "El día " + issue.day + " queda fuera de las fechas del viaje." : "Day " + issue.day + " falls outside the trip dates.";
     if (issue.kind === "busy") return es ? "Día " + issue.day + ": " + issue.count + " actividades. Revisa si el ritmo es realista." : "Day " + issue.day + ": " + issue.count + " activities. Check whether the pace is realistic.";
+    if (issue.kind === "long-day") return es ? "Día " + issue.day + ": hay más de 9 horas de actividades programadas. Deja margen para comer, desplazarte y descansar." : "Day " + issue.day + ": more than 9 hours of activities are scheduled. Leave time for meals, travel and rest.";
     if (issue.kind === "time") return es ? "Revisa las horas de «" + issue.title + "»: la hora de fin debe ser posterior al inicio." : "Check the times for “" + issue.title + "”: end time should be after start.";
     if (issue.kind === "invalid-time") return es ? "«" + issue.title + "» tiene una hora no válida. Usa el formato HH:MM." : "“" + issue.title + "” has an invalid time. Use HH:MM format.";
     if (issue.kind === "missing-time") return es ? "«" + issue.title + "» solo tiene una de las dos horas. Completa inicio y fin." : "“" + issue.title + "” has only one time. Add both start and end times.";
