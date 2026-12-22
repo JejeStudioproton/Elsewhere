@@ -9,6 +9,7 @@ const STEPS = [
   { key: "plan", icon: CalendarDays, route: "/plan" },
   { key: "trips", icon: Luggage, route: "/trips" },
   { key: "map", icon: MapPinned, route: "/map" },
+  { key: "finish", icon: Check, route: null },
 ];
 
 const COPY = {
