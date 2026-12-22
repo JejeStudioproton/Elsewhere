@@ -40,7 +40,7 @@ await patch("src/lib/photos.js", [
 await patchRegex(
   "src/App.jsx",
   /useEffect\(\(\)\s*=>\s*\{\s*for\s*\(const item of nearby\.list\.slice\(0,\s*\d+\)\)\s*loadPhoto\(item\);\s*\},\s*\[nearby\.list,\s*loadPhoto\]\);/,
-  'useEffect(() => {\n    for (const item of nearby.list.slice(0, 20)) loadPhoto(item);\n    for (const item of results.list.slice(0, 20)) loadPhoto(item);\n  }, [nearby.list, results.list, loadPhoto]);',
+  'useEffect(() => {\n    for (const item of nearby.list.slice(0, 8)) loadPhoto(item);\n  }, [nearby.list, loadPhoto]);',
   "load initial nearby and search-result photos"
 );;
 await patch("tests/photos.test.js", [[
