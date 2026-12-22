@@ -8,7 +8,7 @@ import { searchPlaces } from "@/lib/placesSearch";
 import { useI18n } from "@/lib/I18nContext";
 import { resolveImageForPlace } from "@/lib/placeImages";
 
-export default function SearchAutocomplete({ placeholder, autoFocus, onSelect }) {
+export default function SearchAutocomplete({ placeholder, autoFocus = false, onSelect, dataTour }) {
   const { t, language } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -170,6 +170,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus, onSelect })
           onFocus={() => { if (query.trim().length >= 2) setOpen(true); }}
           onKeyDown={onKeyDown}
           autoFocus={autoFocus}
+          data-tour={dataTour || undefined}
           placeholder={placeholder || t("search.placeholder")}
           aria-label={t("search.aria")}
           aria-expanded={open && query.trim().length >= 2}
