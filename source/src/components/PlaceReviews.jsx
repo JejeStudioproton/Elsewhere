@@ -97,12 +97,14 @@ export default function PlaceReviews({ place }) {
     setSaving(true);
     try {
       const reviewerName = user.user_metadata?.full_name || user.user_metadata?.name || "Viajero de Elsewhere";
+      const { data: ownProfile } = await supabase.from("profiles").select("avatar_url").eq("id", user.id).maybeSingle();
+      const reviewerAvatar = user.user_metadata?.avatar_url || user.user_metadata?.picture || ownProfile?.avatar_url || "";
       const payload = {
         place_id: String(place.id),
         place_name: String(place.name || "Lugar").slice(0, 250),
         user_id: user.id,
         reviewer_name: String(reviewerName).slice(0, 80),
-        reviewer_avatar_url: String(user.user_metadata?.avatar_url || user.user_metadata?.picture || "").slice(0, 2048) || null,
+        reviewer_avatar_url: String(reviewerAvatar).slice(0, 2048) || null,
         rating,
         title: title.trim().slice(0, 100),
         body: body.trim(),
