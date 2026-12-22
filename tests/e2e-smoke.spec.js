@@ -178,3 +178,47 @@ test('Diseño móvil sin desbordamiento horizontal en pantallas principales', as
     expect(dimensions.page, 'Desbordamiento horizontal en ' + route + ': ' + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+
+test('Prueba segura de navegación e interacciones en páginas clave', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const jsErrors = [];
+  const visited = [];
+  page.on('pageerror', error => jsErrors.push(error.message));
+  const keyRoutes = ['/explore', '/plan', '/trips', '/map', '/community', '/profile'];
+
+  for (const route of keyRoutes) {
+    const url = new URL(route.replace(/^\\//, ''), baseURL.endsWith('/') ? baseURL : baseURL + '/').href;
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForTimeout(500);
+    const bodyText = await page.locator('body').innerText().catch(() => '');
+    expect(bodyText.length, 'La ruta ' + route + ' no muestra contenido visible').toBeGreaterThan(20);
+    visited.push(route);
+
+    // Solo se pulsan controles de navegación/visualización. Nunca se envían
+    // formularios ni se crean, guardan, publican, eliminan o compran datos.
+    const controls = page.locator('button:visible:enabled, [role="tab"]:visible, summary:visible');
+    const count = Math.min(await controls.count().catch(() => 0), 30);
+    for (let i = 0; i < count; i++) {
+      const control = controls.nth(i);
+      const label = await control.evaluate(el =>
+        (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().replace(/\\s+/g, ' ')
+      ).catch(() => '');
+      if (!label || forbiddenAction.test(label) || !safeAction.test(label)) continue;
+      try {
+        await control.click({ timeout: 1000 });
+        await page.waitForTimeout(200);
+        break;
+      } catch {}
+    }
+  }
+
+  expect(visited, 'No se recorrieron todas las páginas clave').toEqual(keyRoutes);
+  expect(jsErrors, 'Errores JavaScript durante navegación: ' + jsErrors.join(' | ')).toEqual([]);
+  test.info().annotations.push({
+    type: 'safe-navigation-audit',
+    description: 'Páginas recorridas en móvil: ' + visited.join(', ') + '. Sin formularios enviados ni cambios persistentes.'
+  });
+  await context.close();
+});
