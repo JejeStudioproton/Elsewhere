@@ -331,7 +331,7 @@ export default function Home() {
           <div className="flex gap-4 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-2">
             {recentlyViewed.map((v) => (
               <Link key={v.id} to={`/place/${v.id}`} className="shrink-0 w-40 rounded-2xl overflow-hidden bg-card border border-border hover:shadow-md transition">
-                <div className="h-28 cover-img" style={{ backgroundImage: `url(${v.image || img(v.name, 300, 200)})` }} />
+                <RecentPlaceImage place={v} />
                 <div className="p-3">
                   <p className="text-sm font-medium truncate">{v.name}</p>
                   <p className="text-xs text-muted-foreground truncate">{v.destination}</p>
@@ -420,6 +420,49 @@ function SavedPlaceImage({ item }) {
       <img
         src={source || PLACEHOLDER_IMG}
         alt={item?.place_name ? `Foto de ${item.place_name}` : ""}
+        loading="lazy"
+        decoding="async"
+        onError={source === PLACEHOLDER_IMG ? undefined : recover}
+        className="h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
+function RecentPlaceImage({ place }) {
+  const [source, setSource] = useState(place?.image || null);
+  const [retried, setRetried] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setSource(place?.image || null);
+    setRetried(false);
+    if (!place?.image && place?.name) {
+      resolvePlaceImage(place.name, place.destination || "")
+        .then((result) => {
+          if (active && result?.image) setSource(result.image);
+        })
+        .catch(() => {});
+    }
+    return () => { active = false; };
+  }, [place?.id, place?.image, place?.name, place?.destination]);
+
+  const recover = () => {
+    if (retried) {
+      setSource(PLACEHOLDER_IMG);
+      return;
+    }
+    setRetried(true);
+    resolvePlaceImage(place?.name, place?.destination || "")
+      .then((result) => setSource(result?.image || PLACEHOLDER_IMG))
+      .catch(() => setSource(PLACEHOLDER_IMG));
+  };
+
+  return (
+    <div className="h-28 cover-img bg-muted">
+      <img
+        src={source || PLACEHOLDER_IMG}
+        alt={place?.name ? `Foto de ${place.name}` : ""}
         loading="lazy"
         decoding="async"
         onError={source === PLACEHOLDER_IMG ? undefined : recover}
