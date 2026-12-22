@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Plus, Trash2, Luggage, ListChecks, FileText } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 const DEFAULT_ITEMS = [
   { id: "passport", labelKey: "prep.passport", kind: "documents", done: false },
@@ -16,18 +17,59 @@ export default function TripPrepPanel({ tripId }) {
   const [drafts, setDrafts] = useState({ packing: "", tasks: "", documents: "" });
   const [active, setActive] = useState("packing");
   const [ready, setReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("loading");
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [userId, setUserId] = useState(null);
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(`elsewhere_trip_prep_${tripId}`) || "null");
-      setItems(Array.isArray(stored) ? stored : DEFAULT_ITEMS);
-    } catch { setItems(DEFAULT_ITEMS); }
-    setReady(true);
+    let active = true;
+    const key = "elsewhere_trip_prep_" + tripId;
+    async function load() {
+      let localItems = null;
+      try { localItems = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
+      if (!isSupabaseConfigured || !supabase) {
+        if (active) { setItems(Array.isArray(localItems) ? localItems : DEFAULT_ITEMS); setSyncStatus("local"); setReady(true); }
+        return;
+      }
+      try {
+        const auth = await supabase.auth.getUser();
+        if (auth.error) throw auth.error;
+        const uid = auth.data && auth.data.user && auth.data.user.id;
+        if (!uid) throw new Error("No hay sesión activa.");
+        const remote = await supabase.from("trip_prep_items").select("items, updated_at, created_by_id").eq("trip_id", tripId).maybeSingle();
+        if (remote.error) throw remote.error;
+        let nextItems;
+        let savedAt;
+        if (remote.data && remote.data.created_by_id === uid && Array.isArray(remote.data.items)) {
+          nextItems = remote.data.items; savedAt = remote.data.updated_at || null;
+        } else {
+          nextItems = Array.isArray(localItems) ? localItems : DEFAULT_ITEMS; savedAt = new Date().toISOString();
+          const saved = await supabase.from("trip_prep_items").upsert({ trip_id: tripId, created_by_id: uid, items: nextItems, updated_at: savedAt }, { onConflict: "trip_id" });
+          if (saved.error) throw saved.error;
+        }
+        if (active) { setItems(nextItems); setUserId(uid); setLastSyncedAt(savedAt); setSyncStatus("synced"); setReady(true); try { localStorage.setItem(key, JSON.stringify(nextItems)); } catch {} }
+      } catch (error) {
+        console.warn("Trip checklist sync unavailable", error);
+        if (active) { setItems(Array.isArray(localItems) ? localItems : DEFAULT_ITEMS); setSyncStatus("error"); setReady(true); }
+      }
+    }
+    setReady(false); load();
+    return () => { active = false; };
   }, [tripId]);
 
   useEffect(() => {
-    if (ready) localStorage.setItem(`elsewhere_trip_prep_${tripId}`, JSON.stringify(items));
-  }, [items, ready, tripId]);
+    if (!ready) return;
+    const key = "elsewhere_trip_prep_" + tripId;
+    try { localStorage.setItem(key, JSON.stringify(items)); } catch {}
+    if (!userId || !supabase || syncStatus === "error") return;
+    const timer = setTimeout(async () => {
+      setSyncStatus("saving");
+      const savedAt = new Date().toISOString();
+      const result = await supabase.from("trip_prep_items").upsert({ trip_id: tripId, created_by_id: userId, items: items, updated_at: savedAt }, { onConflict: "trip_id" });
+      if (result.error) { setSyncStatus("error"); } else { setSyncStatus("synced"); setLastSyncedAt(savedAt); }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [items, ready, tripId, userId]);
 
   const tabs = [
     { id: "packing", label: t("prep.packing"), icon: Luggage },
@@ -56,7 +98,7 @@ export default function TripPrepPanel({ tripId }) {
         {!current.length && <p className="text-sm text-muted-foreground py-3">{t("prep.empty")}</p>}
       </div>
       <form onSubmit={addItem} className="flex gap-2"><input value={drafts[active]} onChange={(e) => setDrafts((all) => ({ ...all, [active]: e.target.value }))} placeholder={t("prep.addPlaceholder")} aria-label={t("prep.addPlaceholder")} className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm" /><button type="submit" className="inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground w-10 h-10" aria-label={t("prep.add")}><Plus className="w-4 h-4" /></button></form>
-      <p className="text-[11px] text-muted-foreground">{t("prep.localNotice")}</p>
+      <p className="text-[11px] text-muted-foreground" role="status">{syncStatus === "loading" ? "Cargando lista…" : syncStatus === "saving" ? "Sincronizando cambios…" : syncStatus === "synced" ? "Sincronizada" + (lastSyncedAt ? " · " + new Date(lastSyncedAt).toLocaleString() : "") : syncStatus === "error" ? "No se pudo sincronizar. Los cambios siguen guardados en este dispositivo." : "Guardada en este dispositivo."}</p>
     </section>
   );
 }
