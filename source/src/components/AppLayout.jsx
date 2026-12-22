@@ -130,7 +130,7 @@ export default function AppLayout() {
           })}
         </div>
       </nav>
-      <NewUserTutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
+      <NewUserTutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} preference={pref} />
     </div>
   );
 }
