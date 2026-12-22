@@ -128,7 +128,7 @@ export default function Home() {
   if (tripsLoading) return <Loader label={t("home.loadingTrips")} />;
 
   return (
-    <div className="space-y-14 pt-2 pb-6">
+    <div data-tour="home-title" className="space-y-14 pt-2 pb-6">
       {/* Welcome — centered, premium */}
       <div className="text-center pt-2 relative">
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Elsewhere</p>
