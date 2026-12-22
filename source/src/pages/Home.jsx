@@ -5,7 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { useOutletContext } from "react-router-dom";
 import { Plus, Compass, Bookmark, ArrowRight, Luggage, MapPin, Sparkles, TrendingUp, Clock, Heart, History, Activity } from "lucide-react";
 import { img } from "@/lib/constants";
-import { HOME_HERO, DESTINATION_IMAGES, DESTINATION_TAGLINES, placeImage } from "@/lib/travelImages";
+import { HOME_HERO, DESTINATION_IMAGES, DESTINATION_TAGLINES, PLACEHOLDER_IMG, placeImage } from "@/lib/travelImages";
+import { resolvePlaceImage } from "@/lib/placeImages";
 import { getRecentlyViewed } from "@/lib/recentlyViewed";
 import TripCard, { tripStatus, formatDateRange } from "@/components/trip/TripCard";
 import Loader from "@/components/Loader";
@@ -312,7 +313,7 @@ export default function Home() {
           <div className="flex gap-4 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-2">
             {savedPlaces.map((s) => (
               <Link key={s.id} to={s.place_id ? `/place/${s.place_id}` : "/saved"} className="shrink-0 w-44 rounded-2xl overflow-hidden bg-card border border-border hover:shadow-md transition">
-                <div className="h-28 cover-img" style={{ backgroundImage: `url(${s.place_image || img(s.place_name, 400, 300)})` }} />
+                <SavedPlaceImage item={s} />
                 <div className="p-3">
                   <p className="text-sm font-medium truncate">{s.place_name}</p>
                   <p className="text-xs text-muted-foreground truncate">{s.place_destination}</p>
@@ -380,6 +381,50 @@ export default function Home() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+function SavedPlaceImage({ item }) {
+  const [source, setSource] = useState(item?.place_image || null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setSource(item?.place_image || null);
+    setFailed(false);
+    // If a saved photo is absent, recover a photo for that exact place.
+    if (!item?.place_image && item?.place_name) {
+      resolvePlaceImage(item.place_name, item.place_destination || "")
+        .then((result) => {
+          if (active && result?.image) setSource(result.image);
+        })
+        .catch(() => {});
+    }
+    return () => { active = false; };
+  }, [item?.id, item?.place_image, item?.place_name, item?.place_destination]);
+
+  const recover = () => {
+    if (failed) {
+      setSource(PLACEHOLDER_IMG);
+      return;
+    }
+    setFailed(true);
+    resolvePlaceImage(item?.place_name, item?.place_destination || "")
+      .then((result) => setSource(result?.image || PLACEHOLDER_IMG))
+      .catch(() => setSource(PLACEHOLDER_IMG));
+  };
+
+  return (
+    <div className="h-28 cover-img bg-muted">
+      <img
+        src={source || PLACEHOLDER_IMG}
+        alt={item?.place_name ? `Foto de ${item.place_name}` : ""}
+        loading="lazy"
+        decoding="async"
+        onError={source === PLACEHOLDER_IMG ? undefined : recover}
+        className="h-full w-full object-cover"
+      />
     </div>
   );
 }
