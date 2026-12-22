@@ -217,6 +217,60 @@ async function liveAircraft() {
     return result;
   }
 
+  // Optional secondary provider. Its key is kept in Supabase secrets and never
+  // exposed to the browser. The app remains functional without this secret.
+  const airplanesLiveKey = Deno.env.get("AIRPLANES_LIVE_API_KEY")?.trim();
+  if (airplanesLiveKey) {
+    const fallbackRegions = [
+      { lat: 40.7, lon: -74.0 },
+      { lat: 50, lon: 10 },
+      { lat: 35.7, lon: 139.7 },
+    ];
+    const providerResults = await Promise.allSettled(fallbackRegions.map(async (region) => {
+      const response = await fetch(`https://api.airplanes.live/v2/point/${region.lat}/${region.lon}/250`, {
+        headers: { "Accept": "application/json", "X-API-Key": airplanesLiveKey, "User-Agent": "ElsewhereTravelApp/1.0" },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) throw new Error(`Airplanes.live responded HTTP ${response.status}.`);
+      const payload = await response.json();
+      if (!Array.isArray(payload?.ac)) throw new Error("Airplanes.live returned an unexpected response.");
+      return payload.ac.map((s: Record<string, unknown>) => {
+        const lat = Number(s.lat); const lon = Number(s.lon);
+        const altitudeFeet = s.alt_baro === "ground" || s.alt_baro == null ? NaN : Number(s.alt_baro);
+        const knots = s.gs == null ? NaN : Number(s.gs);
+        const seenSeconds = s.seen == null ? 0 : Math.max(0, Number(s.seen) || 0);
+        return {
+          icao24: String(s.hex || ""), callsign: String(s.flight || "").trim(), originCountry: "",
+          lastContact: Date.now() / 1000 - seenSeconds, longitude: lon, latitude: lat,
+          baroAltitude: Number.isFinite(altitudeFeet) ? altitudeFeet * 0.3048 : null,
+          onGround: s.alt_baro === "ground",
+          velocity: Number.isFinite(knots) ? knots * 0.514444 : null,
+          heading: s.track == null ? null : Number(s.track), verticalRate: null, provider: "Airplanes.live",
+        };
+      }).filter((a: { latitude: number; longitude: number }) =>
+        Number.isFinite(a.latitude) && Number.isFinite(a.longitude) &&
+        a.latitude >= -90 && a.latitude <= 90 && a.longitude >= -180 && a.longitude <= 180);
+    }));
+    const backupAircraft = new Map<string, Record<string, unknown>>();
+    for (const result of providerResults) {
+      if (result.status !== "fulfilled") continue;
+      for (const item of result.value) {
+        const key = String(item.icao24 || `${item.latitude},${item.longitude}`);
+        if (!backupAircraft.has(key)) backupAircraft.set(key, item);
+      }
+    }
+    if (backupAircraft.size) {
+      const result = await attachVerifiedRoutes({
+        sourceStatus: "live", source: "Airplanes.live · cobertura regional observada",
+        generatedAt: new Date().toISOString(), sourceTimestamp: null,
+        aircraft: [...backupAircraft.values()], count: backupAircraft.size,
+        message: "Las fuentes principales no devolvieron posiciones. Se muestran datos ADS-B observados de Airplanes.live en zonas con cobertura; no es una lista global completa.",
+      });
+      liveCache = { at: Date.now(), body: result };
+      return result;
+    }
+  }
+
   if (liveCache) return { ...liveCache.body, sourceStatus: "stale", message: "No se pudo actualizar la fuente en directo; se conservan las últimas posiciones recibidas." };
   const primaryMessage = primaryError instanceof Error ? primaryError.message : "OpenSky unavailable";
   return {
