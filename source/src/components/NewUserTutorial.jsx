@@ -14,21 +14,21 @@ const STEPS = [
 
 const COPY = {
   Spanish: {
-    homeTitle: "Crea un viaje desde aquí", homeBody: "El botón resaltado «Planificar» abre el formulario para preparar un viaje nuevo. Allí podrás indicar destino, fechas y otros detalles. En esta guía solo te mostramos dónde está: no se creará ni guardará ningún viaje."
-    exploreTitle: "Explora lugares por nombre", exploreBody: "El campo resaltado sirve para buscar una ciudad, una región o un lugar concreto. Escribe el nombre y espera los resultados; abre el que te interese para consultar su información. No hace falta escribir nada durante el tutorial."
-    planTitle: "Indica dónde quieres viajar", planBody: "Empieza por el campo resaltado para buscar el destino. Selecciona una sugerencia para asociar el lugar correcto al viaje. Después podrás completar el resto del formulario, como las fechas y el nombre; esta guía no enviará ni guardará nada.
-    tripsTitle: "Organiza tus viajes", tripsBody: "Las pestañas resaltadas permiten cambiar entre las categorías de viajes disponibles. Úsalas para localizar un viaje en preparación o consultar los que ya has terminado. Si no aparece ninguno, comprueba que hayas creado un viaje primero.
-    mapTitle: "Abre el mapa ampliado", mapBody: "Pulsa el botón resaltado para ampliar la vista del mapa y disponer de más espacio para orientarte. Después puedes moverte por el mapa y seleccionar los marcadores que estén disponibles para consultar lugares.
-    finishTitle: "Qué hacer si el mapa no carga", finishBody: "El botón resaltado vuelve a intentar cargar el mapa. Úsalo si ves el mapa vacío o si los datos no aparecen después de esperar. Has terminado la guía: puedes cerrarla sin modificar tus viajes.
+    homeTitle: "Crea un viaje desde aquí", homeBody: "El botón resaltado «Planificar» abre el formulario para preparar un viaje nuevo. Allí podrás indicar destino, fechas y otros detalles. En esta guía solo te mostramos dónde está: no se creará ni guardará ningún viaje.",
+    exploreTitle: "Explora lugares por nombre", exploreBody: "El campo resaltado sirve para buscar una ciudad, una región o un lugar concreto. Escribe el nombre y espera los resultados; abre el que te interese para consultar su información. No hace falta escribir nada durante el tutorial.",
+    planTitle: "Indica dónde quieres viajar", planBody: "Empieza por el campo resaltado para buscar el destino. Selecciona una sugerencia para asociar el lugar correcto al viaje. Después podrás completar el resto del formulario, como las fechas y el nombre; esta guía no enviará ni guardará nada.",
+    tripsTitle: "Organiza tus viajes", tripsBody: "Las pestañas resaltadas permiten cambiar entre las categorías de viajes disponibles. Úsalas para localizar un viaje en preparación o consultar los que ya has terminado. Si no aparece ninguno, comprueba que hayas creado un viaje primero.",
+    mapTitle: "Abre el mapa ampliado", mapBody: "Pulsa el botón resaltado para ampliar la vista del mapa y disponer de más espacio para orientarte. Después puedes moverte por el mapa y seleccionar los marcadores que estén disponibles para consultar lugares.",
+    finishTitle: "Qué hacer si el mapa no carga", finishBody: "El botón resaltado vuelve a intentar cargar el mapa. Úsalo si ves el mapa vacío o si los datos no aparecen después de esperar. Has terminado la guía: puedes cerrarla sin modificar tus viajes.",
     next: "Continuar", back: "Atrás", skip: "Omitir guía", finish: "Finalizar", close: "Cerrar guía", step: "GUÍA",
   },
   English: {
-    homeTitle: "Create a trip from here", homeBody: "The highlighted Plan button opens the form for a new trip. There you can enter a destination, dates and other details. This guide only points it out; it will not create or save a trip.
-    exploreTitle: "Find places by name", exploreBody: "Use the highlighted field to search for a city, region or specific place. Type a name and wait for the results, then open a result to see its information. You do not need to type anything during this guide.
-    planTitle: "Choose where you want to go", planBody: "Start with the highlighted destination field. Choose a suggestion to attach the correct place to your trip. You can then complete the remaining details, such as dates and trip name; this guide will not submit or save the form.
-    tripsTitle: "Organise your trips", tripsBody: "The highlighted tabs switch between the available trip categories. Use them to find a trip you are preparing or review completed trips. If none appear, check that you have created a trip first.
-    mapTitle: "Open the expanded map", mapBody: "Select the highlighted button to give the map more room and make it easier to navigate. You can then move around and select available markers to inspect places.
-    finishTitle: "If the map does not load", finishBody: "The highlighted button retries loading the map. Use it if the map stays blank or its data does not appear after waiting. You have reached the end of the guide; closing it will not change your trips.
+    homeTitle: "Create a trip from here", homeBody: "The highlighted Plan button opens the form for a new trip. There you can enter a destination, dates and other details. This guide only points it out; it will not create or save a trip.",
+    exploreTitle: "Find places by name", exploreBody: "Use the highlighted field to search for a city, region or specific place. Type a name and wait for the results, then open a result to see its information. You do not need to type anything during this guide.",
+    planTitle: "Choose where you want to go", planBody: "Start with the highlighted destination field. Choose a suggestion to attach the correct place to your trip. You can then complete the remaining details, such as dates and trip name; this guide will not submit or save the form.",
+    tripsTitle: "Organise your trips", tripsBody: "The highlighted tabs switch between the available trip categories. Use them to find a trip you are preparing or review completed trips. If none appear, check that you have created a trip first.",
+    mapTitle: "Open the expanded map", mapBody: "Select the highlighted button to give the map more room and make it easier to navigate. You can then move around and select available markers to inspect places.",
+    finishTitle: "If the map does not load", finishBody: "The highlighted button retries loading the map. Use it if the map stays blank or its data does not appear after waiting. You have reached the end of the guide; closing it will not change your trips.",
     next: "Continue", back: "Back", skip: "Skip guide", finish: "Finish", close: "Close guide", step: "GUIDE",
   },
 };
