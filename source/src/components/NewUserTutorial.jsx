@@ -71,7 +71,7 @@ const COPY = {
   },
 };
 
-export default function NewUserTutorial({ open, onClose }) {
+export default function NewUserTutorial({ open, onClose, preference }) {
   const { language } = useI18n();
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
@@ -79,6 +79,8 @@ export default function NewUserTutorial({ open, onClose }) {
   const step = STEPS[index];
   const Icon = step.icon;
   const finalStep = index === STEPS.length - 1;
+  const displayName = String(preference?.name || "").trim();
+  const interestLabels = Array.isArray(preference?.interests) ? preference.interests.filter((item) => typeof item === "string" && item.trim()).slice(0, 3) : [];
 
   useEffect(() => {
     if (!open) setIndex(0);
@@ -119,8 +121,9 @@ export default function NewUserTutorial({ open, onClose }) {
         <div className="p-6 pt-8 sm:p-9">
           <div className="mb-6 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground"><span>{copy.eyebrow}</span><span className="ml-auto mr-10 whitespace-nowrap">{copy.step} {index + 1} {copy.of} {STEPS.length}</span></div>
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Icon className="h-7 w-7" /></div>
-          <h2 id="elsewhere-tutorial-title" className="font-display text-3xl font-medium leading-tight tracking-tight">{title}</h2>
+          <h2 id="elsewhere-tutorial-title" className="font-display text-3xl font-medium leading-tight tracking-tight">{step.key === "welcome" && displayName ? (language === "Spanish" ? "Bienvenido/a, " : "Welcome, ") + displayName : title}</h2>
           <p id="elsewhere-tutorial-description" className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">{body}</p>
+          {step.key === "welcome" && interestLabels.length > 0 && <div className="mt-4 flex flex-wrap gap-2" aria-label={language === "Spanish" ? "Tus intereses" : "Your interests"}>{interestLabels.map((interest) => <span key={interest} className="rounded-full border border-border bg-muted/50 px-3 py-1 text-xs text-muted-foreground">{interest}</span>)}</div>}
           {tip && <div className="mt-5 flex gap-3 rounded-2xl border border-primary/10 bg-primary/[0.045] p-4"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><p className="text-sm leading-5">{tip}</p></div>}
           <div className="mt-8 flex items-center justify-between gap-3">
             <button type="button" onClick={() => index === 0 ? onClose() : setIndex((current) => current - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{index === 0 ? copy.skip : <><ArrowLeft className="h-4 w-4" />{copy.previous}</>}</button>
