@@ -143,7 +143,7 @@ export default function Plan() {
     <div className="max-w-2xl mx-auto pt-2 pb-4">
       <div className="text-center mb-8">
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">{t("nav.plan")}</p>
-        <h1 className="font-display text-3xl md:text-4xl font-medium mt-2">{t("plan.title")}</h1>
+        <h1 data-tour="plan-title" className="font-display text-3xl md:text-4xl font-medium mt-2">{t("plan.title")}</h1>
         <p className="text-muted-foreground mt-2">{t("plan.subtitle")}</p>
       </div>
 
