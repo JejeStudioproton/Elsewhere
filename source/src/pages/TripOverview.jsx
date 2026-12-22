@@ -108,7 +108,38 @@ export default function TripOverview() {
     queryFn: () => base44.entities.Expense.filter({ trip_id: id }, "-date", 500),
   });
 
-  const addItineraryDay = async () => {\n    if (addingDay) return;\n    const usedNumbers = new Set(sortedDays.map((day) => Number(day.day_number)).filter(Number.isFinite));\n    let dayNumber = 1;\n    while (usedNumbers.has(dayNumber)) dayNumber += 1;\n    if (!trip.start_date) {\n      setError(language === "Spanish" ? "Añade primero la fecha de inicio del viaje." : "Set the trip start date first.");\n      return;\n    }\n    const date = new Date(String(trip.start_date) + "T12:00:00");\n    if (Number.isNaN(date.getTime())) {\n      setError(language === "Spanish" ? "La fecha de inicio no es válida." : "The trip start date is invalid.");\n      return;\n    }\n    date.setDate(date.getDate() + dayNumber - 1);\n    const dateValue = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");\n    if (trip.end_date && dateValue > trip.end_date) {\n      setError(language === "Spanish" ? "Ya has añadido todos los días incluidos en las fechas del viaje. Amplía la fecha de fin en Ajustes si necesitas más." : "All days in the trip date range are already added. Extend the end date in Settings to add more.");\n      return;\n    }\n    setAddingDay(true);\n    setError("");\n    try {\n      await saveTripDayItem({ trip_id: id, day_number: dayNumber, date: dateValue, title: "" });\n      await qc.invalidateQueries({ queryKey: ["trip-days", id] });\n    } catch (err) {\n      setError(err.message || (language === "Spanish" ? "No se pudo añadir el día." : "Could not add the day."));\n    } finally {\n      setAddingDay(false);\n    }\n  };\n  const openAdd = (dayId) => { setEditing(null); setActiveDay(dayId); setEditorOpen(true); };
+  const addItineraryDay = async () => {
+    if (addingDay) return;
+    const usedNumbers = new Set(sortedDays.map((day) => Number(day.day_number)).filter(Number.isFinite));
+    let dayNumber = 1;
+    while (usedNumbers.has(dayNumber)) dayNumber += 1;
+    if (!trip.start_date) {
+      setError(language === "Spanish" ? "Añade primero la fecha de inicio del viaje." : "Set the trip start date first.");
+      return;
+    }
+    const date = new Date(String(trip.start_date) + "T12:00:00");
+    if (Number.isNaN(date.getTime())) {
+      setError(language === "Spanish" ? "La fecha de inicio no es válida." : "The trip start date is invalid.");
+      return;
+    }
+    date.setDate(date.getDate() + dayNumber - 1);
+    const dateValue = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    if (trip.end_date && dateValue > trip.end_date) {
+      setError(language === "Spanish" ? "Ya has añadido todos los días incluidos en las fechas del viaje. Amplía la fecha de fin en Ajustes si necesitas más." : "All days in the trip date range are already added. Extend the end date in Settings to add more.");
+      return;
+    }
+    setAddingDay(true);
+    setError("");
+    try {
+      await saveTripDayItem({ trip_id: id, day_number: dayNumber, date: dateValue, title: "" });
+      await qc.invalidateQueries({ queryKey: ["trip-days", id] });
+    } catch (err) {
+      setError(err.message || (language === "Spanish" ? "No se pudo añadir el día." : "Could not add the day."));
+    } finally {
+      setAddingDay(false);
+    }
+  };
+  const openAdd = (dayId) => { setEditing(null); setActiveDay(dayId); setEditorOpen(true); };
   const openEdit = (a) => { setEditing(a); setActiveDay(a.trip_day_id); setEditorOpen(true); };
 
   const saveActivity = async (form) => {
