@@ -123,7 +123,7 @@ export default function Explore() {
   // Phase 2 (amenities): restaurants/hotels/shops, loaded non-blockingly in
   // the background after Phase 1 is visible.
   const { data: discoveryLandmarks, isLoading: loadingLandmarks, isError: landmarksError, refetch: refetchLandmarks } = useQuery({
-    queryKey: ["discover-places", destination, "landmarks", selectedGeo?.place_id || selectedGeo?.lat || null],
+    queryKey: ["discover-places", destination, "landmarks", selectedGeo],
     queryFn: () => discoverPlaces(destination, 100, "landmarks", selectedGeo),
     enabled: !!destination,
     staleTime: 10 * 60 * 1000,
@@ -140,7 +140,7 @@ export default function Explore() {
 
   // Phase 2: amenities — only for cities/towns, starts after landmarks load
   const { data: discoveryAmenities, isLoading: loadingAmenities, isError: amenitiesError, refetch: refetchAmenities } = useQuery({
-    queryKey: ["discover-places", destination, "amenities", destInfo?.place_id || destInfo?.lat || null],
+    queryKey: ["discover-places", destination, "amenities", destInfo],
     // Reuses the geo resolved in phase 1 — no second geocoding call.
     queryFn: () => discoverPlaces(destination, 100, "amenities", destInfo),
     enabled: !!destination && !!destInfo && !isBroadArea,
