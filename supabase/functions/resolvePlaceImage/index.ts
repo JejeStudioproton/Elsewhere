@@ -57,8 +57,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (body.type === 'destination') {
       const accessKey = Deno.env.get('UNSPLASH_ACCESS_KEY');
       if (!accessKey) return json({ image: null, image_source: null, reason: 'unsplash_not_configured' });
+      const normalizeDestination = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+      const normalizedName = normalizeDestination(name);
+      const isCanaryIslands = /\\b(canarias|canary islands|islas canarias)\\b/.test(normalizedName);
+      const searchQuery = isCanaryIslands
+        ? 'Canary Islands Spain volcanic coast ocean cliffs landscape'
+        : `${name} destination landscape architecture nature travel`;
       const params = new URLSearchParams({
-        query: `${name} travel destination landscape`,
+        query: searchQuery,
         orientation: 'landscape',
         per_page: '10',
         content_filter: 'high',
@@ -74,10 +80,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const data = await response.json();
         const results = Array.isArray(data?.results) ? data.results : [];
         const normalized = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
-        const destKey = normalized(name);
-        const match = results.find((photo: any) => normalized(`${photo.alt_description || ''} ${photo.description || ''} ${photo.user?.name || ''}`).includes(destKey)) || results[0];
+        const destinationTerms = isCanaryIslands
+          ? ['canary islands', 'islas canarias', 'canarias', 'tenerife', 'gran canaria', 'lanzarote', 'fuerteventura', 'la palma', 'la gomera', 'el hierro']
+          : [normalizedName];
+        const match = results.find((photo: any) => {
+          const description = normalized(`${photo.alt_description || ''} ${photo.description || ''}`);
+          return destinationTerms.some((term) => term && description.includes(term));
+        });
+        // Do not select the first search result merely because it exists:
+        // broad Unsplash queries can return unrelated subjects (e.g. rally cars).
+        // If destination relevance cannot be established from the photo metadata,
+        // return no photo rather than misrepresenting the destination.
         if (!match?.urls?.regular || !match?.user?.links?.html || !match?.links?.html) {
-          return json({ image: null, image_source: null });
+          return json({ image: null, image_source: null, reason: 'no_relevant_destination_photo' });
         }
         const addUtm = (value: string) => {
           const url = new URL(value);
