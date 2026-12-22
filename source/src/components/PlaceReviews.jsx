@@ -52,7 +52,7 @@ export default function PlaceReviews({ place }) {
     setError("");
     try {
       const { data, error: loadError } = await supabase.from("place_reviews")
-        .select("id,place_id,place_name,user_id,reviewer_name,rating,title,body,visit_date,created_at,updated_at")
+        .select("id,place_id,place_name,user_id,reviewer_name,reviewer_avatar_url,rating,title,body,visit_date,created_at,updated_at")
         .eq("place_id", String(place.id))
         .order("created_at", { ascending: false })
         .limit(200);
@@ -102,6 +102,7 @@ export default function PlaceReviews({ place }) {
         place_name: String(place.name || "Lugar").slice(0, 250),
         user_id: user.id,
         reviewer_name: String(reviewerName).slice(0, 80),
+        reviewer_avatar_url: String(user.user_metadata?.avatar_url || user.user_metadata?.picture || "").slice(0, 2048) || null,
         rating,
         title: title.trim().slice(0, 100),
         body: body.trim(),
@@ -183,12 +184,25 @@ export default function PlaceReviews({ place }) {
 
       <div className="flex items-center justify-between gap-3"><h3 className="font-display text-lg font-medium">Opiniones de la comunidad</h3><select value={sort} onChange={(e) => setSort(e.target.value)} className="h-9 rounded-lg border border-border bg-card px-2 text-xs"><option value="recent">Más recientes</option><option value="helpful">Mayor puntuación</option></select></div>
       {loading ? <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Cargando reseñas…</div> : error ? null : sortedReviews.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-5 py-8 text-center"><MessageSquareText className="mx-auto h-7 w-7 text-muted-foreground/60" /><p className="mt-2 font-medium">Aún no hay reseñas</p><p className="mt-1 text-sm text-muted-foreground">Sé la primera persona en compartir su experiencia con este lugar.</p></div> : (
-        <div className="space-y-3">{sortedReviews.map((review) => (
-          <article key={review.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{review.reviewer_name || "Viajero de Elsewhere"}{review.user_id === user?.id ? <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">Tu reseña</span> : null}</p><div className="mt-1 flex flex-wrap items-center gap-2"><RatingStars value={review.rating} label={`${review.rating} de 5 estrellas`} /><span className="text-xs text-muted-foreground">{formatDate(review.created_at, locale)}</span></div></div>{review.visit_date && <span className="shrink-0 text-xs text-muted-foreground">Fecha indicada: {formatDate(review.visit_date, locale)}</span>}</div>
-            {review.title && <h4 className="mt-3 font-medium">{review.title}</h4>}<p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/80">{review.body}</p>
-          </article>
-        ))}</div>
+        <div className="grid gap-4">{sortedReviews.map((review) => {
+          const displayName = review.reviewer_name || "Viajero de Elsewhere";
+          const avatar = review.reviewer_avatar_url || (review.user_id === user?.id ? user.user_metadata?.avatar_url || user.user_metadata?.picture : null);
+          const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "V";
+          return <article key={review.id} className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition hover:border-primary/25 hover:shadow-md">
+            <div className="flex items-start gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10 text-sm font-semibold text-primary">
+                {avatar ? <img src={avatar} alt={"Foto de perfil de " + displayName} loading="lazy" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{displayName}</p>{review.user_id === user?.id && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">Tu reseña</span>}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2"><RatingStars value={review.rating} label={review.rating + " de 5 estrellas"} /><span className="text-xs text-muted-foreground">{formatDate(review.created_at, locale)}</span></div>
+              </div>
+            </div>
+            {review.title && <h4 className="mt-4 font-semibold tracking-tight">{review.title}</h4>}
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-foreground/80">{review.body}</p>
+            {review.visit_date && <p className="mt-3 text-xs text-muted-foreground">Fecha indicada: {formatDate(review.visit_date, locale)}</p>}
+          </article>;
+        })}</div>
       )}
     </section>
   );
