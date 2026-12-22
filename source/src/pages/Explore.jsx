@@ -271,7 +271,7 @@ export default function Explore() {
         />
       ) : (
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-medium">{t("explore.title")}</h1>
+          <h1 data-tour="explore-title" className="font-display text-3xl md:text-4xl font-medium">{t("explore.title")}</h1>
           <p className="text-muted-foreground mt-2">{t("explore.subtitle")}</p>
         </div>
       )}
