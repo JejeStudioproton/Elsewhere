@@ -20,7 +20,7 @@ await patch("src/lib/photos.js", [
 ]);
 await patch("src/App.jsx", [
   ["for (const item of nearby.list.slice(0, 6)) loadPhoto(item);", "for (const item of nearby.list.slice(0, 20)) loadPhoto(item);", "load more nearby photos"],
-  ['  useEffect(() => {\n    for (const item of nearby.list.slice(0, 20)) loadPhoto(item);\n  }, [nearby.list, loadPhoto]);', '  useEffect(() => {\n    for (const item of nearby.list.slice(0, 20)) loadPhoto(item);\n    for (const item of results.list.slice(0, 20)) loadPhoto(item);\n  }, [nearby.list, results.list, loadPhoto]);', "load initial search-result photos"],
+  ['  useEffect(() => {\n    for (const item of nearby.list.slice(0, 10)) loadPhoto(item);\n  }, [nearby.list, loadPhoto]);', '  useEffect(() => {\n    for (const item of nearby.list.slice(0, 20)) loadPhoto(item);\n    for (const item of results.list.slice(0, 20)) loadPhoto(item);\n  }, [nearby.list, results.list, loadPhoto]);', "load initial search-result photos"],
 ]);
 await patch("tests/photos.test.js", [[
   '  for (const part of ["fields=thumb_1024_url", "lat=41.4", "lng=2.17", "radius=50", "limit=1", "access_token=MLY%7Cabc"]) assert.ok(web.calls[0].includes(part), part);',
