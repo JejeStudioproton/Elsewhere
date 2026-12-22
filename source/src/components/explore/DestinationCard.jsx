@@ -6,7 +6,7 @@ import { resolveDestinationImage } from "@/lib/placeImages";
 const DESTINATION_FALLBACKS = {
   Lisbon: "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=1200&q=85",
   Paris: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=85",
-  Tokyo: "https://images.unsplash.com/photo-1540959733332-eab4de Befd4?auto=format&fit=crop&w=1200&q=85".replace(" ", ""),
+  Tokyo: "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=1200&q=85",
   Bali: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=85",
   Rome: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=85",
 };
