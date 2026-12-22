@@ -56,7 +56,7 @@ export default function TripPrepPanel({ tripId }) {
     }
     setReady(false); load();
     return () => { active = false; };
-  }, [tripId]);
+  }, [tripId, retryCount]);
 
   useEffect(() => {
     if (!ready) return;
@@ -99,7 +99,7 @@ export default function TripPrepPanel({ tripId }) {
         {!current.length && <p className="text-sm text-muted-foreground py-3">{t("prep.empty")}</p>}
       </div>
       <form onSubmit={addItem} className="flex gap-2"><input value={drafts[active]} onChange={(e) => setDrafts((all) => ({ ...all, [active]: e.target.value }))} placeholder={t("prep.addPlaceholder")} aria-label={t("prep.addPlaceholder")} className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm" /><button type="submit" className="inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground w-10 h-10" aria-label={t("prep.add")}><Plus className="w-4 h-4" /></button></form>
-      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-muted-foreground" role="status">{syncStatus === "loading" ? "Cargando lista…" : syncStatus === "saving" ? "Sincronizando cambios…" : syncStatus === "synced" ? "Sincronizada" + (lastSyncedAt ? " · " + new Date(lastSyncedAt).toLocaleString() : "") : syncStatus === "error" ? "No se pudo sincronizar. Los cambios siguen guardados en este dispositivo." : "Guardada en este dispositivo."}</p>{syncStatus === "error" && <button type="button" onClick={() => { setSyncStatus("saving"); setRetryCount((count) => count + 1); }} className="text-xs font-medium text-primary underline underline-offset-2">Reintentar sincronización</button>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-muted-foreground" role="status">{syncStatus === "loading" ? "Cargando lista…" : syncStatus === "saving" ? "Sincronizando cambios…" : syncStatus === "synced" ? "Sincronizada" + (lastSyncedAt ? " · " + new Date(lastSyncedAt).toLocaleString() : "") : syncStatus === "error" ? "No se pudo sincronizar. Los cambios siguen guardados en este dispositivo." : "Guardada en este dispositivo."}</p>{syncStatus === "error" && <button type="button" onClick={() => { setReady(false); setUserId(null); setSyncStatus("loading"); setRetryCount((count) => count + 1); }} className="text-xs font-medium text-primary underline underline-offset-2">Reintentar sincronización</button>}</div>
     </section>
   );
 }
