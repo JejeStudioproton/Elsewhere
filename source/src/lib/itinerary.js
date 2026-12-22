@@ -172,7 +172,12 @@ export async function applyDayPlan(tripId, dayId, generatedActivities, destinati
 
   const previous = await base44.entities.Activity.filter({ trip_day_id: dayId }, "-created_date", 1000);
   const created = await bulkCreateActivities(activities);
-  const createdIds = new Set((created || []).map((item) => item.id).filter(Boolean));
+  if (!Array.isArray(created) || created.length !== activities.length || created.some((item) => !item?.id)) {
+    const partialRows = Array.isArray(created) ? created.filter((item) => item?.id) : [];
+    await Promise.allSettled(partialRows.map((item) => base44.entities.Activity.delete(item.id)));
+    throw new Error("No se pudo confirmar la creación completa del nuevo plan del día. Se ha conservado el plan anterior; vuelve a intentarlo.");
+  }
+  const createdIds = new Set(created.map((item) => item.id));
   await Promise.all(
     previous.filter((item) => item.id && !createdIds.has(item.id)).map((item) => base44.entities.Activity.delete(item.id))
   );
