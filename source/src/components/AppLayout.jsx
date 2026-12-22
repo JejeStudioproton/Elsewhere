@@ -121,7 +121,7 @@ export default function AppLayout() {
             const Icon = item.icon;
             if (item.center) {
               return (
-                <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center -mt-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <Link key={item.to} to={item.to} data-tour={`nav-${item.to.slice(1)}`} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center -mt-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
                     <Icon className="h-6 w-6" />
                   </span>
@@ -130,7 +130,7 @@ export default function AppLayout() {
               );
             }
             return (
-              <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              <Link key={item.to} to={item.to} data-tour={`nav-${item.to.slice(1)}`} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                 <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl transition-colors", active ? "bg-secondary text-primary" : "text-muted-foreground")}>
                   <Icon className="h-5 w-5" />
                 </span>
