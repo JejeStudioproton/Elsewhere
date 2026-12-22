@@ -7,7 +7,7 @@ import { img } from "@/lib/constants";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
 import { generateFullItinerary, applyGeneratedItinerary } from "@/lib/itinerary";
-import { saveActivityItem, reorderActivities } from "@/lib/tripWrites";
+import { saveActivityItem, saveTripDayItem, reorderActivities } from "@/lib/tripWrites";
 import ItineraryDay from "@/components/itinerary/ItineraryDay";
 import ItineraryQualityPanel from "@/components/itinerary/ItineraryQualityPanel";
 import ActivityEditor from "@/components/itinerary/ActivityEditor";
@@ -56,6 +56,7 @@ export default function TripOverview() {
   const [activeDay, setActiveDay] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [addingDay, setAddingDay] = useState(false);
   const [, setGenResult] = useState(null);
   const [error, setError] = useState("");
   const [offlineSnapshot] = useState(() => readOfflineTrip(id));
@@ -107,7 +108,7 @@ export default function TripOverview() {
     queryFn: () => base44.entities.Expense.filter({ trip_id: id }, "-date", 500),
   });
 
-  const openAdd = (dayId) => { setEditing(null); setActiveDay(dayId); setEditorOpen(true); };
+  const addItineraryDay = async () => {\n    if (addingDay) return;\n    const usedNumbers = new Set(sortedDays.map((day) => Number(day.day_number)).filter(Number.isFinite));\n    let dayNumber = 1;\n    while (usedNumbers.has(dayNumber)) dayNumber += 1;\n    if (!trip.start_date) {\n      setError(language === "Spanish" ? "Añade primero la fecha de inicio del viaje." : "Set the trip start date first.");\n      return;\n    }\n    const date = new Date(String(trip.start_date) + "T12:00:00");\n    if (Number.isNaN(date.getTime())) {\n      setError(language === "Spanish" ? "La fecha de inicio no es válida." : "The trip start date is invalid.");\n      return;\n    }\n    date.setDate(date.getDate() + dayNumber - 1);\n    const dateValue = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");\n    if (trip.end_date && dateValue > trip.end_date) {\n      setError(language === "Spanish" ? "Ya has añadido todos los días incluidos en las fechas del viaje. Amplía la fecha de fin en Ajustes si necesitas más." : "All days in the trip date range are already added. Extend the end date in Settings to add more.");\n      return;\n    }\n    setAddingDay(true);\n    setError("");\n    try {\n      await saveTripDayItem({ trip_id: id, day_number: dayNumber, date: dateValue, title: "" });\n      await qc.invalidateQueries({ queryKey: ["trip-days", id] });\n    } catch (err) {\n      setError(err.message || (language === "Spanish" ? "No se pudo añadir el día." : "Could not add the day."));\n    } finally {\n      setAddingDay(false);\n    }\n  };\n  const openAdd = (dayId) => { setEditing(null); setActiveDay(dayId); setEditorOpen(true); };
   const openEdit = (a) => { setEditing(a); setActiveDay(a.trip_day_id); setEditorOpen(true); };
 
   const saveActivity = async (form) => {
@@ -362,6 +363,7 @@ export default function TripOverview() {
                   {generating ? t("trip.generating") : activities.length > 0 ? t("trip.regenerate") : t("trip.generate")}
                 </button>
               )}
+              <button type="button" onClick={addItineraryDay} disabled={addingDay} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full border border-border bg-card hover:border-primary/40 transition disabled:opacity-50"><Plus className="w-4 h-4" /> {addingDay ? (language === "Spanish" ? "Añadiendo…" : "Adding…") : t("itinerary.add") + " " + t("trip.day")}</button>
               {sortedDays.length > 0 && <button onClick={() => openAdd(sortedDays[0].id)} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition"><Plus className="w-4 h-4" /> {t("trip.addActivity")}</button>}
             </div>
           </div>
