@@ -16,6 +16,8 @@ export default function TripFlights({ tripId, currency, trip }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const FLIGHT_TYPES = [
     { value: "departure", label: t("type.departure") },
@@ -39,22 +41,74 @@ export default function TripFlights({ tripId, currency, trip }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const openAdd = () => {
+    setFormError("");
     setEditing(null);
     setForm({ type: "departure", airline: "", flight_number: "", departure_airport: "", arrival_airport: "", departure_time: "", arrival_time: "", terminal: "", gate: "", confirmation: "", cost: 0, currency: currency || "EUR", notes: "" });
     setOpen(true);
   };
 
   const openEdit = (f) => {
+    setFormError("");
     setEditing(f);
     setForm(f);
     setOpen(true);
   };
 
   const save = async () => {
-    if (editing) await base44.entities.Flight.update(editing.id, form);
-    else await base44.entities.Flight.create({ ...form, trip_id: tripId });
-    qc.invalidateQueries({ queryKey: ["trip-flights", tripId] });
-    setOpen(false);
+    if (saving) return;
+    setFormError("");
+    const departureAirport = String(form.departure_airport || "").trim().toUpperCase();
+    const arrivalAirport = String(form.arrival_airport || "").trim().toUpperCase();
+    if (!departureAirport || !arrivalAirport) {
+      setFormError("Indica los aeropuertos de salida y llegada.");
+      return;
+    }
+    if (departureAirport === arrivalAirport) {
+      setFormError("La salida y la llegada no pueden ser el mismo aeropuerto.");
+      return;
+    }
+    if (!form.departure_time || !form.arrival_time) {
+      setFormError("Indica la fecha y hora de salida y llegada.");
+      return;
+    }
+    const departure = new Date(form.departure_time);
+    const arrival = new Date(form.arrival_time);
+    if (Number.isNaN(departure.getTime()) || Number.isNaN(arrival.getTime()) || arrival <= departure) {
+      setFormError("La llegada debe ser posterior a la salida. Comprueba también las fechas.");
+      return;
+    }
+    const cost = Number(form.cost);
+    if (!Number.isFinite(cost) || cost < 0) {
+      setFormError("El coste debe ser un número igual o superior a cero.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        departure_airport: departureAirport,
+        arrival_airport: arrivalAirport,
+        cost,
+        currency: CURRENCIES.includes(form.currency) ? form.currency : (currency || "EUR"),
+      };
+      if (editing) {
+        delete payload.id;
+        delete payload.created_date;
+        delete payload.updated_date;
+        delete payload.created_by_id;
+        delete payload.trip_id;
+        await base44.entities.Flight.update(editing.id, payload);
+      } else {
+        await base44.entities.Flight.create({ ...payload, trip_id: tripId });
+      }
+      await qc.invalidateQueries({ queryKey: ["trip-flights", tripId] });
+      setOpen(false);
+    } catch (error) {
+      setFormError(error?.message || "No se pudo guardar el vuelo. Comprueba la conexión e inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const remove = async (id) => {
@@ -121,12 +175,13 @@ export default function TripFlights({ tripId, currency, trip }) {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(nextOpen) => { if (!saving) { setOpen(nextOpen); if (!nextOpen) setFormError(""); } }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing ? t("trip.editFlight") : t("trip.addFlightTitle")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2 max-h-[60vh] overflow-y-auto">
+            {formError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{formError}</p>}
             <div className="space-y-2">
               <Label>{t("form.type")}</Label>
               <div className="flex gap-2">
@@ -165,8 +220,8 @@ export default function TripFlights({ tripId, currency, trip }) {
             <div className="space-y-2"><Label>{t("form.notes")}</Label><Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} /></div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
-            <Button onClick={save}>{editing ? t("common.save") : t("trip.addFlight")}</Button>
+            <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+            <Button disabled={saving} onClick={save}>{saving ? "Guardando…" : editing ? t("common.save") : t("trip.addFlight")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
