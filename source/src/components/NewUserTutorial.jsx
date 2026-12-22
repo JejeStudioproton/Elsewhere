@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Compass, MapPinned, CalendarDays, Luggage, Sparkles, ArrowLeft, ArrowRight, X, Check, Clock3, Wallet, Heart, Route } from "lucide-react";
+import { Compass, MapPinned, CalendarDays, Luggage, Sparkles, ArrowLeft, ArrowRight, X, Check } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 
 const STEPS = [
