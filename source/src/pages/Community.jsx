@@ -471,7 +471,7 @@ export default function Community() {
                 <button type="button" onClick={() => setSelectedProfile(post)} aria-label={`Ver perfil de ${post.author_name || t("community.travelerFallback")}`} className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary ring-offset-2 transition hover:ring-2 hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   {post.avatar_url ? <img src={post.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-sm font-semibold">{(post.author_name || "?").slice(0,1).toUpperCase()}</span>}
                 </button>
-                <button type="button" onClick={() => setSelectedProfile(post)} className="min-w-0 flex-1 border-0 bg-transparent p-0 text-left shadow-none outline-none hover:bg-transparent focus:bg-transparent" aria-label={`Ver publicaciones de ${post.author_name || t("community.travelerFallback")}`}>
+                <button type="button" onClick={() => setSelectedProfile(post)} className="community-post-author min-w-0 flex-1 border-0 bg-transparent p-0 text-left shadow-none outline-none hover:bg-transparent focus:bg-transparent" aria-label={`Ver publicaciones de ${post.author_name || t("community.travelerFallback")}`}>
                   <span className="block truncate text-sm font-semibold hover:underline">{post.author_name || t("community.travelerFallback")}</span>
                   <span className="block text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
                 </button>
