@@ -1,79 +1,60 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Plane, WifiOff, Gamepad2 } from "lucide-react";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function AirplaneMode() {
-  const [active, setActive] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" || event.key === "Backspace") {
+        event.preventDefault();
+        navigate("/profile");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
 
   return (
-    <div className="mx-auto max-w-3xl pb-8">
-      <Link to="/home" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Volver a Elsewhere
-      </Link>
-
-      <section className="overflow-hidden rounded-[28px] border border-border bg-[#F7F4EE] text-[#202522]">
-        <div className="relative overflow-hidden bg-[#183B35] px-5 pb-7 pt-6 text-white sm:px-8 sm:pt-8">
-          <div className="absolute -right-10 -top-14 h-48 w-48 rounded-full border border-white/10" />
-          <div className="relative flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10">
-              <Plane className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-white/65">ELSEWHERE · TRAVEL MODE</p>
-              <h1 className="mt-1 font-display text-3xl">Modo avión</h1>
-            </div>
-          </div>
-          <p className="relative mt-4 max-w-lg text-sm leading-6 text-white/75">
-            Un espacio de entretenimiento para el trayecto. Aquí añadiremos los juegos que me pases.
-          </p>
-          <div className="relative mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/10 p-4">
-            <div className="flex items-center gap-3">
-              <WifiOff className="h-5 w-5 text-[#D8C7A6]" />
-              <div>
-                <p className="font-medium">Modo avión de Elsewhere</p>
-                <p className="text-xs text-white/65">{active ? "Pantalla de entretenimiento abierta" : "Desliza para entrar"}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={active}
-              aria-label="Activar modo de entretenimiento de Elsewhere"
-              onClick={() => setActive((value) => !value)}
-              className={`relative h-8 w-[58px] shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8C7A6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#183B35] ${active ? "bg-[#D8C7A6]" : "bg-white/25"}`}
-            >
-              <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${active ? "translate-x-[29px]" : "translate-x-1"}`} />
-            </button>
-          </div>
-          <p className="relative mt-3 text-[11px] leading-5 text-white/55">
-            Este interruptor solo abre esta sección; no modifica los ajustes de conexión del dispositivo.
-          </p>
-        </div>
-
-        <div className="p-4 sm:p-7">
-          {!active ? (
-            <div className="rounded-2xl border border-dashed border-[#183B35]/20 px-5 py-10 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#183B35]/8 text-[#183B35]">
-                <Gamepad2 className="h-7 w-7" />
-              </div>
-              <h2 className="mt-4 font-display text-xl">Tu pausa de viaje</h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#202522]/65">
-                Activa el interruptor. La sección está preparada para incorporar tus juegos cuando me los envíes.
-              </p>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-[#183B35]/20 px-5 py-10 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#183B35]/8 text-[#183B35]">
-                <Gamepad2 className="h-7 w-7" />
-              </div>
-              <h2 className="mt-4 font-display text-xl">Juegos de viaje</h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#202522]/65">
-                Todavía no hay juegos añadidos. Cuando me los pases, los integraremos aquí.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-    </div>
+    <main className="airplane-calm-screen" aria-label="Modo avión">
+      <style>{`
+        .airplane-calm-screen {
+          position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+          width: 100vw; height: 100dvh; background: #071d19;
+          display: grid; place-items: center; isolation: isolate;
+        }
+        .airplane-calm-title {
+          position: relative; z-index: 2; color: #62d6a1;
+          font-family: inherit; font-size: clamp(2.6rem, 8vw, 5.4rem);
+          font-weight: 500; letter-spacing: -.055em;
+          text-shadow: 0 0 32px rgba(76, 222, 157, .16);
+          animation: airplane-float 7s ease-in-out infinite;
+          user-select: none;
+        }
+        .airplane-waves { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .8; }
+        .airplane-wave {
+          fill: none; stroke: #5bc99a; stroke-width: 1.15;
+          stroke-linecap: round; opacity: .24;
+          animation: airplane-drift 19s ease-in-out infinite alternate;
+          vector-effect: non-scaling-stroke;
+        }
+        .airplane-wave:nth-child(2n) { stroke: #b4e8d0; opacity: .14; animation-duration: 25s; animation-direction: alternate-reverse; }
+        .airplane-wave:nth-child(3n) { opacity: .1; animation-duration: 31s; }
+        @keyframes airplane-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-13px); } }
+        @keyframes airplane-drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(1.5%, 1%, 0) scale(1.04); } }
+        @media (prefers-reduced-motion: reduce) { .airplane-wave, .airplane-calm-title { animation: none; } }
+      `}</style>
+      <svg className="airplane-waves" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path className="airplane-wave" d="M-120 210 C 150 40, 260 400, 520 230 S 900 60, 1130 250 S 1400 420, 1570 190" />
+        <path className="airplane-wave" d="M-100 270 C 160 100, 300 460, 560 290 S 900 120, 1150 310 S 1400 480, 1580 250" />
+        <path className="airplane-wave" d="M-120 340 C 160 170, 300 530, 570 360 S 930 190, 1170 380 S 1400 550, 1580 320" />
+        <path className="airplane-wave" d="M-100 520 C 180 350, 300 710, 580 540 S 930 370, 1160 560 S 1400 730, 1580 500" />
+        <path className="airplane-wave" d="M-120 590 C 160 420, 310 780, 570 610 S 920 440, 1170 630 S 1400 800, 1580 570" />
+        <path className="airplane-wave" d="M-120 660 C 160 490, 300 850, 580 680 S 930 510, 1170 700 S 1400 870, 1580 640" />
+        <path className="airplane-wave" d="M-100 80 C 180 260, 350 -80, 600 100 S 950 300, 1180 110 S 1400 -30, 1580 130" />
+        <path className="airplane-wave" d="M-100 140 C 180 320, 350 -20, 600 160 S 950 360, 1180 170 S 1400 30, 1580 190" />
+      </svg>
+      <h1 className="airplane-calm-title">Modo avión</h1>
+    </main>
   );
 }
