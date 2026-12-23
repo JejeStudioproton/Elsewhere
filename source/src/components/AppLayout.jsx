@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp, Plane } from "lucide-react";
+import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp } from "lucide-react";
 import NewUserTutorial from "@/components/NewUserTutorial";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +99,6 @@ export default function AppLayout() {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
           <Link to="/home" className="font-display text-xl font-medium tracking-tight">Elsewhere</Link>
           <div className="flex items-center gap-2">
-            <Link to="/airplane-mode" aria-label={language === "Spanish" ? "Modo avión" : "Airplane mode"} title={language === "Spanish" ? "Modo avión" : "Airplane mode"} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Plane className="h-5 w-5" /></Link>
             <button type="button" onClick={() => setTutorialOpen(true)} aria-label={language === "Spanish" ? "Abrir tutorial de Elsewhere" : "Open Elsewhere tutorial"} title={language === "Spanish" ? "Guía rápida" : "Quick guide"} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><CircleHelp className="h-5 w-5" /></button>
             <Link to="/profile" aria-label={t("common.profile")} title={t("common.profile")} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
               {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
