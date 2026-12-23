@@ -61,7 +61,7 @@ await writeFile(resolve(root, "src/lib/categoryPhotos.js"), [
   '  } catch { return null; }',
   '}',
   ''
-].join("\\n"));
+].join("\n"));
 await patch("src/lib/photos.js", [
   ['import { distanceMeters } from "./route.js";', 'import { distanceMeters } from "./route.js";\nimport { commonsSearch } from "./categoryPhotos.js";', "enable Commons image search fallback"],
   ['          if (!photo) photo = { ...(await commonsNearby(place, { fetchImpl })), exact: false };', '          // Only show a photo explicitly linked to this place or whose Commons filename matches its name.\n          // Nearby street shots and category/stock images can depict a different venue, so do not use them as place photos.\n          if (!photo?.image) {\n            const searched = await commonsSearch(place, { fetchImpl, mode: "name" });\n            if (searched?.image && searched?.exact === true) photo = searched;\n          }', "use named, nearby and category fallback photos"],
