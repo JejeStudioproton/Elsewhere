@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { ArrowLeft, Trash2, Send, Sparkles, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight } from "lucide-react";
+import { Send, Sparkles, Menu, Plus, MessageSquare, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -373,16 +373,15 @@ export default function GroqChat() {
     <main className="groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:ml-[280px] md:w-[calc(100%-280px)] md:px-8 xl:px-10">
       {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
       <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 md:z-40 md:w-[280px] md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`} aria-hidden={!historyOpen}>
-        <div className="flex items-center justify-between border-b border-border px-4 py-4">
-          <div className="flex items-center gap-2 font-semibold"><MessageSquare className="h-5 w-5 text-primary" /> Conversaciones</div>
-          <button type="button" aria-label="Cerrar historial" onClick={() => setHistoryOpen(false)} className="rounded-full p-2 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
+        <div className="flex items-center gap-3 border-b border-border px-4 py-4">
+          <Menu className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="font-semibold">Conversaciones</span>
         </div>
         <button type="button" onClick={newConversation} disabled={sending} className="mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"><Plus className="h-4 w-4" /> Nueva conversación</button>
         <div className="flex-1 space-y-1 overflow-y-auto p-3">
           {!sortedConversations.length && <p className="px-3 py-8 text-center text-sm leading-6 text-muted-foreground">Tus conversaciones aparecerán aquí. Si has iniciado sesión, el historial se sincroniza con tu cuenta.</p>}
           {sortedConversations.map((conversation) => (
             <button key={conversation.id} type="button" onClick={() => openConversation(conversation)} disabled={sending} className={`flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-muted disabled:opacity-50 ${conversation.id === activeId ? "bg-secondary/45 ring-1 ring-primary/15" : ""}`}>
-              <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{conversation.title || "Nueva conversación"}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{conversation.messages?.filter((m) => m.role === "user").at(-1)?.content || "Sin mensajes todavía"}</span></span>
             </button>
           ))}
@@ -390,26 +389,18 @@ export default function GroqChat() {
         <div className="border-t border-border p-4"><Link to="/account-settings" onClick={() => setHistoryOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">Ajustes de cuenta</Link></div>
       </aside>
 
-      <div className="sticky top-0 z-30 mb-2 flex items-center justify-between gap-2 border-b border-border/50 bg-background/90 px-2 py-3 backdrop-blur-xl">
-        <div className="flex min-w-0 items-center gap-2">
-          <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Abrir historial de conversaciones" title="Historial de conversaciones" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-sm transition hover:bg-muted"><Menu className="h-5 w-5" /></button>
-          <div className="min-w-0"><p className="truncate text-sm font-semibold">{activeConversation?.title || "Nueva conversación"}</p><p className="text-xs text-muted-foreground">Tu asistente de viaje</p></div>
+      <section className="flex min-h-[100dvh] flex-1 flex-col overflow-hidden bg-background">
+        <div className="flex items-center justify-between px-3 pt-3 md:hidden">
+          <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Abrir conversaciones" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted"><Menu className="h-5 w-5" /></button>
+          <button type="button" onClick={newConversation} disabled={sending} aria-label="Nueva conversación" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted disabled:opacity-40"><Plus className="h-5 w-5" /></button>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={newConversation} disabled={sending} aria-label="Nueva conversación" title="Nueva conversación" className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:bg-muted disabled:opacity-40"><Plus className="h-4 w-4" /></button>
-          <Link to="/account-settings" aria-label="Volver a ajustes" title="Ajustes" className="flex h-9 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground hover:bg-muted"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Ajustes</span></Link>
-          <button type="button" onClick={deleteActive} disabled={!activeConversation || !messages.length || sending} title="Eliminar conversación actual" aria-label="Eliminar conversación actual" className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
-        </div>
-      </div>
-
-      <section className="flex min-h-[calc(100dvh-5rem)] flex-1 flex-col overflow-hidden bg-background">
         <div className="flex-1 space-y-8 overflow-y-auto px-1 py-4 sm:px-5 sm:py-7 lg:px-8">
           {!messages.length && <div className="mx-auto w-full max-w-5xl px-1 pb-8 pt-5 sm:pt-10">
             <div className="relative overflow-hidden rounded-[30px] border border-[#d8c7a6]/45 bg-[#183b35] text-[#f7f4ee] shadow-[0_24px_70px_rgba(24,59,53,0.15)]">
               <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(circle at 78% 12%, #d8c7a6 0, transparent 26%), radial-gradient(circle at 12% 100%, #47786c 0, transparent 34%)" }} />
               <div className="relative grid gap-7 p-6 sm:p-9 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:p-11">
                 <div className="max-w-xl">
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.17em] text-[#e5d6b8]"><Compass className="h-3.5 w-3.5" /> Tu estudio de viajes</div>
+                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.17em] text-[#e5d6b8]"><Sparkles className="h-3.5 w-3.5" /> Tu estudio de viajes</div>
                   <h2 className="max-w-lg font-display text-4xl font-medium leading-[1.06] tracking-[-0.045em] sm:text-5xl lg:text-[3.55rem]">Menos buscar.<br/><span className="text-[#d8c7a6]">Más descubrir.</span></h2>
                   <p className="mt-5 max-w-md text-sm leading-6 text-white/75 sm:text-base">Diseñemos un viaje a tu medida. Compara opciones, descubre lugares y convierte ideas sueltas en un plan que puedas seguir.</p>
                   <div className="mt-7 flex flex-wrap gap-2">
@@ -453,12 +444,19 @@ export default function GroqChat() {
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 px-1 pt-4 text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary"/> Adaptado a tus preferencias</span><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-primary"/> Destinos y experiencias</span><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary"/> Plan por días</span></div>
           </div>}
           {messages.map((message) => <div key={message.id} className={`flex w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-            {message.role !== "user" && <div aria-label="Elsewhere AI" className="relative mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#183B35] text-[#F7F4EE] shadow-[0_2px_8px_rgba(24,59,53,0.18)]"><span className="absolute inset-[3px] rounded-full border border-[#D8C7A6]/45" /><Compass className="relative h-[15px] w-[15px]" strokeWidth={1.7} /></div>}
+            {message.role !== "user" && <div aria-label="Elsewhere AI" className="mr-3 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#183B35] text-[#F7F4EE] shadow-sm"><Sparkles className="h-4 w-4" strokeWidth={1.8} /></div>}
             <div className={`min-w-0 break-words ${message.role === "user" ? "max-w-[92%] rounded-3xl bg-secondary px-4 py-3 text-foreground sm:max-w-[82%]" : "w-[calc(100%-2.25rem)] max-w-[calc(100%-2.25rem)] px-0 py-1 text-foreground sm:w-[calc(100%-2.5rem)] sm:max-w-[calc(100%-2.5rem)]"}`}>
               {message.role === "user" ? <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p> : <><AssistantContent content={message.content} /><RecommendationCards items={message.recommendations} /></>}
             </div>
           </div>)}
-          {sending && <div role="status" aria-live="polite" className="flex w-full items-start animate-in fade-in duration-300"><div aria-hidden="true" className="relative mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#183B35] text-[#F7F4EE] shadow-[0_2px_8px_rgba(24,59,53,0.18)]"><span className="absolute inset-[3px] rounded-full border border-[#D8C7A6]/45" /><Compass className="relative h-[15px] w-[15px] animate-pulse" strokeWidth={1.7} /></div><div className="min-w-0 flex-1 pt-0.5"><p className="text-sm font-medium tracking-[-0.01em] text-foreground">Preparando una respuesta</p><p className="mt-1 text-xs text-muted-foreground">Un momento, estoy organizando la información.</p><div className="mt-3 h-[2px] w-36 max-w-full overflow-hidden rounded-full bg-border/70"><div className="h-full w-2/5 rounded-full bg-[#183B35] animate-pulse" /></div></div></div>}
+          {sending && <div role="status" aria-live="polite" className="flex w-full items-center gap-3 animate-in fade-in duration-300">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#183B35] text-[#F7F4EE]" aria-hidden="true"><Sparkles className="h-4 w-4" /></div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/60 px-3 py-2" aria-label="Elsewhere está preparando una respuesta">
+              <span className="h-2 w-2 animate-bounce rounded-full bg-[#183B35]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-[#183B35] [animation-delay:150ms]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-[#183B35] [animation-delay:300ms]" />
+            </span>
+          </div>}
           {error && <div role="alert" className="ml-9 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
           <div ref={bottomRef} />
         </div>
