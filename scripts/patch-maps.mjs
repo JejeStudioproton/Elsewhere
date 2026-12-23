@@ -31,8 +31,37 @@ await patch("src/lib/photos.js", [
   ['const AREA_RADIUS_METERS = 150;', 'const AREA_RADIUS_METERS = 150;', "keep precise nearby-photo matching"],
   ['ggslimit: "3", ggsnamespace: "6"', 'ggslimit: "3", ggsnamespace: "6"', "keep expected Commons geosearch request"],
 ]);
-await writeFile(resolve(root, "src/lib/categoryPhotos.js"), "const text = (value) => typeof value === \"string\" ? value.trim() : \"\";\nconst plain = (value) => text(String(value ?? \"\").replace(/<[^>]+>/g, \"\"));\n\nfunction categoryQuery(place) {\n  const category = `${place?.category || \"\"} ${place?.type || \"\"} ${place?.amenity || \"\"}`.toLowerCase();\n  if (/restaurant|food|cafe|bar|pub|bakery|fast_food/.test(category)) return \"restaurant exterior\";\n  if (/museum|gallery|exhibition/.test(category)) return \"museum building\";\n  if (/hotel|hostel|guest_house|lodging/.test(category)) return \"hotel exterior\";\n  if (/park|garden/.test(category)) return \"public park\";\n  if (/church|cathedral|place_of_worship/.test(category)) return \"church architecture\";\n  if (/beach/.test(category)) return \"beach landscape\";\n  if (/monument|attraction|viewpoint|tourism|historic/.test(category)) return \"landmark architecture\";\n  return \"travel destination architecture\";\n}\n\nexport async function commonsSearch(place, { fetchImpl = globalThis.fetch, mode = \"name\" } = {}) {\n  try {\n    const name = text(place?.name || place?.address);\n    const context = [text(place?.address), text(place?.city), text(place?.town), text(place?.locality)].filter(Boolean).join(\" \");\n    const query = mode === \"name\" ? [name, context].filter(Boolean).join(\" \") : [categoryQuery(place), context, name].filter(Boolean).join(\" \");\n    if (!query) return null;\n    const params = new URLSearchParams({\n      action: \"query\", format: \"json\", origin: \"*\", generator: \"search\",\n      gsrsearch: query, gsrnamespace: \"6\", gsrlimit: mode === \"name\" ? \"8\" : \"5\",\n      prop: \"imageinfo\", iiprop: \"url|extmetadata\", iiurlwidth: \"800\",\n      iiextmetadatafilter: \"Artist|LicenseShortName\",\n    });\n    const response = await fetchImpl(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: { Accept: \"application/json\" } });\n    if (!response.ok) return null;\n    const data = JSON.parse(await response.text());\n    const pages = Object.values(data?.query?.pages ?? {}).filter((item) => item.imageinfo?.[0]?.thumburl);\n    if (!pages.length) return null;\n    const normalize = (value) => String(value || \\"\\").normalize(\\"NFD\\").replace(/[\\\\u0300-\\\\u036f]/g, \\"\\").toLowerCase().replace(/[^a-z0-9]+/g, \\" \\").trim();\\n    const nameTokens = normalize(name).split(\\" \\").filter((token) => token.length >= 3 && ![\\"the\\",\\"and\\",\\"los\\",\\"las\\",\\"del\\",\\"de\\",\\"restaurant\\",\\"restaurante\\",\\"hotel\\",\\"cafe\\",\\"bar\\"].includes(token));\\n    const matching = mode === \\"name\\" ? pages.map((item) => {\\n      const title = normalize(item.title);\\n      const matched = nameTokens.filter((token) => title.includes(token));\\n      const enough = nameTokens.length === 1 ? nameTokens[0].length >= 6 && matched.length === 1 : matched.length >= Math.min(2, nameTokens.length) && matched.length / nameTokens.length >= 0.6;\\n      return { item, score: matched.length / Math.max(1, nameTokens.length), enough };\\n    }).filter((candidate) => candidate.enough).sort((a, b) => b.score - a.score)[0]?.item : null;\\n    // Only accept a Commons filename with distinctive tokens from this place name.\\n    if (!matching) return null;\\n    const page = matching;\\n    \n    const info = page.imageinfo[0];\n    const meta = info.extmetadata ?? {};\n    return {\n      image: info.thumburl,\n      credit: { author: plain(meta.Artist?.value), license: text(meta.LicenseShortName?.value), source: \"Wikimedia Commons\", url: info.descriptionurl },\n      exact: Boolean(matching),\n      illustrative: false,\n    };\n  } catch {\n    return null;\n  }\n}\n");
-console.log("Created src/lib/categoryPhotos.js");
+await writeFile(resolve(root, "src/lib/categoryPhotos.js"), [
+  'const text = (value) => typeof value === "string" ? value.trim() : "";',
+  'const plain = (value) => text(String(value ?? "").replace(/<[^>]+>/g, ""));',
+  '',
+  'function normalize(value) { return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }',
+  'export async function commonsSearch(place, { fetchImpl = globalThis.fetch } = {}) {',
+  '  try {',
+  '    const name = text(place?.name || place?.address);',
+  '    if (!name || name.length < 4) return null;',
+  '    const context = [text(place?.address), text(place?.city), text(place?.town), text(place?.locality)].filter(Boolean).join(" ");',
+  '    const query = [name, context].filter(Boolean).join(" ");',
+  '    const params = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: query, gsrnamespace: "6", gsrlimit: "10", prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "800", iiextmetadatafilter: "Artist|LicenseShortName" });',
+  '    const response = await fetchImpl("https://commons.wikimedia.org/w/api.php?" + params, { headers: { Accept: "application/json" } });',
+  '    if (!response.ok) return null;',
+  '    const data = JSON.parse(await response.text());',
+  '    const pages = Object.values(data?.query?.pages ?? {}).filter((item) => item.imageinfo?.[0]?.thumburl);',
+  '    const tokens = normalize(name).split(" ").filter((token) => token.length >= 3 && !["the", "and", "los", "las", "del", "de", "restaurant", "restaurante", "hotel", "cafe", "bar"].includes(token));',
+  '    const match = pages.map((item) => {',
+  '      const title = normalize(item.title);',
+  '      const matched = tokens.filter((token) => title.includes(token));',
+  '      const enough = tokens.length === 1 ? tokens[0].length >= 6 && matched.length === 1 : matched.length >= Math.min(2, tokens.length) && matched.length / Math.max(1, tokens.length) >= 0.6;',
+  '      return { item, score: matched.length / Math.max(1, tokens.length), enough };',
+  '    }).filter((candidate) => candidate.enough).sort((a, b) => b.score - a.score)[0]?.item;',
+  '    if (!match) return null;',
+  '    const info = match.imageinfo[0];',
+  '    const meta = info.extmetadata ?? {};',
+  '    return { image: info.thumburl, credit: { author: plain(meta.Artist?.value), license: text(meta.LicenseShortName?.value), source: "Wikimedia Commons", url: info.descriptionurl }, exact: true, illustrative: false };',
+  '  } catch { return null; }',
+  '}',
+  ''
+].join("\\n"));
 await patch("src/lib/photos.js", [
   ['import { distanceMeters } from "./route.js";', 'import { distanceMeters } from "./route.js";\nimport { commonsSearch } from "./categoryPhotos.js";', "enable Commons image search fallback"],
   ['          if (!photo) photo = { ...(await commonsNearby(place, { fetchImpl })), exact: false };', '          // Only show a photo explicitly linked to this place or whose Commons filename matches its name.\n          // Nearby street shots and category/stock images can depict a different venue, so do not use them as place photos.\n          if (!photo?.image) {\n            const searched = await commonsSearch(place, { fetchImpl, mode: "name" });\n            if (searched?.image && searched?.exact === true) photo = searched;\n          }', "use named, nearby and category fallback photos"],
