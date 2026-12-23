@@ -48,6 +48,12 @@ await patch("tests/photos.test.js", [[
   '  const request = new URL(web.calls[0]);\n  assert.equal(request.searchParams.get("fields"), "thumb_1024_url,computed_geometry");\n  assert.equal(request.searchParams.has("bbox"), true);\n  assert.equal(request.searchParams.has("lat"), false);\n  assert.equal(request.searchParams.get("limit"), "10");\n  assert.equal(request.searchParams.get("access_token"), "MLY|abc");\n  assert.equal(request.searchParams.get("bbox").split(",").length, 4);',
   "assert Mapillary spatial query parameters",
 ]]);
+await patchRegex(
+  "tests/photos.test.js",
+  /test\("a shop without a photograph of its own gets one of its surroundings, never said to be its own"[\s\S]*?\n\}\);/,
+  'test("a shop without its own photograph is not assigned an unrelated photo", async () => {\n  const photo = await loadPhoto(shop, { fetchImpl: createFetch({}) });\n  assert.equal(photo, null);\n});',
+  "align photo regression test with no-misleading-images policy"
+);
 await patch("src/components/PlaceRow.jsx", [
   ['{place.image ? <img src={place.image} alt="" loading="lazy" /> : <span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />}', '<img src={place.image} alt={place.name || "Lugar"} loading="eager" decoding="async" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", display: "block", objectFit: "cover", borderRadius: "inherit", zIndex: 5, opacity: 1 }} onError={(event) => { event.currentTarget.style.display = "none"; }} />', "show only verified place photos; use category icon when no matching photo exists"],
 ]);
