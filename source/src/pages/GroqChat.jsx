@@ -384,8 +384,11 @@ export default function GroqChat() {
       </aside>
 
       <section className="flex min-h-[100dvh] flex-1 flex-col overflow-hidden bg-background">
-        <div className="flex items-center justify-between px-3 pt-3 md:hidden">
-          <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Abrir conversaciones" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted"><Menu className="h-5 w-5" /></button>
+        <div className="flex items-center justify-between px-3 pt-3">
+          <button type="button" onClick={() => {
+            if (window.matchMedia("(min-width: 768px)").matches) setSidebarCollapsed((current) => !current);
+            else setHistoryOpen(true);
+          }} aria-label={sidebarCollapsed ? "Mostrar conversaciones" : "Ocultar o mostrar conversaciones"} title={sidebarCollapsed ? "Mostrar conversaciones" : "Conversaciones"} aria-expanded={!sidebarCollapsed} className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"><Menu className="h-5 w-5" /></button>
           <button type="button" onClick={newConversation} disabled={sending} aria-label="Nueva conversación" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted disabled:opacity-40"><Plus className="h-5 w-5" /></button>
         </div>
         <div className="flex-1 space-y-8 overflow-y-auto px-1 py-4 sm:px-5 sm:py-7 lg:px-8">
