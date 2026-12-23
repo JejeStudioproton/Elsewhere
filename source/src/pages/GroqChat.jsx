@@ -360,8 +360,8 @@ export default function GroqChat() {
 
   return (
     <main className={`groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:px-8 xl:px-10 transition-[margin,width] duration-200 ${sidebarCollapsed ? "md:ml-[56px] md:w-[calc(100%-56px)]" : "md:ml-[280px] md:w-[calc(100%-280px)]"}`}>
-      {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
-      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-[width,transform] duration-200 md:z-40 md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 ${sidebarCollapsed ? "md:w-[56px]" : "md:w-[280px]"}`} aria-hidden={!historyOpen && !sidebarCollapsed}>
+      {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-x-0 bottom-0 top-16 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
+      <aside aria-label="Historial de conversaciones" className={`fixed left-0 top-16 bottom-0 z-[70] flex h-[calc(100dvh-4rem)] w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-[width,transform] duration-200 md:z-40 md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 ${sidebarCollapsed ? "md:w-[56px]" : "md:w-[280px]"}`} aria-hidden={!historyOpen && !sidebarCollapsed}>
         <div className={`flex items-center border-b border-border py-4 ${sidebarCollapsed ? "justify-center px-2" : "gap-3 px-4"}`}>
           <button type="button" aria-label={sidebarCollapsed ? "Mostrar conversaciones" : "Ocultar conversaciones"} title={sidebarCollapsed ? "Mostrar conversaciones" : "Ocultar conversaciones"} onClick={() => {
             if (window.matchMedia("(min-width: 768px)").matches) setSidebarCollapsed((current) => !current);
