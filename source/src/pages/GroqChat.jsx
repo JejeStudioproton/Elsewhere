@@ -135,37 +135,77 @@ export default function GroqChat() {
   const messages = activeConversation?.messages || [];
 
   useEffect(() => {
-    if (!storageKey || !legacyKey) return;
+    if (!storageKey || !legacyKey || !user?.id) return;
+    let cancelled = false;
     loadedRef.current = false;
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (Array.isArray(saved)) {
-        const cleaned = saved.filter((item) => item && typeof item.id === "string" && Array.isArray(item.messages));
-        setConversations(cleaned);
-        setActiveId(cleaned[0]?.id || null);
-      } else {
-        const legacy = JSON.parse(localStorage.getItem(legacyKey) || "[]");
-        if (Array.isArray(legacy) && legacy.length) {
-          const migrated = { id: makeId(), title: titleFrom(legacy), messages: legacy.slice(-80), updatedAt: Date.now() };
-          setConversations([migrated]);
-          setActiveId(migrated.id);
-        } else {
-          setConversations([]);
-          setActiveId(null);
+    const loadConversations = async () => {
+      let local = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (Array.isArray(saved)) local = saved.filter((item) => item && typeof item.id === "string" && Array.isArray(item.messages));
+        else {
+          const legacy = JSON.parse(localStorage.getItem(legacyKey) || "[]");
+          if (Array.isArray(legacy) && legacy.length) local = [{ id: makeId(), title: titleFrom(legacy), messages: legacy.slice(-80), updatedAt: Date.now() }];
         }
+      } catch { local = []; }
+
+      let remote = [];
+      if (supabase) {
+        const { data, error: loadError } = await supabase.from("ai_conversations")
+          .select("id,title,messages,updated_at,created_at")
+          .eq("user_id", user.id)
+          .order("updated_at", { ascending: false })
+          .limit(60);
+        if (!loadError && Array.isArray(data)) remote = data.map((row) => ({
+          id: String(row.id),
+          title: String(row.title || "Nueva conversación"),
+          messages: Array.isArray(row.messages) ? row.messages.filter((m) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string").slice(-80) : [],
+          updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
+        }));
+        else if (loadError) console.warn("No se pudo sincronizar el historial de Elsewhere AI; se conserva la copia local.");
       }
-    } catch {
-      setConversations([]);
-      setActiveId(null);
-    }
-    loadedRef.current = true;
-  }, [storageKey, legacyKey]);
+      if (cancelled) return;
+
+      const remoteIds = new Set(remote.map((item) => item.id));
+      const merged = [...remote, ...local.filter((item) => !remoteIds.has(item.id))]
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 60);
+      setConversations(merged);
+      setActiveId(merged[0]?.id || null);
+      if (merged.length) {
+        try { localStorage.setItem(storageKey, JSON.stringify(merged)); } catch {}
+      }
+      if (supabase && local.some((item) => !remoteIds.has(item.id))) {
+        const legacyRows = local.filter((item) => !remoteIds.has(item.id)).map((item) => ({
+          id: item.id, user_id: user.id, title: item.title || "Nueva conversación",
+          messages: (item.messages || []).slice(-80), updated_at: new Date(item.updatedAt || Date.now()).toISOString(),
+        }));
+        if (legacyRows.length) await supabase.from("ai_conversations").upsert(legacyRows, { onConflict: "id" });
+      }
+      loadedRef.current = true;
+    };
+    loadConversations().catch(() => { if (!cancelled) loadedRef.current = true; });
+    return () => { cancelled = true; loadedRef.current = false; };
+  }, [storageKey, legacyKey, user?.id]);
 
   useEffect(() => {
     if (!storageKey || !loadedRef.current) return;
-    try { localStorage.setItem(storageKey, JSON.stringify(conversations.slice(0, 60))); } catch {}
+    const current = conversations.slice(0, 60);
+    try { localStorage.setItem(storageKey, JSON.stringify(current)); } catch {}
+    if (supabase && user?.id && current.length) {
+      const latest = current[0];
+      const timer = setTimeout(() => {
+        supabase.from("ai_conversations").upsert({
+          id: latest.id, user_id: user.id, title: latest.title || "Nueva conversación",
+          messages: (latest.messages || []).slice(-80), updated_at: new Date(latest.updatedAt || Date.now()).toISOString(),
+        }, { onConflict: "id" }).then(({ error: saveError }) => {
+          if (saveError) console.warn("No se pudo sincronizar la conversación; la copia local sigue disponible.");
+        });
+      }, 350);
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      return () => clearTimeout(timer);
+    }
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [conversations, storageKey]);
+  }, [conversations, storageKey, user?.id]);
 
   const updateActiveMessages = (id, nextMessages) => {
     setConversations((current) => {
@@ -229,9 +269,14 @@ export default function GroqChat() {
 
   const deleteActive = () => {
     if (sending || !activeId) return;
-    setConversations((current) => current.filter((conversation) => conversation.id !== activeId));
+    const idToDelete = activeId;
+    setConversations((current) => current.filter((conversation) => conversation.id !== idToDelete));
     setActiveId(null);
     setError("");
+    if (supabase && user?.id) {
+      supabase.from("ai_conversations").delete().eq("id", idToDelete).eq("user_id", user.id)
+        .then(({ error: deleteError }) => { if (deleteError) console.warn("No se pudo eliminar la copia sincronizada de la conversación."); });
+    }
   };
 
   const sortedConversations = useMemo(
