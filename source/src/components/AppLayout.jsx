@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp } from "lucide-react";
+import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp, Plane } from "lucide-react";
 import NewUserTutorial from "@/components/NewUserTutorial";
 import { cn } from "@/lib/utils";
 
