@@ -223,6 +223,10 @@ export default function TripOverview() {
         <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Compass className="w-5 h-5" /></span><span><span className="block text-sm font-medium">{t("nav.travelCenter")}</span><span className="block text-xs text-muted-foreground mt-1">{t("trip.travelCenterSummary")}</span></span></span>
         <span className="text-primary text-sm shrink-0">{t("common.open")} →</span>
       </Link>
+      <Link to={`/trip/${id}/tools`} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/[0.03]" aria-label={language === "Spanish" ? "Abrir herramientas de planificación" : "Open trip planning tools"}>
+        <span className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/40 text-primary"><Wand2 className="h-5 w-5" /></span><span><span className="block text-sm font-medium">{language === "Spanish" ? "Herramientas del viaje" : "Trip tools"}</span><span className="mt-1 block text-xs text-muted-foreground">{language === "Spanish" ? "Exportar itinerario, guardar sin conexión y repartir gastos" : "Export itinerary, save offline and split expenses"}</span></span></span>
+        <span className="shrink-0 text-sm text-primary">{t("common.open")} →</span>
+      </Link>
       <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="w-4 h-4" /> {t("common.back")}
       </button>
