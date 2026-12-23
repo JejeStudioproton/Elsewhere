@@ -276,7 +276,12 @@ export default function Explore() {
         </div>
       )}
 
-      {/* Destination filters first, then search, then guide and category tabs */}
+      {/* Destination overview and official guidance first. */}
+      {destination && (
+        <DestinationGuide destination={destination} tabs={availableTabs} tab={tab} setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }} />
+      )}
+      {/* Search comes before optional filters so the primary task stays prominent. */}
+      <SearchAutocomplete autoFocus={false} dataTour="explore-search" />
       {destination && (
         <DestinationFilters
           maxDistanceKm={maxDistanceKm}
@@ -286,12 +291,9 @@ export default function Explore() {
           t={t}
         />
       )}
-      {/* Real search with autocomplete */}
-      <SearchAutocomplete autoFocus={false} dataTour="explore-search" />
-
-      {destination && (
-        <DestinationGuide destination={destination} tabs={availableTabs} tab={tab} setTab={(t) => { setTab(t); setVisibleCount(PAGE_SIZE); }} />
-      )}
+      {destination && <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+        {availableTabs.map((tb) => <button key={tb.key} onClick={() => { setTab(tb.key); setVisibleCount(PAGE_SIZE); }} className={`shrink-0 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}>{t(tb.labelKey)}</button>)}
+      </div>}
 
 
       {/* Category filter (landing view) */}
@@ -631,6 +633,11 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
         <p className="text-sm leading-6 text-muted-foreground mt-2">{description}</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <a href={"https://www.google.com/search?q=" + encodeURIComponent("site:exteriores.gob.es recomendaciones de viaje " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="block text-sm font-medium">{t("explore.officialAdviceTitle")}</span>
+          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.officialAdviceDesc")}</span>
+          <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkAdvice")} ↗</span>
+        </a>
         <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <span className="block text-sm font-medium">{t("explore.mapDirectionsTitle")}</span>
           <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.mapDirectionsDesc")}</span>
@@ -641,19 +648,6 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
           <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.weatherDesc")}</span>
           <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkWeather")} ↗</span>
         </a>
-        <a href={"https://www.google.com/search?q=" + encodeURIComponent("site:exteriores.gob.es recomendaciones de viaje " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">{t("explore.officialAdviceTitle")}</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.officialAdviceDesc")}</span>
-          <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkAdvice")} ↗</span>
-        </a>
-      </div>
-      <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
-        {tabs.map((tb) => (
-          <button key={tb.key} onClick={() => setTab(tb.key)}
-            className={`shrink-0 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}>
-            {t(tb.labelKey)}
-          </button>
-        ))}
       </div>
     </section>
   );
