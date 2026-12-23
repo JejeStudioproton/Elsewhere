@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2, ChevronRight, ReceiptText, RadioTower, Download, FileText, FileSpreadsheet, Archive, ChevronDown } from "lucide-react";
+import { Users, CalendarDays, Settings, Map, Wallet, Bookmark, ArrowLeft, Plus, Sparkles, Compass, Plane, BedDouble, CalendarClock, ListChecks, Wand2, ChevronRight, ReceiptText, RadioTower, Download, FileText, FileSpreadsheet, Archive, ChevronDown, TrainFront } from "lucide-react";
 import { img } from "@/lib/constants";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
@@ -27,11 +27,13 @@ import Loader from "@/components/Loader";
 import { useI18n } from "@/lib/I18nContext";
 import WeatherCard from "@/components/trip/WeatherCard";
 import TripPrepPanel from "@/components/trip/TripPrepPanel";
+import Transport from "@/pages/Transport";
 import "@/components/trip/travel-experience.css";
 
 const TABS = [
   { key: "overview", labelKey: "trip.overview", icon: Sparkles },
   { key: "itinerary", labelKey: "trip.itinerary", icon: ListChecks },
+  { key: "transport", label: "Transportes", icon: TrainFront },
   { key: "map", labelKey: "trip.map", icon: Map },
   { key: "flights", labelKey: "trip.flights", icon: Plane },
   { key: "accommodation", labelKey: "trip.stay", icon: BedDouble },
@@ -499,6 +501,7 @@ export default function TripOverview() {
         </section>
       )}
 
+      {tab === "transport" && <Transport embedded trip={trip} />}
       {tab === "map" && <Suspense fallback={<Loader label={t("common.loading") || "Cargando mapa…"} />}><TripMap trip={trip} days={sortedDays} activities={activities} /></Suspense>}
       {tab === "flights" && (
         <section className="space-y-5">
