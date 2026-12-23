@@ -352,8 +352,6 @@ export default function PlaceDetail() {
                 {place.category && <span className="text-muted-foreground">{place.category}</span>}
               </div>
             )}
-            {aboutText && <p className="mt-4 max-w-3xl text-sm sm:text-base leading-7 text-foreground/75">{aboutText}</p>}
-            {resolved?.wikipedia_url && !place.description && <a href={resolved.wikipedia_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-muted-foreground underline">{t("place.source")}</a>}
           </div>
           <div className="hidden lg:block rounded-2xl border border-border bg-card p-4 shadow-sm">
             <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Planifica tu visita</p>
@@ -373,7 +371,6 @@ export default function PlaceDetail() {
       <div className="flex flex-wrap items-center gap-2 border-y border-border/70 py-3">
         <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:border-primary/40"><Compass className="w-4 h-4" /> Cómo llegar</a>
         {place.destination && <Link to={`/explore?destination=${encodeURIComponent(place.destination)}`} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:border-primary/40">{t("place.exploreDest")} {place.destination}</Link>}
-        <button onClick={copyPlaceAddress} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm transition hover:border-primary/40">{copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{copiedAddress ? "Copiada" : "Copiar dirección"}</button>
       </div>
       {shareNotice && <p role="status" className="text-sm text-muted-foreground">{shareNotice}</p>}
 
@@ -421,7 +418,7 @@ export default function PlaceDetail() {
       <section>
         <h2 className="font-display text-2xl font-medium mb-4">{t("place.practical")}</h2>
         <div className="grid sm:grid-cols-2 gap-3">
-          <InfoRow label={t("place.address")} value={place.address || resolved?.address} />
+          <InfoRow label={t("place.address")} value={(place.address || resolved?.address) ? <span className="flex items-start justify-between gap-2"><span className="min-w-0 break-words">{place.address || resolved?.address}</span><button type="button" onClick={copyPlaceAddress} aria-label="Copiar dirección" title="Copiar dirección" className="shrink-0 rounded-lg border border-border p-2 text-primary transition hover:bg-secondary">{copiedAddress ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button></span> : null} />
           <InfoRow label={t("place.category")} value={place.category} />
           <InfoRow label={t("place.duration")} value={place.estimated_duration} />
           <InfoRow label={t("place.priceLevel")} value={place.price_level > 0 ? priceDots(place.price_level) : ""} />
@@ -489,17 +486,11 @@ export default function PlaceDetail() {
 }
 
 function InfoRow({ label, value, unavailable }) {
-  const { t } = useI18n();
+  if (!value && !unavailable) return null;
   return (
     <div className="rounded-2xl bg-card border border-border p-4">
       <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
-      {value ? (
-        <p className="text-sm font-medium mt-1.5">{value}</p>
-      ) : unavailable ? (
-        <p className="text-sm text-muted-foreground italic mt-1.5">{unavailable}</p>
-      ) : (
-        <p className="text-sm text-muted-foreground italic mt-1.5">{t("place.notAvailable")}</p>
-      )}
+      {value ? <div className="text-sm font-medium mt-1.5">{value}</div> : <p className="text-sm text-muted-foreground italic mt-1.5">{unavailable}</p>}
     </div>
   );
 }
