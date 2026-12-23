@@ -256,7 +256,7 @@ export default function PlaceDetail() {
 
   const currentGalleryImage = galleryImages[galleryIndex];
   const heroImg = currentGalleryImage?.url || place.image || resolved?.image || PLACEHOLDER_IMG;
-  const aboutText = place.description || resolved?.description || buildPlaceDescription(place);
+  const aboutText = place.description || resolved?.description || buildPlaceDescription(place);\n  const hasPracticalInfo = Boolean(place.address || resolved?.address || place.category || place.estimated_duration || place.price_level > 0 || place.tags?.opening_hours || place.tags?.fee || place.website || resolved?.website || place.phone || resolved?.phone);
   const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
   const longitude = place.longitude ?? place.lng ?? resolved?.longitude;
   const hasCoordinates = latitude !== null && latitude !== undefined && latitude !== "" &&
@@ -401,38 +401,35 @@ export default function PlaceDetail() {
         )}
       </div>
 
-      {/* Every place gets an overview: sourced description first, then a transparent summary from its verified listing data. */}
-      <section className="rounded-3xl border border-border/70 bg-card/60 p-5 sm:p-7">
-        <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground mb-2">Guía del lugar</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-medium mb-3">{t("place.about")}</h2>
-        <p className="text-foreground/80 leading-relaxed max-w-3xl whitespace-pre-line">{aboutText}</p>
-        {!place.description && !resolved?.description && (
-          <p className="text-xs text-muted-foreground mt-3">Resumen elaborado con los datos disponibles de la ficha; los detalles no confirmados no se presentan como hechos.</p>
-        )}
-        {resolved?.wikipedia_url && !place.description && (
-          <p className="text-xs text-muted-foreground mt-3">
-            <a href={resolved.wikipedia_url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">{t("place.source")}</a>
-          </p>
-        )}
-      </section>
+      {aboutText && (
+        <section className="rounded-3xl border border-border/70 bg-card/60 p-5 sm:p-7">
+          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground mb-2">Guía del lugar</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-medium mb-3">{t("place.about")}</h2>
+          <p className="text-foreground/80 leading-relaxed max-w-3xl whitespace-pre-line">{aboutText}</p>
+          {resolved?.wikipedia_url && !place.description && (
+            <p className="text-xs text-muted-foreground mt-3">
+              <a href={resolved.wikipedia_url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">{t("place.source")}</a>
+            </p>
+          )}
+        </section>
+      )}
 
-      {/* Practical information — only real data, never fabricated */}
-      <section>
-        <h2 className="font-display text-2xl font-medium mb-4">{t("place.practical")}</h2>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <InfoRow label={t("place.address")} value={(place.address || resolved?.address) ? <span className="flex items-start justify-between gap-2"><span className="min-w-0 break-words">{place.address || resolved?.address}</span><button type="button" onClick={copyPlaceAddress} aria-label="Copiar dirección" title="Copiar dirección" className="shrink-0 rounded-lg border border-border p-2 text-primary transition hover:bg-secondary">{copiedAddress ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button></span> : null} />
-          <InfoRow label={t("place.category")} value={place.category} />
-          <InfoRow label={t("place.duration")} value={place.estimated_duration} />
-          <InfoRow label={t("place.priceLevel")} value={place.price_level > 0 ? priceDots(place.price_level) : ""} />
-          <InfoRow label={t("place.openingHours")} value={place.tags?.opening_hours || ""} unavailable={t("place.checkSources")} />
-          <InfoRow label={t("place.entryFee")} value={place.tags?.fee === "no" ? t("place.free") : ""} unavailable={t("place.checkSources")} />
-          <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline break-all">{place.website || resolved.website}</a> : ""} />
-          <InfoRow label="Teléfono" value={(place.phone || resolved?.phone) ? <a href={`tel:${place.phone || resolved.phone}`} className="underline">{place.phone || resolved.phone}</a> : ""} />
-        </div>
-        <p className="text-xs text-muted-foreground mt-4">
-          {t("place.verifiedNote")}
-        </p>
-      </section>
+      {hasPracticalInfo && (
+        <section>
+          <h2 className="font-display text-2xl font-medium mb-4">{t("place.practical")}</h2>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <InfoRow label={t("place.address")} value={(place.address || resolved?.address) ? <span className="flex items-start justify-between gap-2"><span className="min-w-0 break-words">{place.address || resolved?.address}</span><button type="button" onClick={copyPlaceAddress} aria-label="Copiar dirección" title="Copiar dirección" className="shrink-0 rounded-lg border border-border p-2 text-primary transition hover:bg-secondary">{copiedAddress ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button></span> : null} />
+            <InfoRow label={t("place.category")} value={place.category} />
+            <InfoRow label={t("place.duration")} value={place.estimated_duration} />
+            <InfoRow label={t("place.priceLevel")} value={place.price_level > 0 ? priceDots(place.price_level) : ""} />
+            <InfoRow label={t("place.openingHours")} value={place.tags?.opening_hours || ""} />
+            <InfoRow label={t("place.entryFee")} value={place.tags?.fee === "no" ? t("place.free") : place.tags?.fee === "yes" ? "Puede haber una tarifa de acceso" : ""} />
+            <InfoRow label={t("place.website") === "place.website" ? "Website" : t("place.website")} value={(place.website || resolved?.website) ? <a href={place.website || resolved.website} target="_blank" rel="noopener noreferrer" className="underline break-all">{place.website || resolved.website}</a> : ""} />
+            <InfoRow label="Teléfono" value={(place.phone || resolved?.phone) ? <a href={`tel:${place.phone || resolved.phone}`} className="underline">{place.phone || resolved.phone}</a> : ""} />
+          </div>
+          <p className="text-xs text-muted-foreground mt-4">{t("place.verifiedNote")}</p>
+        </section>
+      )}
 
       <PlaceReviews place={{ id: place.id || id, name: place.name }} />
 
@@ -491,61 +488,35 @@ export default function PlaceDetail() {
 function buildPlaceDescription(place) {
   const clean = (value) => String(value || "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   const tags = place?.tags && typeof place.tags === "object" ? place.tags : {};
-  const name = clean(place?.name) || "Este lugar";
+  const facts = [];
   const category = clean(place?.category || tags.amenity || tags.tourism || tags.shop || tags.leisure || tags.historic || tags.natural);
   const destination = clean(place?.destination || place?.country);
   const address = clean(place?.address);
-  const sentences = [];
-  if (category) {
-    const normalized = category.toLowerCase();
-    const descriptions = [
-      [/restaurant|food|cafe|coffee|bakery|fast food|bar|pub/, "un establecimiento de hostelería, útil para descubrir la oferta gastronómica de la zona"],
-      [/hotel|hostel|guest house|accommodation|camping/, "un alojamiento para tener en cuenta al organizar la estancia"],
-      [/museum|gallery|arts centre|theatre|cultural/, "un espacio cultural que puede aportar contexto sobre la historia, el arte o la vida local"],
-      [/park|garden|nature reserve|natural|beach|viewpoint|waterfall/, "un espacio al aire libre para conocer el entorno y disfrutar del paisaje"],
-      [/monument|memorial|historic|castle|ruins|church|cathedral|place of worship/, "un punto de interés patrimonial o histórico de la zona"],
-      [/shop|market|mall|supermarket|store/, "un comercio o zona de compras para explorar productos y servicios locales"],
-      [/attraction|theme park|zoo|aquarium|activity|sports/, "una opción de ocio o actividad para incluir en una visita"],
-    ];
-    const match = descriptions.find(([pattern]) => pattern.test(normalized));
-    sentences.push(`${name} figura como ${category}; ${match ? match[1] : "es un punto de interés registrado en el destino"}.`);
-  } else {
-    sentences.push(`${name} aparece registrado como un lugar de interés.`);
-  }
-  if (destination) sentences.push(`Se encuentra en ${destination}${address ? `, en la dirección ${address}` : ""}.`);
-  else if (address) sentences.push(`La dirección disponible es ${address}.`);
-  const details = [];
   const cuisine = clean(tags.cuisine);
-  const brand = clean(place?.brand || tags.brand || tags.operator);
-  const historic = clean(tags.historic);
-  const tourism = clean(tags.tourism);
-  const natural = clean(tags.natural);
   const opening = clean(tags.opening_hours);
-  const fee = clean(tags.fee);
-  const wheelchair = clean(tags.wheelchair);
   const website = clean(place?.website || tags.website);
-  if (cuisine) details.push(`Tipo de cocina indicado: ${cuisine.replace(/;/g, ", ")}`);
-  if (brand) details.push(`Marca u operador registrado: ${brand}`);
-  if (historic) details.push(`Clasificación patrimonial: ${historic.replace(/_/g, " ")}`);
-  if (tourism) details.push(`Tipo turístico: ${tourism.replace(/_/g, " ")}`);
-  if (natural) details.push(`Entorno natural: ${natural.replace(/_/g, " ")}`);
-  if (opening) details.push(`Horario publicado en la ficha: ${opening}`);
-  if (fee === "no") details.push("La ficha indica acceso gratuito");
-  else if (fee === "yes") details.push("La ficha indica que puede haber una tarifa de acceso");
-  if (wheelchair === "yes") details.push("La ficha indica accesibilidad para silla de ruedas");
-  if (wheelchair === "no") details.push("La ficha indica que no dispone de accesibilidad para silla de ruedas");
-  if (details.length) sentences.push(details.join(". ") + ".");
-  if (website) sentences.push("Para confirmar información actualizada, consulta la web oficial enlazada en los datos prácticos de esta página.");
-  else sentences.push("Antes de ir, conviene comprobar los horarios, el acceso y las condiciones de visita con una fuente actualizada.");
-  return sentences.join("\n\n");
+  const operator = clean(place?.brand || tags.brand || tags.operator);
+  const historic = clean(tags.historic);
+  const fee = clean(tags.fee);
+  if (category) facts.push(`Categoría registrada: ${category}.`);
+  if (destination) facts.push(`Ubicación: ${destination}${address ? `, ${address}` : ""}.`);
+  else if (address) facts.push(`Dirección registrada: ${address}.`);
+  if (cuisine) facts.push(`Cocina indicada: ${cuisine.replace(/;/g, ", ")}.`);
+  if (operator) facts.push(`Marca u operador: ${operator}.`);
+  if (historic) facts.push(`Clasificación histórica: ${historic.replace(/_/g, " ")}.`);
+  if (opening) facts.push(`Horario publicado en los datos del lugar: ${opening}.`);
+  if (fee === "no") facts.push("Los datos del lugar indican que no hay tarifa de acceso.");
+  if (fee === "yes") facts.push("Los datos del lugar indican que puede haber una tarifa de acceso.");
+  if (website) facts.push("Hay una web asociada al lugar en la sección de información práctica.");
+  return facts.join("\n\n");
 }
 
-function InfoRow({ label, value, unavailable }) {
-  if (!value && !unavailable) return null;
+function InfoRow({ label, value }) {
+  if (!value) return null;
   return (
     <div className="rounded-2xl bg-card border border-border p-4">
       <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
-      {value ? <div className="text-sm font-medium mt-1.5">{value}</div> : <p className="text-sm text-muted-foreground italic mt-1.5">{unavailable}</p>}
+      <div className="text-sm font-medium mt-1.5">{value}</div>
     </div>
   );
 }
