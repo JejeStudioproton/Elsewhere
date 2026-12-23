@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale } from "lucide-react";
+import { ArrowLeft, Bot, Trash2, Send, Sparkles, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -371,12 +371,12 @@ export default function GroqChat() {
             <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">{starters.map(({ icon: Icon, label }) => <button key={label} type="button" onClick={() => send(label)} disabled={sending} className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-left text-sm leading-5 transition hover:border-primary/40 hover:bg-muted/50 disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/40 text-primary"><Icon className="h-4 w-4" /></span>{label}</button>)}</div>
           </div>}
           {messages.map((message) => <div key={message.id} className={`flex w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-            {message.role !== "user" && <div className="mr-2 mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot className="h-4 w-4" /></div>}
+            {message.role !== "user" && <div className="relative mr-2 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-gradient-to-br from-primary/20 via-primary/10 to-secondary/70 text-primary shadow-sm"><span className="absolute inset-0 rounded-xl bg-primary/10 animate-pulse" /><Sparkles className="relative h-4 w-4" strokeWidth={1.8} /></div>}
             <div className={`min-w-0 break-words ${message.role === "user" ? "max-w-[92%] rounded-3xl bg-secondary px-4 py-3 text-foreground sm:max-w-[82%]" : "w-[calc(100%-2.25rem)] max-w-[calc(100%-2.25rem)] px-0 py-1 text-foreground sm:w-[calc(100%-2.5rem)] sm:max-w-[calc(100%-2.5rem)]"}`}>
               {message.role === "user" ? <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p> : <><AssistantContent content={message.content} /><RecommendationCards items={message.recommendations} /></>}
             </div>
           </div>)}
-          {sending && <div className="flex items-center gap-2 pl-9 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" /> Consultando y preparando la respuesta…</div>}
+          {sending && <div role="status" aria-live="polite" className="ml-10 flex max-w-md items-center gap-3 rounded-2xl border border-border/70 bg-card/80 px-4 py-3.5 shadow-sm animate-in fade-in slide-in-from-bottom-1 duration-300"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-secondary text-primary"><Sparkles className="h-4 w-4 animate-pulse" /></div><div className="min-w-0 flex-1"><p className="text-sm font-medium tracking-tight text-foreground">Preparando tu respuesta</p><p className="mt-0.5 text-xs text-muted-foreground">Buscando la mejor forma de ayudarte</p></div><span className="flex shrink-0 items-center gap-1" aria-hidden="true"><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/80 [animation-delay:-0.24s]" /><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/80 [animation-delay:-0.12s]" /><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/80" /></span></div>}
           {error && <div role="alert" className="ml-9 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
           <div ref={bottomRef} />
         </div>
