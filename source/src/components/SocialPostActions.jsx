@@ -29,7 +29,17 @@ export default function SocialPostActions({ post, user, variant = "default" }) {
     try {
       const { data, error } = await supabase.rpc("elsewhere_social_comments");
       if (error) throw error;
-      setComments((data || []).filter((comment) => comment.post_id === post.id));
+      const postComments = (data || []).filter((comment) => comment.post_id === post.id);
+      const authorIds = [...new Set(postComments.map((comment) => comment.author_id).filter(Boolean))];
+      let profilesById = {};
+      if (authorIds.length) {
+        const { data: profiles } = await supabase.from("profiles").select("id,avatar_url,full_name").in("id", authorIds);
+        profilesById = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile]));
+      }
+      setComments(postComments.map((comment) => {
+        const profile = profilesById[comment.author_id];
+        return { ...comment, author_avatar_url: comment.author_avatar_url || comment.avatar_url || profile?.avatar_url || null, author_name: comment.author_name || profile?.full_name || "Viajero" };
+      }));
     } catch (error) {
       toast({ title: t("social.commentsLoadFailed"), description: error.message, variant: "destructive" });
     } finally { setLoadingComments(false); }
@@ -82,7 +92,7 @@ export default function SocialPostActions({ post, user, variant = "default" }) {
     {expanded && <div className="mt-3 border-t border-border/70 pt-3">
       <div className="social-comments-list mb-4 max-h-72 space-y-3 overflow-y-auto pr-1" aria-live="polite" aria-busy={loadingComments}>
         {loadingComments && <div className="flex justify-center py-2"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>}
-        {!loadingComments && comments.map((comment) => <article key={comment.id} className="social-comment-item flex gap-3 animate-in fade-in slide-in-from-bottom-1 duration-200"><span className="social-comment-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">{(comment.author_name || "?").slice(0, 1).toUpperCase()}</span><div className="min-w-0 flex-1"><div className="social-comment-bubble rounded-2xl rounded-tl-md px-3.5 py-3"><div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span className="text-sm font-semibold">{comment.author_name || "Viajero"}</span><time className="text-[10px] text-muted-foreground">{new Date(comment.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time></div><p className="whitespace-pre-wrap break-words text-sm leading-6">{comment.body}</p></div></div></article>)}
+        {!loadingComments && comments.map((comment) => <article key={comment.id} className="social-comment-item flex items-start gap-2.5 animate-in fade-in slide-in-from-bottom-1 duration-200">{comment.author_avatar_url ? <img src={comment.author_avatar_url} alt="" loading="lazy" className="social-comment-avatar h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="social-comment-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">{(comment.author_name || "?").slice(0, 1).toUpperCase()}</span>}<div className="social-comment-bubble min-w-0 flex-1 rounded-2xl rounded-tl-md px-3.5 py-2.5"><p className="whitespace-pre-wrap break-words text-sm leading-6"><span className="mr-2 font-semibold">{comment.author_name || "Viajero"}</span>{comment.body}</p><time className="mt-1 block text-[10px] text-muted-foreground">{new Date(comment.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time></div></article>)}
         {!loadingComments && comments.length === 0 && <p className="text-xs text-muted-foreground">{t("social.noComments")}</p>}
       </div>
       <form onSubmit={submitComment} className="social-comment-composer flex items-center gap-2 rounded-full border border-border/70 bg-background p-1.5 pl-4 transition focus-within:border-primary/50"><input aria-label={t("social.commentPlaceholder")} value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 1000))} maxLength={1000} placeholder={t("social.commentPlaceholder")} className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground" /><button type="submit" disabled={!draft.trim() || busy} aria-label={t("social.publishComment")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-40">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</button></form>
