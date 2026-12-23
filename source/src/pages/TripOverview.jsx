@@ -179,7 +179,7 @@ export default function TripOverview() {
       return [day?.day_number || "", day?.date || "", activity.title || "", activity.start_time || "", activity.end_time || "", activity.place_name || "", activity.notes || ""];
     }),
   ];
-  const csvText = () => "\\uFEFF" + itineraryRows().map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
+  const csvText = () => "\uFEFF" + itineraryRows().map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
   const calendarText = () => {
     const dateTime = (day, time) => {
       const date = String(day || "").replace(/-/g, "");
@@ -191,7 +191,63 @@ export default function TripOverview() {
       const start = dateTime(day?.date, activity.start_time);
       if (!start) return "";
       const end = dateTime(day?.date, activity.end_time || activity.start_time || "10:00");
-      return ["BEGIN:VEVENT", "UID:elsewhere-" + String(activity.id || activity.title).replace(/[^a-zA-Z0-9-]/g, "") + "@elsewhere.app", "DTSTART:" + start, "DTEND:" + (end && end > start ? end : start), "SUMMARY:" + String(activity.title || "Activity").replace(/[\\\\,;]/g, "\\\\  const buildItinerary = async () => {"), activity.place_name ? "LOCATION:" + String(activity.place_name).replace(/[\\\\,;]/g, "\\\\  const buildItinerary = async () => {") : "", activity.notes ? "DESCRIPTION:" + String(activity.notes).replace(/[\\\\n\\\\,;]/g, "\\\\  const buildItinerary = async () => {") : "", "END:VEVENT"].filter(Boolean).join("\\r\\n");
+      const escapeIcs = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\r?\n/g, "\\n");
+      return ["BEGIN:VEVENT", "UID:elsewhere-" + String(activity.id || activity.title).replace(/[^a-zA-Z0-9-]/g, "") + "@elsewhere.app", "DTSTART:" + start, "DTEND:" + (end && end > start ? end : start), "SUMMARY:" + escapeIcs(activity.title || "Activity"), activity.place_name ? "LOCATION:" + escapeIcs(activity.place_name) : "", activity.notes ? "DESCRIPTION:" + escapeIcs(activity.notes) : "", "END:VEVENT"].filter(Boolean).join("\r\n");
+    }).filter(Boolean);
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Elsewhere//Travel Planner//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\r\n");
+  };
+  const downloadBlob = (filename, contents, type) => {
+    const url = URL.createObjectURL(contents instanceof Blob ? contents : new Blob([contents], { type }));
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = filename; document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+  };
+  const exportItinerary = async (format) => {
+    const safeName = (trip?.name || "viaje").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "viaje";
+    try {
+      if (format === "csv") downloadBlob("elsewhere-" + safeName + ".csv", csvText(), "text/csv;charset=utf-8");
+      if (format === "pdf") {
+        const { jsPDF } = await import("jspdf");
+        const pdf = new jsPDF(); let y = 18;
+        pdf.setFontSize(19); pdf.text(trip?.name || "Mi viaje", 14, y); y += 9;
+        pdf.setFontSize(10); pdf.text([trip?.destination, trip?.start_date, trip?.end_date].filter(Boolean).join(" · "), 14, y); y += 10;
+        for (const day of sortedDays) {
+          if (y > 270) { pdf.addPage(); y = 18; }
+          pdf.setFontSize(13); pdf.text("Día " + day.day_number + " · " + (day.date || ""), 14, y); y += 7;
+          for (const a of activities.filter((item) => item.trip_day_id === day.id).sort((x, z) => String(x.start_time || "").localeCompare(String(z.start_time || "")))) {
+            if (y > 278) { pdf.addPage(); y = 18; }
+            pdf.setFontSize(10); const lines = pdf.splitTextToSize([a.start_time, a.title, a.place_name].filter(Boolean).join(" — "), 180); pdf.text(lines, 18, y); y += lines.length * 5 + 2;
+            if (a.notes) { const notes = pdf.splitTextToSize(a.notes, 175); pdf.text(notes, 22, y); y += notes.length * 4 + 2; }
+          }
+          y += 4;
+        }
+        pdf.save("elsewhere-" + safeName + ".pdf");
+      }
+      if (format === "zip") {
+        const files = [{name:"itinerario.csv",data:csvText()},{name:"calendario.ics",data:calendarText()}];
+        const encoder = new TextEncoder();
+        const crc32 = (bytes) => { let crc = -1; for (const b of bytes) { crc ^= b; for (let k=0;k<8;k++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xEDB88320 : 0); } return (crc ^ -1) >>> 0; };
+        const chunks = [], central = []; let offset = 0;
+        const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [...u16(v & 65535), ...u16(Math.floor(v / 65536))];
+        for (const file of files) {
+          const name = encoder.encode(file.name), data = encoder.encode(file.data), crc = crc32(data);
+          const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...name, ...data]);
+          chunks.push(local);
+          central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...name]));
+          offset += local.length;
+        }
+        const centralSize = central.reduce((sum, item) => sum + item.length, 0);
+        const endRecord = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(centralSize), ...u32(offset), ...u16(0)]);
+        downloadBlob("elsewhere-" + safeName + ".zip", new Blob([...chunks, ...central, endRecord], {type:"application/zip"}), "application/zip");
+      }
+      setError("");
+      setDownloadOpen(false);
+    } catch (exportError) {
+      setError(language === "Spanish" ? "No se pudo exportar el itinerario. Inténtalo de nuevo." : "Could not export the itinerary. Please try again.");
+    }
+  };
+
+  const buildItinerary = async () => {"), activity.place_name ? "LOCATION:" + String(activity.place_name).replace(/[\\\\,;]/g, "\\\\  const buildItinerary = async () => {") : "", activity.notes ? "DESCRIPTION:" + String(activity.notes).replace(/[\\\\n\\\\,;]/g, "\\\\  const buildItinerary = async () => {") : "", "END:VEVENT"].filter(Boolean).join("\\r\\n");
     }).filter(Boolean);
     return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Elsewhere//Travel Planner//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\\r\\n");
   };
