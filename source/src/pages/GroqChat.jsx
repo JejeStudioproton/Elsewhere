@@ -76,6 +76,8 @@ function AssistantContent({ content }) {
 }
 
 
+function isHttpUrl(value) { try { const parsed = new URL(String(value || "")); return parsed.protocol === "http:" || parsed.protocol === "https:"; } catch { return false; } }
+
 function RecommendationCards({ items = [] }) {
   if (!Array.isArray(items) || !items.length) return null;
   const money = (value, currency) => {
@@ -88,10 +90,10 @@ function RecommendationCards({ items = [] }) {
       {items.map((item, index) => {
         const Icon = item.type === "hotel" ? Hotel : item.type === "flight" ? Plane : Camera;
         const price = money(item.price, item.currency);
-        const url = /^https?:\\/\\//i.test(String(item.url || "")) ? item.url : null;
+        const url = isHttpUrl(item.url) ? item.url : null;
         return (
           <article key={String(item.type || "option") + "-" + String(item.title || index) + "-" + index} className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card transition hover:border-primary/30 hover:shadow-sm">
-            {item.image && /^https?:\\/\\//i.test(String(item.image)) ? (
+            {isHttpUrl(item.image) ? (
               <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-32 w-full object-cover" />
             ) : (
               <div className="flex h-16 items-center gap-3 border-b border-border/70 bg-secondary/20 px-4 text-primary"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background/80"><Icon className="h-4 w-4" /></span><span className="text-xs font-medium uppercase tracking-[0.12em]">{item.type === "hotel" ? "Alojamiento" : item.type === "flight" ? "Vuelo" : "Actividad"}</span></div>
