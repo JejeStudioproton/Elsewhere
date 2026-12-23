@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles, Menu, Plus, MessageSquare, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight } from "lucide-react";
+import { Send, Sparkles, Menu, Plus, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -350,18 +350,6 @@ export default function GroqChat() {
     } catch (e) {
       setError(e?.message || "No se pudo conectar con la IA de Elsewhere. Inténtalo de nuevo.");
     } finally { setSending(false); }
-  };
-
-  const deleteActive = () => {
-    if (sending || !activeId) return;
-    const idToDelete = activeId;
-    setConversations((current) => current.filter((conversation) => conversation.id !== idToDelete));
-    setActiveId(null);
-    setError("");
-    if (supabase && user?.id) {
-      supabase.from("ai_conversations").delete().eq("id", idToDelete).eq("user_id", user.id)
-        .then(({ error: deleteError }) => { if (deleteError) console.warn("No se pudo eliminar la copia sincronizada de la conversación."); });
-    }
   };
 
   const sortedConversations = useMemo(
