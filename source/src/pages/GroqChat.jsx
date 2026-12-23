@@ -369,7 +369,7 @@ export default function GroqChat() {
           }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"><Menu className="h-5 w-5" aria-hidden="true" /></button>
           <span className={`font-semibold ${sidebarCollapsed ? "hidden" : "block"}`}>Conversaciones</span>
         </div>
-        <div className={sidebarCollapsed ? "hidden" : "block"}>
+        <div className={sidebarCollapsed ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
         <button type="button" onClick={newConversation} disabled={sending} className="mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"><Plus className="h-4 w-4" /> Nueva conversación</button>
         <div className="flex-1 space-y-1 overflow-y-auto p-3">
           {!sortedConversations.length && <p className="px-3 py-8 text-center text-sm leading-6 text-muted-foreground">Tus conversaciones aparecerán aquí. Si has iniciado sesión, el historial se sincroniza con tu cuenta.</p>}
