@@ -1,5 +1,5 @@
-function isHttpUrl(value: unknown): boolean { try { const parsed = new URL(String(value || "")); return parsed.protocol === "http:" || parsed.protocol === "https:"; } catch { return false; } }
 import { createClient } from "npm:@supabase/supabase-js@2";
+function isHttpUrl(value: unknown): boolean { try { const parsed = new URL(String(value || "")); return parsed.protocol === "http:" || parsed.protocol === "https:"; } catch { return false; } }
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -247,7 +247,7 @@ Deno.serve(async (req) => {
     if (/(hotel|hoteles|alojamiento|vuelo|vuelos|actividad|actividades|qué hacer|que hacer|recomiend|recomendación|recomendaciones|itinerario|planifica)/i.test(latestUserMessage)) {
       try {
         const profile = await app.get_my_trips();
-        personalizationContext = "\\n\\nCONTEXTO PERSONAL REAL DEL VIAJERO (úsalo para adaptar recomendaciones): " + JSON.stringify({
+        personalizationContext = "\n\nCONTEXTO PERSONAL REAL DEL VIAJERO (úsalo para adaptar recomendaciones): " + JSON.stringify({
           preferences: profile.profile_preferences || {},
           trips: (profile.trips || []).filter((trip: any) => trip.status !== "completed").slice(0, 8).map((trip: any) => ({
             name: trip.name, destination: trip.destination, start_date: trip.start_date, end_date: trip.end_date,
