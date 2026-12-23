@@ -216,11 +216,15 @@ Deno.serve(async (req) => {
           const data = result.data || {};
           if (data.setupRequired || data.code === "PROVIDER_NOT_CONFIGURED") return { category, provider_not_configured: true, recommendations: [], message: data.error || "La búsqueda de vuelos no está configurada." };
           const flightOffers = (Array.isArray(data.offers) ? data.offers : []).filter((offer: any) => offer);
+          const parseDurationMinutes = (value: unknown) => {
+            const match = /^PT(?:(\d+)H)?(?:(\d+)M)?$/i.exec(String(value || ""));
+            return match ? (Number(match[1] || 0) * 60 + Number(match[2] || 0)) : 0;
+          };
           const recommendations = flightOffers.map((offer: any) => {
             const price = offer.price !== null && offer.price !== undefined && offer.price !== "" && Number.isFinite(Number(offer.price)) ? Number(offer.price) : null;
             const itineraries = Array.isArray(offer.itineraries) ? offer.itineraries : [];
             const stops = itineraries.reduce((sum: number, it: any) => sum + Math.max(0, (Array.isArray(it.segments) ? it.segments.length : 1) - 1), 0);
-            const duration = itineraries.reduce((sum: number, it: any) => sum + (Number(it.durationMinutes) || 0), 0);
+            const duration = itineraries.reduce((sum: number, it: any) => sum + parseDurationMinutes(it.duration), 0);
             return { offer, price, stops, duration };
           }).sort((x: any, y: any) => {
             if (x.price === null && y.price !== null) return 1;
