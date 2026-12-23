@@ -868,3 +868,12 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 /* Community publication avatars must remain circular at every breakpoint. */
 .community-page .community-post-avatar { border-radius: 9999px !important; aspect-ratio: 1 / 1; overflow: hidden; flex: 0 0 2.5rem; }
 .community-page .community-post-avatar img { width: 100%; height: 100%; border-radius: inherit !important; object-fit: cover; }
+
+/* Keep the author-name button visually merged with the post card/header. */
+.community-fullscreen-post-header .community-post-author,
+.community-fullscreen-post-header .community-post-author:hover,
+.community-fullscreen-post-header .community-post-author:focus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
