@@ -44,6 +44,46 @@ const BROAD_GEOGRAPHIC_SCOPES = new Set([
   "continent", "country", "region", "state", "province", "county", "island", "archipelago",
 ]);
 const normalizePlaceIdentity = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+const placeCategoryMatches = (place, categories, tabKey) => {
+  const values = [place?.category, place?.type, place?.kind, place?.tags?.amenity, place?.tags?.tourism, place?.tags?.shop, place?.tags?.leisure, place?.tags?.historic, place?.tags?.natural, place?.tags?.cuisine]
+    .filter(Boolean).map((value) => normalizePlaceIdentity(value));
+  const haystack = values.join(" ");
+  const patterns = {
+    restaurants: /restaurant|food|cafe|coffee|bakery|fast food|bistro|brasserie|pizzeria|dining|eatery|barbecue/,
+    hotels: /hotel|hostel|accommodation|guest house|guesthouse|resort|motel|inn|camping|lodging/,
+    museums: /museum|gallery|exhibition|art|science centre|science center/,
+    todo: /landmark|monument|attraction|experience|sight|historic|castle|palace|church|cathedral|viewpoint|activity|park|nature|waterfall|beach/,
+    attractions: /landmark|monument|attraction|museum|palace|castle|tower|historic|sight/,
+    nightlife: /nightlife|night club|nightclub|club|pub|bar|live music|casino|lounge/,
+    shopping: /shopping|shop|market|mall|boutique|department store|retail|store/,
+    nature: /nature|park|garden|beach|waterfall|mountain|lake|forest|natural reserve|viewpoint/,
+    landmarks: /landmark|monument|historic|castle|palace|church|cathedral|tower|memorial|archaeological/,
+  };
+  const pattern = patterns[tabKey];
+  return pattern ? pattern.test(haystack) : !!categories?.some((category) => values.includes(normalizePlaceIdentity(category)));
+};
+
+const FAMOUS_PLACES = [
+  { id: "wikipedia_eiffel-tower", name: "Torre Eiffel", category: "Landmark", destination: "París, Francia", country: "Francia", address: "Champ de Mars, París, Francia", source: "wikipedia", latitude: 48.8584, longitude: 2.2945 },
+  { id: "wikipedia_louvre", name: "Museo del Louvre", category: "Museum", destination: "París, Francia", country: "Francia", address: "Rue de Rivoli, París, Francia", source: "wikipedia", latitude: 48.8606, longitude: 2.3376 },
+  { id: "wikipedia_cafe-de-flore", name: "Café de Flore", category: "Restaurant", destination: "París, Francia", country: "Francia", address: "Saint-Germain-des-Prés, París, Francia", source: "wikipedia", latitude: 48.854, longitude: 2.3325 },
+  { id: "wikipedia_ritz-paris", name: "Ritz Paris", category: "Accommodation", destination: "París, Francia", country: "Francia", address: "15 Place Vendôme, París, Francia", source: "wikipedia", latitude: 48.8686, longitude: 2.3285 },
+  { id: "wikipedia_moulin-rouge", name: "Moulin Rouge", category: "Nightlife", destination: "París, Francia", country: "Francia", address: "82 Boulevard de Clichy, París, Francia", source: "wikipedia", latitude: 48.8841, longitude: 2.3322 },
+  { id: "wikipedia_champs-elysees", name: "Avenida de los Campos Elíseos", category: "Shopping", destination: "París, Francia", country: "Francia", address: "Avenue des Champs-Élysées, París, Francia", source: "wikipedia", latitude: 48.8698, longitude: 2.3078 },
+  { id: "wikipedia_colosseum", name: "Coliseo", category: "Landmark", destination: "Roma, Italia", country: "Italia", address: "Piazza del Colosseo, Roma, Italia", source: "wikipedia", latitude: 41.8902, longitude: 12.4922 },
+  { id: "wikipedia_vatican-museums", name: "Museos Vaticanos", category: "Museum", destination: "Ciudad del Vaticano", country: "Ciudad del Vaticano", address: "Viale Vaticano, Ciudad del Vaticano", source: "wikipedia", latitude: 41.9065, longitude: 12.4536 },
+  { id: "wikipedia_sagrada-familia", name: "Basílica de la Sagrada Familia", category: "Landmark", destination: "Barcelona, España", country: "España", address: "Carrer de Mallorca, Barcelona, España", source: "wikipedia", latitude: 41.4036, longitude: 2.1744 },
+  { id: "wikipedia_park-guell", name: "Park Güell", category: "Nature", destination: "Barcelona, España", country: "España", address: "Barcelona, España", source: "wikipedia", latitude: 41.4145, longitude: 2.1527 },
+  { id: "wikipedia_british-museum", name: "Museo Británico", category: "Museum", destination: "Londres, Reino Unido", country: "Reino Unido", address: "Great Russell Street, Londres, Reino Unido", source: "wikipedia", latitude: 51.5194, longitude: -0.127 },
+  { id: "wikipedia_harrods", name: "Harrods", category: "Shopping", destination: "Londres, Reino Unido", country: "Reino Unido", address: "87–135 Brompton Road, Londres, Reino Unido", source: "wikipedia", latitude: 51.4994, longitude: -0.1632 },
+  { id: "wikipedia_central-park", name: "Central Park", category: "Nature", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "Central Park, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7829, longitude: -73.9654 },
+  { id: "wikipedia_tokyo-national-museum", name: "Museo Nacional de Tokio", category: "Museum", destination: "Tokio, Japón", country: "Japón", address: "Ueno Park, Tokio, Japón", source: "wikipedia", latitude: 35.7188, longitude: 139.7765 },
+  { id: "wikipedia_senso-ji", name: "Sensō-ji", category: "Landmark", destination: "Tokio, Japón", country: "Japón", address: "Asakusa, Tokio, Japón", source: "wikipedia", latitude: 35.7148, longitude: 139.7967 },
+  { id: "wikipedia_marina-bay-sands", name: "Marina Bay Sands", category: "Accommodation", destination: "Singapur", country: "Singapur", address: "10 Bayfront Avenue, Singapur", source: "wikipedia", latitude: 1.2834, longitude: 103.8607 },
+  { id: "wikipedia_galleria-vittorio-emanuele", name: "Galería Vittorio Emanuele II", category: "Shopping", destination: "Milán, Italia", country: "Italia", address: "Piazza del Duomo, Milán, Italia", source: "wikipedia", latitude: 45.4657, longitude: 9.19 },
+  { id: "wikipedia_berghain", name: "Berghain", category: "Nightlife", destination: "Berlín, Alemania", country: "Alemania", address: "Am Wriezener Bahnhof, Berlín, Alemania", source: "wikipedia", latitude: 52.5112, longitude: 13.4439 },
+];
+
 const coordinatesOf = (place) => {
   const rawLat = place?.lat ?? place?.latitude;
   const rawLng = place?.lng ?? place?.longitude;
@@ -219,7 +259,7 @@ export default function Explore() {
     if (tab === "saved") pool = pool.filter((p) => savedPlaceIds.has(p.id));
     else if (tab !== "overview" && tab !== "all" && tab !== "cities") {
       const tb = activeTabs.find((x) => x.key === tab);
-      if (tb?.categories) pool = pool.filter((p) => tb.categories.includes(p.category));
+      if (tb?.categories) pool = pool.filter((p) => placeCategoryMatches(p, tb.categories, tab));
     }
     if (maxDistanceKm > 0) {
       const centerLat = Number(destInfo?.lat ?? destInfo?.latitude);
@@ -348,7 +388,7 @@ export default function Explore() {
       {/* Category results (landing view) */}
       {!destination && tab !== "overview" && (() => {
         const tabDef = DESTINATION_TABS.find((x) => x.key === tab);
-        const catPlaces = tabDef?.categories ? dbPlaces.filter((p) => tabDef.categories.includes(p.category)) : [];
+        const matchedDbPlaces = tabDef?.categories ? dbPlaces.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : [];\n        const catPlaces = matchedDbPlaces.length ? matchedDbPlaces : (tabDef?.categories ? FAMOUS_PLACES.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : []);
         return catPlaces.length > 0 ? (
           <section>
             <h2 className="font-display text-xl font-medium mb-4">{t(tabDef.labelKey)}</h2>
