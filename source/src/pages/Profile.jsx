@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -16,6 +16,7 @@ import Loader from "@/components/Loader";
 
 export default function Profile() {
   const { preference, refreshPref } = useOutletContext();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { t, setLanguage } = useI18n();
   const { toast } = useToast();
@@ -165,6 +166,25 @@ export default function Profile() {
           {uploading && <p className="text-xs text-muted-foreground mt-1">{t("profile.uploading")}</p>}
         </div>
       </div>
+
+
+      {/* Calm, full-screen travel mode */}
+      <section className="rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-medium">Modo avión</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Una pantalla tranquila, sin menús ni distracciones.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="Abrir modo avión"
+          onClick={() => navigate("/airplane-mode")}
+          className="relative h-8 w-[58px] shrink-0 rounded-full bg-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <span className="absolute right-1 top-1 h-6 w-6 rounded-full bg-white shadow" />
+        </button>
+      </section>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
