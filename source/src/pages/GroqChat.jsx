@@ -161,16 +161,24 @@ function RecommendationCards({ items = [] }) {
           const isCompared = compared.some((entry) => entry.key === key);
           return (
             <article key={key} className="group min-w-0 overflow-hidden rounded-[22px] border border-border/80 bg-card transition duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_18px_40px_rgba(24,59,53,0.10)]">
-              {isHttpUrl(item.image) ? (
-                <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-44 w-full object-cover transition duration-700 group-hover:scale-[1.025]" />
-              ) : (
-                <div className="flex h-16 items-center gap-3 border-b border-border/70 bg-secondary/20 px-4 text-primary"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background/80"><Icon className="h-4 w-4" /></span><span className="text-xs font-medium uppercase tracking-[0.12em]">{item.type === "hotel" ? "Alojamiento" : item.type === "flight" ? "Vuelo" : "Actividad"}</span></div>
-              )}
+              <div className={`relative overflow-hidden border-b border-border/70 ${isHttpUrl(item.image) ? "h-44" : "h-24"} bg-secondary/30`}>
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#183b35]/10 via-secondary/50 to-[#d8c7a6]/30 text-primary">
+                  <div className="flex flex-col items-center gap-2"><span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border/70 bg-background/85 shadow-sm"><Icon className="h-5 w-5" /></span><span className="text-[10px] font-semibold uppercase tracking-[0.16em]">{item.type === "hotel" ? "Alojamiento" : item.type === "flight" ? "Vuelo" : "Actividad"} · Elsewhere</span></div>
+                </div>
+                {isHttpUrl(item.image) && <img src={item.image} alt={`Imagen de referencia: ${item.title || "opción de viaje"}`} loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.opacity = "0"; }} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.025]" />}
+                {item.type === "flight" && <span className="absolute right-3 top-3 rounded-full border border-white/40 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur">{item.subtitle || "Opción de vuelo"}</span>}
+                {item.type === "hotel" && item.subtitle && <span className="absolute right-3 top-3 max-w-[70%] truncate rounded-full border border-white/40 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur">{item.subtitle}</span>}
+              </div>
               <div className="p-3.5">
                 {item.subtitle && <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{item.subtitle}</p>}
                 <h3 className="line-clamp-2 text-sm font-semibold leading-5">{item.title || "Opción recomendada"}</h3>
                 {price && <p className="mt-2 text-base font-semibold tabular-nums text-primary">{price}<span className="ml-1 text-[11px] font-normal text-muted-foreground">{item.type === "hotel" ? "total indicado" : "precio indicado"}</span></p>}
                 {item.description && <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">{item.description}</p>}
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <span className="rounded-full bg-secondary/70 px-2.5 py-1 text-[10px] font-medium text-secondary-foreground">{item.type === "hotel" ? "Alojamiento" : item.type === "flight" ? "Transporte aéreo" : "Lugar / actividad"}</span>
+                  {item.destination && <span className="max-w-full truncate rounded-full border border-border px-2.5 py-1 text-[10px] text-muted-foreground">{item.destination}</span>}
+                  {item.type === "flight" && item.subtitle && <span className="rounded-full border border-border px-2.5 py-1 text-[10px] text-muted-foreground">{item.subtitle}</span>}
+                </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/70 pt-2.5">
                   <span className="mr-auto min-w-0 truncate text-[10px] text-muted-foreground">{item.source || "Elsewhere"}</span>
                   <button type="button" onClick={() => toggleCompare(item, key)} aria-pressed={isCompared} className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${isCompared ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}><Scale className="h-3.5 w-3.5" />{isCompared ? "Comparando" : "Comparar"}</button>
