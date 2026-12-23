@@ -40,7 +40,7 @@ await patch("src/lib/photos.js", [
 await patchRegex(
   "src/App.jsx",
   /useEffect\(\(\)\s*=>\s*\{\s*for\s*\(const item of nearby\.list\.slice\(0,\s*\d+\)\)\s*loadPhoto\(item\);\s*\},\s*\[nearby\.list,\s*loadPhoto\]\);/,
-  'useEffect(() => {\n    for (const item of nearby.list.slice(0, 8)) loadPhoto(item);\n  }, [nearby.list, loadPhoto]);',
+  'useEffect(() => {\n    let cancelled = false;\n    const places = nearby.list;\n    let cursor = 0;\n    async function worker() {\n      while (!cancelled) {\n        const index = cursor++;\n        if (index >= places.length) return;\n        await loadPhoto(places[index]);\n      }\n    }\n    // Fetch photos for every visible/search-result place, without flooding image providers.\n    Promise.all(Array.from({ length: Math.min(4, places.length) }, () => worker()));\n    return () => { cancelled = true; };\n  }, [nearby.list, loadPhoto]);',
   "load initial nearby and search-result photos"
 );;
 await patch("tests/photos.test.js", [[
