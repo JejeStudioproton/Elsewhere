@@ -1,3 +1,4 @@
+function isHttpUrl(value: unknown): boolean { try { const parsed = new URL(String(value || "")); return parsed.protocol === "http:" || parsed.protocol === "https:"; } catch { return false; } }
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -77,8 +78,8 @@ Deno.serve(async (req) => {
               title: String(place.name || place.title).slice(0, 160),
               subtitle: String(place.category || place.type || place.kind || "Lugar para visitar").slice(0, 120),
               description: String(place.description || place.address || place.display_name || destination).slice(0, 220),
-              image: /^https?:\\/\\//i.test(String(place.image || place.image_url || place.photo_url || "")) ? String(place.image || place.image_url || place.photo_url) : null,
-              url: /^https?:\\/\\//i.test(String(place.website || place.wikipedia_url || place.url || "")) ? String(place.website || place.wikipedia_url || place.url) : null,
+              image: isHttpUrl(place.image || place.image_url || place.photo_url) ? String(place.image || place.image_url || place.photo_url) : null,
+              url: isHttpUrl(place.website || place.wikipedia_url || place.url) ? String(place.website || place.wikipedia_url || place.url) : null,
               source: String(place.source || "OpenStreetMap/Wikidata")
             }))
           };
@@ -90,7 +91,7 @@ Deno.serve(async (req) => {
           let currency = /^[A-Z]{3}$/i.test(String(a.currency || "")) ? String(a.currency).toUpperCase() : "EUR";
           if (!checkInDate || !checkOutDate) {
             const { data: trips } = await supabase.from("trips").select("destination,start_date,end_date,currency").eq("created_by_id", user.id).limit(30);
-            const normalize = (v: unknown) => String(v || "").normalize("NFD").toLowerCase().replace(/\\p{Diacritic}/gu, "");
+            const normalize = (v: unknown) => String(v || "").normalize("NFD").toLowerCase();
             const matching = (trips || []).find((trip: any) => normalize(trip.destination).includes(normalize(destination)) || normalize(destination).includes(normalize(trip.destination)));
             if (matching) {
               checkInDate ||= String(matching.start_date || "");
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
               if (!a.currency && matching.currency) currency = String(matching.currency).toUpperCase();
             }
           }
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(checkInDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(checkOutDate) || checkOutDate <= checkInDate) {
+          if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(checkInDate) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(checkOutDate) || checkOutDate <= checkInDate) {
             return { category, needs_info: ["check_in_date", "check_out_date"], recommendations: [], message: "Para comparar hoteles necesito fechas de entrada y salida." };
           }
           const result = await supabase.functions.invoke("searchHotelOffers", { body: { cityName: destination, checkInDate, checkOutDate, adults: Math.max(1, Math.min(9, Number(a.adults) || 1)), currency } });
@@ -123,7 +124,7 @@ Deno.serve(async (req) => {
           const destinationCode = String(a.destination_iata || "").trim().toUpperCase();
           const departureDate = String(a.departure_date || "").slice(0, 10);
           const returnDate = String(a.return_date || "").slice(0, 10);
-          if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destinationCode) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(departureDate)) {
+          if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destinationCode) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(departureDate)) {
             return { category, needs_info: ["origin", "destination_iata", "departure_date"], recommendations: [], message: "Para buscar vuelos reales necesito origen, destino IATA y fecha de ida." };
           }
           const result = await supabase.functions.invoke("searchFlightOffers", { body: { origin, destination: destinationCode, departureDate, returnDate, adults: Math.max(1, Math.min(9, Number(a.adults) || 1)), currency: a.currency || "EUR" } });
