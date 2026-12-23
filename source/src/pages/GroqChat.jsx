@@ -81,7 +81,7 @@ function isHttpUrl(value) { try { const parsed = new URL(String(value || "")); r
 function RecommendationCards({ items = [] }) {
   if (!Array.isArray(items) || !items.length) return null;
   const money = (value, currency) => {
-    if (!Number.isFinite(Number(value))) return null;
+    if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return null;
     try { return new Intl.NumberFormat("es-ES", { style: "currency", currency: /^[A-Z]{3}$/.test(currency || "") ? currency : "EUR", maximumFractionDigits: 0 }).format(Number(value)); }
     catch { return Number(value).toFixed(0) + " " + (currency || "EUR"); }
   };
@@ -92,7 +92,7 @@ function RecommendationCards({ items = [] }) {
         const price = money(item.price, item.currency);
         const url = isHttpUrl(item.url) ? item.url : null;
         return (
-          <article key={String(item.type || "option") + "-" + String(item.title || index) + "-" + index} className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card transition hover:border-primary/30 hover:shadow-sm">
+          <article key={String(item.type || "option") + "-" + String(item.title || index) + "-" + index} className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
             {isHttpUrl(item.image) ? (
               <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-32 w-full object-cover" />
             ) : (
