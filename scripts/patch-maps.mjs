@@ -49,7 +49,7 @@ await patch("tests/photos.test.js", [[
   "assert Mapillary spatial query parameters",
 ]]);
 await patch("src/components/PlaceRow.jsx", [
-  ['{place.image ? <img src={place.image} alt="" loading="lazy" /> : <span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />}', '<img src={place.image} alt={place.name || "Lugar"} loading="eager" decoding="async" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", display: "block", objectFit: "cover", borderRadius: "inherit", zIndex: 5, opacity: 1 }} onError={(event) => { event.currentTarget.style.display = "none"; }} />', "show only verified place photos; use category icon when no matching photo exists"', "use unique per-place fallback photos instead of one generic image"],
+  ['{place.image ? <img src={place.image} alt="" loading="lazy" /> : <span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />}', '<img src={place.image} alt={place.name || "Lugar"} loading="eager" decoding="async" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", display: "block", objectFit: "cover", borderRadius: "inherit", zIndex: 5, opacity: 1 }} onError={(event) => { event.currentTarget.style.display = "none"; }} />', "show only verified place photos; use category icon when no matching photo exists"],
 ]);
 await patch("src/components/PlaceView.jsx", [
   ['import { useState } from "react";', 'import { useEffect, useState } from "react";', "support image fallback state"],
