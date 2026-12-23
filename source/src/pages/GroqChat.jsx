@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass } from "lucide-react";
+import { ArrowLeft, Bot, Trash2, Send, Sparkles, LoaderCircle, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
 const starters = [
-  { icon: MapPin, label: "¿Qué viajes tengo guardados?" },
-  { icon: CalendarDays, label: "Ayúdame a organizar un viaje" },
-  { icon: Compass, label: "Mejora mi itinerario" },
+  { icon: Hotel, label: "Recomiéndame hoteles que encajen con mi presupuesto" },
+  { icon: Plane, label: "Ayúdame a encontrar vuelos económicos" },
+  { icon: Camera, label: "¿Qué actividades me recomendarías en mi destino?" },
+  { icon: Compass, label: "Mejora mi itinerario según mis intereses" },
 ];
 
 const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -70,6 +71,46 @@ function AssistantContent({ content }) {
           : <code className="rounded bg-background/80 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>,
         hr: () => <hr className="my-4 border-border" />,
       }}>{formattedContent}</ReactMarkdown>
+    </div>
+  );
+}
+
+
+function isHttpUrl(value) { try { const parsed = new URL(String(value || "")); return parsed.protocol === "http:" || parsed.protocol === "https:"; } catch { return false; } }
+
+function RecommendationCards({ items = [] }) {
+  if (!Array.isArray(items) || !items.length) return null;
+  const money = (value, currency) => {
+    if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return null;
+    try { return new Intl.NumberFormat("es-ES", { style: "currency", currency: /^[A-Z]{3}$/.test(currency || "") ? currency : "EUR", maximumFractionDigits: 0 }).format(Number(value)); }
+    catch { return Number(value).toFixed(0) + " " + (currency || "EUR"); }
+  };
+  return (
+    <div className="mt-4 grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+      {items.map((item, index) => {
+        const Icon = item.type === "hotel" ? Hotel : item.type === "flight" ? Plane : Camera;
+        const price = money(item.price, item.currency);
+        const url = isHttpUrl(item.url) ? item.url : null;
+        return (
+          <article key={String(item.type || "option") + "-" + String(item.title || index) + "-" + index} className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+            {isHttpUrl(item.image) ? (
+              <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-32 w-full object-cover" />
+            ) : (
+              <div className="flex h-16 items-center gap-3 border-b border-border/70 bg-secondary/20 px-4 text-primary"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background/80"><Icon className="h-4 w-4" /></span><span className="text-xs font-medium uppercase tracking-[0.12em]">{item.type === "hotel" ? "Alojamiento" : item.type === "flight" ? "Vuelo" : "Actividad"}</span></div>
+            )}
+            <div className="p-3.5">
+              {item.subtitle && <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{item.subtitle}</p>}
+              <h3 className="line-clamp-2 text-sm font-semibold leading-5">{item.title || "Opción recomendada"}</h3>
+              {price && <p className="mt-2 text-base font-semibold tabular-nums text-primary">{price}<span className="ml-1 text-[11px] font-normal text-muted-foreground">{item.type === "hotel" ? "total indicado" : "precio indicado"}</span></p>}
+              {item.description && <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">{item.description}</p>}
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+                <span className="truncate text-[10px] text-muted-foreground">{item.source || "Elsewhere"}</span>
+                {url && <a href={url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"><ExternalLink className="h-3 w-3" /> Abrir fuente</a>}
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </div>
   );
 }
@@ -180,7 +221,7 @@ export default function GroqChat() {
       }
       if (data?.error) throw new Error(data.error);
       if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("La IA de Elsewhere no devolvió una respuesta válida. Inténtalo otra vez.");
-      updateActiveMessages(conversationId, [...next, { role: "assistant", content: data.reply, id: makeId() }]);
+      updateActiveMessages(conversationId, [...next, { role: "assistant", content: data.reply, recommendations: Array.isArray(data.recommendations) ? data.recommendations : [], id: makeId() }]);
     } catch (e) {
       setError(e?.message || "No se pudo conectar con la IA de Elsewhere. Inténtalo de nuevo.");
     } finally { setSending(false); }
@@ -199,7 +240,7 @@ export default function GroqChat() {
   );
 
   return (
-    <main className="groq-chat-page mx-auto flex min-h-[calc(100dvh-9.5rem)] max-w-3xl flex-col pb-2">
+    <main className="groq-chat-page mx-auto flex min-h-[calc(100dvh-9.5rem)] max-w-4xl flex-col pb-3">
       {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px]" onClick={() => setHistoryOpen(false)} />}
       <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,340px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 ${historyOpen ? "translate-x-0" : "-translate-x-full"}`} aria-hidden={!historyOpen}>
         <div className="flex items-center justify-between border-b border-border px-4 py-4">
@@ -231,32 +272,32 @@ export default function GroqChat() {
         </div>
       </div>
 
-      <header className="mb-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-card/70 p-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Bot className="h-5 w-5" /></div>
-        <div className="min-w-0"><h1 className="font-display text-xl font-medium">Elsewhere <span className="text-primary">·</span> AI</h1><p className="mt-1 text-xs leading-5 text-muted-foreground">Consulta tus viajes y preferencias, y gestiona tu planificación hablando con naturalidad.</p></div>
+      <header className="mb-4 flex items-center gap-3 rounded-3xl border border-primary/15 bg-gradient-to-br from-card via-card to-primary/[0.06] p-4 shadow-sm sm:p-5">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Sparkles className="h-5 w-5" /></div>
+        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h1 className="font-display text-xl font-medium">Tu copiloto de viaje</h1><span className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-primary">Elsewhere AI</span></div><p className="mt-1 max-w-2xl text-sm leading-5 text-muted-foreground">Recomendaciones personalizadas de vuelos, alojamientos y actividades, conectadas con tus viajes y preferencias guardadas.</p></div>
       </header>
 
-      <section className="flex min-h-[52vh] flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+      <section className="flex min-h-[58vh] flex-1 flex-col overflow-hidden rounded-3xl border border-border/80 bg-card shadow-sm sm:min-h-[62vh]">
         <div className="flex-1 space-y-5 overflow-y-auto p-3 sm:p-5">
-          {!messages.length && <div className="mx-auto flex max-w-md flex-col items-center py-9 text-center">
+          {!messages.length && <div className="mx-auto flex max-w-2xl flex-col items-center px-1 py-8 text-center sm:py-10">
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary/60"><Sparkles className="h-6 w-6 text-primary" /></div>
-            <h2 className="text-lg font-medium">¿En qué te ayudo con tu próximo viaje?</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">Puedo consultar la información guardada en Elsewhere. Si quieres que cambie algo, dímelo claramente y te indicaré qué se ha podido guardar.</p>
-            <div className="mt-6 grid w-full gap-2 sm:grid-cols-1">{starters.map(({ icon: Icon, label }) => <button key={label} type="button" onClick={() => send(label)} disabled={sending} className="flex items-center gap-3 rounded-2xl border border-border bg-background/60 px-4 py-3 text-left text-sm transition hover:border-primary/40 hover:bg-secondary/20 disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/40 text-primary"><Icon className="h-4 w-4" /></span>{label}</button>)}</div>
+            <h2 className="font-display text-2xl font-medium">¿Qué viaje tienes en mente?</h2>
+            <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Puedo buscar opciones reales, compararlas con tus preferencias y ayudarte a organizar el viaje. Los precios solo aparecerán cuando los devuelva un proveedor conectado.</p>
+            <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">{starters.map(({ icon: Icon, label }) => <button key={label} type="button" onClick={() => send(label)} disabled={sending} className="flex min-h-[76px] items-center gap-3 rounded-2xl border border-border/80 bg-background/70 px-4 py-3 text-left text-sm leading-5 transition hover:border-primary/40 hover:bg-secondary/20 hover:shadow-sm disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/40 text-primary"><Icon className="h-4 w-4" /></span>{label}</button>)}</div>
           </div>}
           {messages.map((message) => <div key={message.id} className={`flex w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
             {message.role !== "user" && <div className="mr-2 mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot className="h-4 w-4" /></div>}
-            <div className={`min-w-0 max-w-[96%] break-words rounded-2xl px-3.5 py-3 sm:max-w-[92%] sm:px-4 ${message.role === "user" ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-muted/75 text-foreground"}`}>
-              {message.role === "user" ? <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p> : <AssistantContent content={message.content} />}
+            <div className={`min-w-0 break-words rounded-2xl px-3.5 py-3 sm:px-4 ${message.role === "user" ? "max-w-[92%] rounded-br-md bg-primary text-primary-foreground sm:max-w-[82%]" : "w-[calc(100%-2.25rem)] max-w-[calc(100%-2.25rem)] rounded-bl-md border border-border/70 bg-background/80 text-foreground sm:w-[calc(100%-2.5rem)] sm:max-w-[calc(100%-2.5rem)]"}`}>
+              {message.role === "user" ? <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p> : <><AssistantContent content={message.content} /><RecommendationCards items={message.recommendations} /></>}
             </div>
           </div>)}
           {sending && <div className="flex items-center gap-2 pl-9 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" /> Consultando y preparando la respuesta…</div>}
           {error && <div role="alert" className="ml-9 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
           <div ref={bottomRef} />
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-border bg-card/95 p-3 sm:p-4">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-border/80 bg-card/95 p-3 sm:p-4">
           <div className="flex items-end gap-2 rounded-2xl border border-input bg-background p-2 shadow-sm transition focus-within:ring-2 focus-within:ring-ring/40">
-            <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Pregunta por tus viajes o escribe una idea…" aria-label="Mensaje para la IA de Elsewhere" className="max-h-36 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground" />
+            <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Busca hoteles, vuelos, actividades o mejora tu itinerario…" aria-label="Mensaje para la IA de Elsewhere" className="max-h-36 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground" />
             <button type="submit" disabled={!input.trim() || sending} aria-label="Enviar mensaje" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"><Send className="h-4 w-4" /></button>
           </div>
           <p className="mt-2 px-1 text-[11px] text-muted-foreground">Conversaciones guardadas en este dispositivo. Intro para enviar · Mayús+Intro para nueva línea.</p>
