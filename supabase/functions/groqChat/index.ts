@@ -64,8 +64,18 @@ Deno.serve(async (req) => {
           }
           const data = result.data || {};
           const places = Array.isArray(data.places) ? data.places : Array.isArray(data.attractions) ? data.attractions : Array.isArray(data.results) ? data.results : [];
-          const profile = await app.get_my_trips().catch(() => ({ profile_preferences: null, trips: [], saved_places: [] }));
-          const matchingTrip = (profile.trips || []).find((trip: any) => String(trip.destination || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(destination.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()));
+          const [activityTrips, activityPreferences, activitySavedPlaces] = await Promise.all([
+            supabase.from("trips").select("destination,budget,total_budget,interests,food_preferences,status").eq("created_by_id", user.id).limit(30),
+            supabase.from("preferences").select("interests,budget,pace,transportation,walking").eq("created_by_id", user.id).maybeSingle(),
+            supabase.from("saved_places").select("place_name,place_destination,place_category").eq("created_by_id", user.id).limit(50),
+          ]);
+          const profile = {
+            trips: activityTrips.data || [],
+            profile_preferences: activityPreferences.data || null,
+            saved_places: activitySavedPlaces.data || [],
+          };
+          const normalizedDestination = destination.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          const matchingTrip = profile.trips.find((trip: any) => String(trip.destination || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalizedDestination));
           const rawInterests = [
             ...(Array.isArray(a.interests) ? a.interests : []),
             ...(Array.isArray(profile.profile_preferences?.interests) ? profile.profile_preferences.interests : []),
