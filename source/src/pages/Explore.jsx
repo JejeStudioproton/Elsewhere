@@ -388,7 +388,8 @@ export default function Explore() {
       {/* Category results (landing view) */}
       {!destination && tab !== "overview" && (() => {
         const tabDef = DESTINATION_TABS.find((x) => x.key === tab);
-        const matchedDbPlaces = tabDef?.categories ? dbPlaces.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : [];\n        const catPlaces = matchedDbPlaces.length ? matchedDbPlaces : (tabDef?.categories ? FAMOUS_PLACES.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : []);
+        const matchedDbPlaces = tabDef?.categories ? dbPlaces.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : [];
+        const catPlaces = matchedDbPlaces.length ? matchedDbPlaces : (tabDef?.categories ? FAMOUS_PLACES.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : []);
         return catPlaces.length > 0 ? (
           <section>
             <h2 className="font-display text-xl font-medium mb-4">{t(tabDef.labelKey)}</h2>
