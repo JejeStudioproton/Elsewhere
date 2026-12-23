@@ -65,14 +65,14 @@ Deno.serve(async (req) => {
           const data = result.data || {};
           const places = Array.isArray(data.places) ? data.places : Array.isArray(data.attractions) ? data.attractions : Array.isArray(data.results) ? data.results : [];
           const profile = await app.get_my_trips().catch(() => ({ profile_preferences: null, trips: [], saved_places: [] }));
-          const matchingTrip = (profile.trips || []).find((trip: any) => String(trip.destination || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().includes(destination.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()));
+          const matchingTrip = (profile.trips || []).find((trip: any) => String(trip.destination || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(destination.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()));
           const rawInterests = [
             ...(Array.isArray(a.interests) ? a.interests : []),
             ...(Array.isArray(profile.profile_preferences?.interests) ? profile.profile_preferences.interests : []),
             ...(Array.isArray(matchingTrip?.interests) ? matchingTrip.interests : []),
             ...(Array.isArray(matchingTrip?.food_preferences) ? matchingTrip.food_preferences : []),
           ];
-          const normalize = (value: unknown) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+          const normalize = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
           const interestTerms = rawInterests.map(normalize).filter((value: string) => value.length > 1);
           const interestAliases: Record<string, string[]> = {
             nature: ["nature", "natural", "park", "forest", "mountain", "hiking", "senderismo", "naturaleza", "parque", "bosque", "montana"],
@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
           const resolveIata = (value: unknown) => {
             const raw = String(value || "").trim();
             if (/^[A-Za-z]{3}$/.test(raw)) return raw.toUpperCase();
-            const normalized = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+            const normalized = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
             return airportAliases[normalized] || "";
           };
           const origin = resolveIata(a.origin);
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
           const departureDate = String(a.departure_date || "").slice(0, 10);
           const returnDate = String(a.return_date || "").slice(0, 10);
           const validDate = (value: string) => {
-            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
             const date = new Date(value + "T00:00:00Z");
             return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value && value >= new Date().toISOString().slice(0, 10);
           };
