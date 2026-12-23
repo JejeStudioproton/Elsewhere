@@ -30,6 +30,7 @@ const MapPage = lazy(() => import('@/pages/Map'));
 import OnTrip from '@/pages/OnTrip';
 const TravelCompanion = lazy(() => import('./pages/TravelCompanion'));
 import TravelCenter from './pages/TravelCenter';
+import Transport from '@/pages/Transport';
 import OAuthConsent from '@/pages/OAuthConsent';
 import Connect from '@/pages/Connect';
 import Community from '@/pages/Community';
@@ -85,6 +86,7 @@ const AuthenticatedApp = () => {
           <Route path="/plan" element={<Plan />} />
           <Route path="/trips" element={<Trips />} />
           <Route path="/travel-center" element={<TravelCenter />} />
+          <Route path="/transport" element={<Transport />} />
           <Route path="/trip/:id" element={<TripOverview />} />
           <Route path="/trip/:id/flight-globe" element={<FlightGlobePage />} />
           <Route path="/place/:id" element={<PlaceDetail />} />
