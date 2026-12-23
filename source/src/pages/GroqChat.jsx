@@ -210,6 +210,7 @@ export default function GroqChat() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const bottomRef = useRef(null);
   const loadedRef = useRef(false);
 
@@ -358,11 +359,16 @@ export default function GroqChat() {
   );
 
   return (
-    <main className="groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:ml-[280px] md:w-[calc(100%-280px)] md:px-8 xl:px-10">
+    <main className={`groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:px-8 xl:px-10 transition-[margin,width] duration-200 ${sidebarCollapsed ? "md:ml-0 md:w-full" : "md:ml-[280px] md:w-[calc(100%-280px)]"}`}>
       {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
-      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 md:z-40 md:w-[280px] md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`} aria-hidden={!historyOpen}>
+      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 md:z-40 md:w-[280px] md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full"} ${sidebarCollapsed ? "md:-translate-x-full" : "md:translate-x-0"}`} aria-hidden={!historyOpen && sidebarCollapsed}>
         <div className="flex items-center gap-3 border-b border-border px-4 py-4">
-          <Menu className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <button type="button" aria-label="Mostrar u ocultar el historial" title="Mostrar u ocultar el historial" onClick={() => {
+            if (window.matchMedia("(min-width: 768px)").matches) setSidebarCollapsed((current) => !current);
+            else setHistoryOpen(false);
+          }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
           <span className="font-semibold">Conversaciones</span>
         </div>
         <button type="button" onClick={newConversation} disabled={sending} className="mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"><Plus className="h-4 w-4" /> Nueva conversación</button>
