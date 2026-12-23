@@ -359,12 +359,17 @@ export default function GroqChat() {
   );
 
   return (
-    <main className={`groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:px-8 xl:px-10 transition-[margin,width] duration-200 ${sidebarCollapsed ? "md:ml-0 md:w-full" : "md:ml-[280px] md:w-[calc(100%-280px)]"}`}>
+    <main className={`groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:px-8 xl:px-10 transition-[margin,width] duration-200 ${sidebarCollapsed ? "md:ml-[56px] md:w-[calc(100%-56px)]" : "md:ml-[280px] md:w-[calc(100%-280px)]"}`}>
       {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
-      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 md:z-40 md:w-[280px] md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full"} ${sidebarCollapsed ? "md:-translate-x-full" : "md:translate-x-0"}`} aria-hidden={!historyOpen && sidebarCollapsed}>
-        <div className="flex items-center border-b border-border px-4 py-4">
-          <span className="font-semibold">Conversaciones</span>
+      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-[width,transform] duration-200 md:z-40 md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 ${sidebarCollapsed ? "md:w-[56px]" : "md:w-[280px]"}`} aria-hidden={!historyOpen && !sidebarCollapsed}>
+        <div className={`flex items-center border-b border-border py-4 ${sidebarCollapsed ? "justify-center px-2" : "gap-3 px-4"}`}>
+          <button type="button" aria-label={sidebarCollapsed ? "Mostrar conversaciones" : "Ocultar conversaciones"} title={sidebarCollapsed ? "Mostrar conversaciones" : "Ocultar conversaciones"} onClick={() => {
+            if (window.matchMedia("(min-width: 768px)").matches) setSidebarCollapsed((current) => !current);
+            else setHistoryOpen(false);
+          }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"><Menu className="h-5 w-5" aria-hidden="true" /></button>
+          <span className={`font-semibold ${sidebarCollapsed ? "hidden" : "block"}`}>Conversaciones</span>
         </div>
+        <div className={sidebarCollapsed ? "hidden" : "block"}>
         <button type="button" onClick={newConversation} disabled={sending} className="mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"><Plus className="h-4 w-4" /> Nueva conversación</button>
         <div className="flex-1 space-y-1 overflow-y-auto p-3">
           {!sortedConversations.length && <p className="px-3 py-8 text-center text-sm leading-6 text-muted-foreground">Tus conversaciones aparecerán aquí. Si has iniciado sesión, el historial se sincroniza con tu cuenta.</p>}
@@ -375,14 +380,11 @@ export default function GroqChat() {
           ))}
         </div>
         <div className="border-t border-border p-4"><Link to="/account-settings" onClick={() => setHistoryOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">Ajustes de cuenta</Link></div>
+        </div>
       </aside>
 
       <section className="flex min-h-[100dvh] flex-1 flex-col overflow-hidden bg-background">
-        <div className="flex items-center justify-between px-3 pt-3">
-          <button type="button" onClick={() => {
-            if (window.matchMedia("(min-width: 768px)").matches) setSidebarCollapsed((current) => !current);
-            else setHistoryOpen(true);
-          }} aria-label={sidebarCollapsed ? "Mostrar conversaciones" : "Ocultar o mostrar conversaciones"} title={sidebarCollapsed ? "Mostrar conversaciones" : "Conversaciones"} aria-expanded={!sidebarCollapsed} className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"><Menu className="h-5 w-5" /></button>
+        <div className="flex items-center justify-end px-3 pt-3 md:hidden">
           <button type="button" onClick={newConversation} disabled={sending} aria-label="Nueva conversación" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted disabled:opacity-40"><Plus className="h-5 w-5" /></button>
         </div>
         <div className="flex-1 space-y-8 overflow-y-auto px-1 py-4 sm:px-5 sm:py-7 lg:px-8">
