@@ -205,9 +205,16 @@ export async function resolveImageForPlace(place) {
     // photo if the image service has no result. Business categories are
     // deliberately excluded to avoid showing a namesake's unrelated photo.
     if (!NO_SEARCH_CATEGORIES.has(normalizeCategory(place.category))) {
-      return resolveWikipediaPhoto(place.name, place.destination || place.country || "");
+      const wikipediaPhoto = await resolveWikipediaPhoto(place.name, place.destination || place.country || "");
+      if (wikipediaPhoto?.image) return wikipediaPhoto;
     }
-    return null;
+    // Curated and discovered places often lack a direct Wikipedia/Wikidata
+    // link. Search Wikimedia Commons by the exact venue name and destination;
+    // resolvePlaceGallery ranks only files whose title/description identifies
+    // the requested place, instead of using a generic stock photograph.
+    const gallery = await resolvePlaceGallery(place);
+    const candidate = gallery.find((item) => item?.url);
+    return candidate ? { image: candidate.url, image_source: candidate.source || "Wikimedia Commons", wikipedia_url: candidate.sourceUrl || null } : null;
   });
 }
 
