@@ -21,7 +21,6 @@ import Explore from '@/pages/Explore';
 import Plan from '@/pages/Plan';
 import Trips from '@/pages/Trips';
 import TripOverview from '@/pages/TripOverview';
-import TripTools from '@/pages/TripTools';
 const FlightGlobePage = lazy(() => import('@/pages/FlightGlobePage'));
 import PlaceDetail from '@/pages/PlaceDetail';
 import Profile from '@/pages/Profile';
@@ -87,7 +86,6 @@ const AuthenticatedApp = () => {
           <Route path="/trips" element={<Trips />} />
           <Route path="/travel-center" element={<TravelCenter />} />
           <Route path="/trip/:id" element={<TripOverview />} />
-          <Route path="/trip/:id/tools" element={<TripTools />} />
           <Route path="/trip/:id/flight-globe" element={<FlightGlobePage />} />
           <Route path="/place/:id" element={<PlaceDetail />} />
           <Route path="/saved" element={<Saved />} />
