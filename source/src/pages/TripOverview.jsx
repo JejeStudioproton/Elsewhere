@@ -345,7 +345,7 @@ export default function TripOverview() {
             onClick={() => changeTab(tb.key)}
             className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm border transition ${tab === tb.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary/40"}`}
           >
-            <tb.icon className="w-4 h-4" /> {t(tb.labelKey)}
+            <tb.icon className="w-4 h-4" /> {tb.label || t(tb.labelKey)}
           </button>
         ))}
       </div>
