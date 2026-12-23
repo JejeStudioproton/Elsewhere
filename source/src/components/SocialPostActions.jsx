@@ -88,7 +88,7 @@ export default function SocialPostActions({ post, user, variant = "default" }) {
     <p className="mt-1 text-sm font-semibold">{likes.length} {likes.length === 1 ? t("social.likeSingular") : t("social.likePlural")}</p>
     {post.image_path && post.caption && <p className="mt-2 whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
     {!post.image_path && post.caption && <p className="mt-2 whitespace-pre-wrap text-sm leading-6"><span className="mr-2 font-semibold">{post.author_name || t("community.travelerFallback")}</span>{post.caption}</p>}
-    <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-1 text-left text-sm text-muted-foreground">{expanded ? t("social.hideComments") : t("social.viewAndReply")}</button>
+    <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-1 text-left text-sm text-muted-foreground">{expanded ? t("social.hideComments") : "Comentarios"}</button>
     {expanded && <div className="mt-3 border-t border-border/70 pt-3">
       <div className="social-comments-list mb-4 max-h-72 space-y-3 overflow-y-auto pr-1" aria-live="polite" aria-busy={loadingComments}>
         {loadingComments && <div className="flex justify-center py-2"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>}
