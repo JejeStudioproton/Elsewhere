@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "source/**"
+      - "pixel-3d-browser-game*.zip"
+      - "pixel-3d-arcade-game*.zip"
       - "supabase/functions/**"
       - "supabase/migrations/**"
       - "docs/**"
@@ -36,6 +38,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Build the four offline airplane games
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_game() {
+            local archive="$1"
+            local slug="$2"
+            local work="/tmp/airplane-game-$slug"
+            test -s "$archive"
+            mkdir -p "$work" "source/public/airplane-games/$slug"
+            unzip -q "$archive" -d "$work"
+            test -s "$work/package.json"
+            test -s "$work/index.html"
+            cd "$work"
+            npm ci --no-audit --no-fund
+            npm run build -- --base=./ --outDir="$GITHUB_WORKSPACE/source/public/airplane-games/$slug"
+            test -s "$GITHUB_WORKSPACE/source/public/airplane-games/$slug/index.html"
+            cd "$GITHUB_WORKSPACE"
+            echo "Built $slug from $archive"
+          }
+          build_game "pixel-3d-browser-game 2.zip" "sky-snake-3d"
+          build_game "pixel-3d-arcade-game.zip" "sky-snake-arcade"
+          build_game "pixel-3d-browser-game.zip" "carry-on"
+          build_game "pixel-3d-arcade-game 2.zip" "cloud-snake"
+          echo "All four airplane games built as static offline-ready pages."
+          
       - name: Build supplied Elsewhere Maps app
         shell: bash
         env:
