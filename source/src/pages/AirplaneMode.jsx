@@ -111,7 +111,7 @@ export default function AirplaneMode() {
 
   return (
     <div className="mx-auto max-w-3xl pb-8">
-      <Link to={-1} className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Volver</Link>
+      <Link to="/home" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Volver a Elsewhere</Link>
       <section className="overflow-hidden rounded-[28px] border border-border bg-[#F7F4EE] text-[#202522]">
         <div className="relative overflow-hidden bg-[#183B35] px-5 pb-7 pt-6 text-white sm:px-8 sm:pt-8">
           <div className="absolute -right-10 -top-14 h-48 w-48 rounded-full border border-white/10" />
