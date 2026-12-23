@@ -121,8 +121,8 @@ function RecommendationCards({ items = [] }) {
       : current.length >= 3 ? current : [...current, { key, item }]);
   };
   return (
-    <div className="mt-4 w-full min-w-0">
-      <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="mt-5 w-full min-w-0">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((item, index) => {
           const key = String(item.type || "option") + "-" + String(item.title || index) + "-" + index;
           const Icon = item.type === "hotel" ? Hotel : item.type === "flight" ? Plane : Camera;
@@ -130,9 +130,9 @@ function RecommendationCards({ items = [] }) {
           const url = isHttpUrl(item.url) ? item.url : null;
           const isCompared = compared.some((entry) => entry.key === key);
           return (
-            <article key={key} className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+            <article key={key} className="group min-w-0 overflow-hidden rounded-[22px] border border-border/80 bg-card transition duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_18px_40px_rgba(24,59,53,0.10)]">
               {isHttpUrl(item.image) ? (
-                <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-32 w-full object-cover" />
+                <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-44 w-full object-cover transition duration-700 group-hover:scale-[1.025]" />
               ) : (
                 <div className="flex h-16 items-center gap-3 border-b border-border/70 bg-secondary/20 px-4 text-primary"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background/80"><Icon className="h-4 w-4" /></span><span className="text-xs font-medium uppercase tracking-[0.12em]">{item.type === "hotel" ? "Alojamiento" : item.type === "flight" ? "Vuelo" : "Actividad"}</span></div>
               )}
@@ -331,7 +331,7 @@ export default function GroqChat() {
   );
 
   return (
-    <main className="groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:ml-[280px] md:w-[calc(100%-280px)] md:px-6">
+    <main className="groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:ml-[280px] md:w-[calc(100%-280px)] md:px-8 xl:px-10">
       {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
       <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 md:z-40 md:w-[280px] md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`} aria-hidden={!historyOpen}>
         <div className="flex items-center justify-between border-b border-border px-4 py-4">
@@ -364,11 +364,54 @@ export default function GroqChat() {
       </div>
 
       <section className="flex min-h-[calc(100dvh-5rem)] flex-1 flex-col overflow-hidden bg-background">
-        <div className="flex-1 space-y-7 overflow-y-auto px-1 py-5 sm:px-10 sm:py-8 lg:px-16">
-          {!messages.length && <div className="mx-auto flex max-w-2xl flex-col items-center px-1 py-14 text-center sm:py-24">
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">¿En qué puedo ayudarte hoy?</h2>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">Planifica un viaje, descubre lugares y compara opciones adaptadas a tus preferencias.</p>
-            <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">{starters.map(({ icon: Icon, label }) => <button key={label} type="button" onClick={() => send(label)} disabled={sending} className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-left text-sm leading-5 transition hover:border-primary/40 hover:bg-muted/50 disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/40 text-primary"><Icon className="h-4 w-4" /></span>{label}</button>)}</div>
+        <div className="flex-1 space-y-8 overflow-y-auto px-1 py-4 sm:px-5 sm:py-7 lg:px-8">
+          {!messages.length && <div className="mx-auto w-full max-w-5xl px-1 pb-8 pt-5 sm:pt-10">
+            <div className="relative overflow-hidden rounded-[30px] border border-[#d8c7a6]/45 bg-[#183b35] text-[#f7f4ee] shadow-[0_24px_70px_rgba(24,59,53,0.15)]">
+              <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(circle at 78% 12%, #d8c7a6 0, transparent 26%), radial-gradient(circle at 12% 100%, #47786c 0, transparent 34%)" }} />
+              <div className="relative grid gap-7 p-6 sm:p-9 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:p-11">
+                <div className="max-w-xl">
+                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.17em] text-[#e5d6b8]"><Compass className="h-3.5 w-3.5" /> Tu estudio de viajes</div>
+                  <h2 className="max-w-lg font-display text-4xl font-medium leading-[1.06] tracking-[-0.045em] sm:text-5xl lg:text-[3.55rem]">Menos buscar.<br/><span className="text-[#d8c7a6]">Más descubrir.</span></h2>
+                  <p className="mt-5 max-w-md text-sm leading-6 text-white/75 sm:text-base">Diseñemos un viaje a tu medida. Compara opciones, descubre lugares y convierte ideas sueltas en un plan que puedas seguir.</p>
+                  <div className="mt-7 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => send("Ayúdame a planificar un viaje personalizado: pregúntame solo lo imprescindible y prepara un itinerario visual por días.")} disabled={sending} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#f7f4ee] px-5 text-sm font-semibold text-[#183b35] transition hover:-translate-y-0.5 hover:bg-white disabled:opacity-50">Crear mi viaje <Compass className="h-4 w-4" /></button>
+                    <span className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-xs text-white/70">Personalizado para ti</span>
+                  </div>
+                </div>
+                <div className="grid min-h-[260px] grid-cols-5 grid-rows-2 gap-3 lg:min-h-[320px]">
+                  <button type="button" onClick={() => send("Diseña una escapada mediterránea de 4 días con hoteles, lugares imprescindibles y actividades, indicando qué datos son estimaciones.")} className="group relative col-span-3 row-span-2 min-h-[240px] overflow-hidden rounded-[22px] text-left">
+                    <img src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=900&q=85" alt="Pueblo costero mediterráneo" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"/>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"/>
+                    <span className="absolute inset-x-4 bottom-4"><span className="block text-[10px] uppercase tracking-[0.16em] text-white/75">La dolce vita</span><span className="mt-1 block font-display text-xl leading-tight text-white sm:text-2xl">Escapadas con encanto</span><span className="mt-2 inline-flex items-center gap-1 text-xs text-white/80">Explorar idea <ExternalLink className="h-3 w-3"/></span></span>
+                  </button>
+                  <button type="button" onClick={() => send("Encuentra ideas de viaje de naturaleza y paisajes, con actividades tranquilas y presupuesto moderado.")} className="group relative col-span-2 overflow-hidden rounded-[22px] text-left">
+                    <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=80" alt="Paisaje natural de montaña" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"/>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent"/>
+                    <span className="absolute bottom-3 left-3 right-3 text-sm font-semibold leading-tight text-white">Naturaleza y calma</span>
+                  </button>
+                  <button type="button" onClick={() => send("Ayúdame a encontrar vuelos económicos y alojamientos bien ubicados para una escapada urbana; dime qué información necesitas.")} className="group relative col-span-2 overflow-hidden rounded-[22px] text-left">
+                    <img src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" alt="Ciudad al atardecer" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"/>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"/>
+                    <span className="absolute bottom-3 left-3 right-3 text-sm font-semibold leading-tight text-white">Una ciudad por descubrir</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="mt-8 flex flex-wrap items-end justify-between gap-3 px-1">
+              <div><p className="text-[10px] font-semibold uppercase tracking-[0.19em] text-primary/70">Empieza por una idea</p><h3 className="mt-1 font-display text-2xl font-medium tracking-tight sm:text-3xl">¿Qué te apetece explorar?</h3></div>
+              <p className="max-w-xs text-xs leading-5 text-muted-foreground">Elige un punto de partida; podrás cambiarlo todo después.</p>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {starters.map(({ icon: Icon, label }, index) => {
+                const descriptions = ["Alojamientos según tu estilo, ubicación y presupuesto.", "Compara alternativas y prioriza precio y duración.", "Planes locales conectados con tus intereses.", "Ordena los días sin perder tiempo en traslados."];
+                return <button key={label} type="button" onClick={() => send(label)} disabled={sending} className="group flex min-h-[150px] flex-col rounded-[20px] border border-border/80 bg-card p-4 text-left transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_12px_30px_rgba(24,59,53,0.08)] disabled:opacity-50">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#183b35]/[0.07] text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="h-[18px] w-[18px]"/></span>
+                  <span className="mt-4 text-sm font-semibold leading-5">{label}</span>
+                  <span className="mt-1.5 text-xs leading-5 text-muted-foreground">{descriptions[index]}</span>
+                </button>;
+              })}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 px-1 pt-4 text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary"/> Adaptado a tus preferencias</span><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-primary"/> Destinos y experiencias</span><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary"/> Plan por días</span></div>
           </div>}
           {messages.map((message) => <div key={message.id} className={`flex w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
             {message.role !== "user" && <div aria-label="Elsewhere AI" className="relative mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#183B35] text-[#F7F4EE] shadow-[0_2px_8px_rgba(24,59,53,0.18)]"><span className="absolute inset-[3px] rounded-full border border-[#D8C7A6]/45" /><Compass className="relative h-[15px] w-[15px]" strokeWidth={1.7} /></div>}
