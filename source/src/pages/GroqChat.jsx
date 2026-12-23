@@ -331,9 +331,9 @@ export default function GroqChat() {
   );
 
   return (
-    <main className="groq-chat-page mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-5xl flex-col px-2 pb-2 sm:px-4">
-      {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px]" onClick={() => setHistoryOpen(false)} />}
-      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,340px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 ${historyOpen ? "translate-x-0" : "-translate-x-full"}`} aria-hidden={!historyOpen}>
+    <main className="groq-chat-page mx-auto flex min-h-[100dvh] w-full flex-col px-2 pb-2 sm:px-4 md:ml-[280px] md:w-[calc(100%-280px)] md:px-6">
+      {historyOpen && <button aria-label="Cerrar historial" className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[1px] md:hidden" onClick={() => setHistoryOpen(false)} />}
+      <aside aria-label="Historial de conversaciones" className={`fixed inset-y-0 left-0 z-[70] flex w-[min(88vw,280px)] flex-col border-r border-border bg-background shadow-2xl transition-transform duration-200 md:z-40 md:w-[280px] md:shadow-none ${historyOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`} aria-hidden={!historyOpen}>
         <div className="flex items-center justify-between border-b border-border px-4 py-4">
           <div className="flex items-center gap-2 font-semibold"><MessageSquare className="h-5 w-5 text-primary" /> Conversaciones</div>
           <button type="button" aria-label="Cerrar historial" onClick={() => setHistoryOpen(false)} className="rounded-full p-2 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
@@ -365,9 +365,9 @@ export default function GroqChat() {
 
       <div className="mb-2 flex items-center justify-center gap-2 py-1 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" /><span>Elsewhere · Asistente de viaje</span></div>
 
-      <section className="flex min-h-[68vh] flex-1 flex-col overflow-hidden bg-background sm:min-h-[72vh]">
-        <div className="flex-1 space-y-7 overflow-y-auto px-1 py-5 sm:px-8 sm:py-8">
-          {!messages.length && <div className="mx-auto flex max-w-2xl flex-col items-center px-1 py-14 text-center sm:py-20">
+      <section className="flex min-h-[calc(100dvh-5rem)] flex-1 flex-col overflow-hidden bg-background">
+        <div className="flex-1 space-y-7 overflow-y-auto px-1 py-5 sm:px-10 sm:py-8 lg:px-16">
+          {!messages.length && <div className="mx-auto flex max-w-2xl flex-col items-center px-1 py-14 text-center sm:py-24">
             <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">¿En qué puedo ayudarte hoy?</h2>
             <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">Planifica un viaje, descubre lugares y compara opciones adaptadas a tus preferencias.</p>
             <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">{starters.map(({ icon: Icon, label }) => <button key={label} type="button" onClick={() => send(label)} disabled={sending} className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-left text-sm leading-5 transition hover:border-primary/40 hover:bg-muted/50 disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/40 text-primary"><Icon className="h-4 w-4" /></span>{label}</button>)}</div>
@@ -382,7 +382,7 @@ export default function GroqChat() {
           {error && <div role="alert" className="ml-9 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
           <div ref={bottomRef} />
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 border-t border-border/40 bg-background/95 px-1 pb-2 pt-4 backdrop-blur-xl sm:px-8 sm:pb-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 z-20 border-t border-border/40 bg-background/95 px-1 pb-3 pt-4 backdrop-blur-xl sm:px-10 sm:pb-4 lg:px-16">
           <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-[28px] border border-border bg-card px-3 py-2 shadow-[0_4px_24px_rgba(0,0,0,0.06)] transition focus-within:border-primary/40 focus-within:shadow-md">
             <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Busca hoteles, vuelos, actividades o mejora tu itinerario…" aria-label="Mensaje para la IA de Elsewhere" className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm outline-none placeholder:text-muted-foreground" />
             <button type="submit" disabled={!input.trim() || sending} aria-label="Enviar mensaje" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"><Send className="h-4 w-4" /></button>
