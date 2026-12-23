@@ -17,11 +17,11 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 };
 
-export default function Transport() {
+export default function Transport({ embedded = false, trip = null } = {}) {
   const [mode, setMode] = useState("all");
   const [origin, setOrigin] = useState("");
-  const [destination, setDestination] = useState("");
-  const [departure, setDeparture] = useState(today);
+  const [destination, setDestination] = useState(() => trip?.destination || "");
+  const [departure, setDeparture] = useState(today());
   const [returnDate, setReturnDate] = useState("");
   const [passengers, setPassengers] = useState("1");
   const [searched, setSearched] = useState(false);
@@ -42,18 +42,18 @@ export default function Transport() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-7 pb-8">
-      <div className="flex items-center gap-3">
+      {!embedded && <div className="flex items-center gap-3">
         <Link to="/home" aria-label="Volver al inicio" className="flex h-10 w-10 items-center justify-center rounded-full border border-border hover:bg-muted"><ArrowLeft className="h-4 w-4" /></Link>
         <div>
           <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Elsewhere · Viajes</p>
           <h1 className="font-display text-3xl font-medium tracking-tight">Transportes</h1>
           <p className="mt-1 text-sm text-muted-foreground">Organiza cómo llegar, moverte y alquilar un vehículo.</p>
         </div>
-      </div>
+      </div>}
 
       <section className="overflow-hidden rounded-3xl border border-border bg-card">
         <div className="border-b border-border p-5 sm:p-7">
-          <h2 className="font-display text-xl font-medium">¿Cómo quieres viajar?</h2>
+          <h2 className="font-display text-xl font-medium">{embedded ? "Cómo llegar y moverte" : "¿Cómo quieres viajar?"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">Elige un medio y define tu trayecto.</p>
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {MODES.map((item) => {
@@ -107,7 +107,7 @@ export default function Transport() {
         </div>
       </section>}
 
-      <section className="rounded-2xl border border-border p-5 sm:p-6">
+      {!embedded && <section className="rounded-2xl border border-border p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div>
@@ -115,7 +115,7 @@ export default function Transport() {
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">El objetivo es pagar vuelos, trenes, autobuses, coches de alquiler, ferries, alojamientos y actividades desde Elsewhere. Para activar cobros reales hacen falta una pasarela de pago configurada y proveedores que permitan reservar mediante integración; esta sección no simula pagos ni confirma compras.</p>
           </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
