@@ -35,7 +35,7 @@ await writeFile(resolve(root, "src/lib/categoryPhotos.js"), "const text = (value
 console.log("Created src/lib/categoryPhotos.js");
 await patch("src/lib/photos.js", [
   ['import { distanceMeters } from "./route.js";', 'import { distanceMeters } from "./route.js";\nimport { commonsSearch } from "./categoryPhotos.js";', "enable Commons image search fallback"],
-  ['          if (!photo) photo = { ...(await commonsNearby(place, { fetchImpl })), exact: false };', '          if (!photo?.image) {\n            const nearbyPhoto = await commonsNearby(place, { fetchImpl });\n            if (nearbyPhoto?.image) photo = { ...nearbyPhoto, exact: false };\n          }\n          if (!photo?.image) {\n            const searched = await commonsSearch(place, { fetchImpl, mode: "name" });\n            if (searched?.image) photo = { ...searched, exact: false };\n          }\n          // Never assign a generic category photo to an individual place: it makes unrelated map pins reuse the same image.\n          // If no place-specific or nearby photo exists, keep the category icon instead.', "use named, nearby and category fallback photos"],
+  ['          if (!photo) photo = { ...(await commonsNearby(place, { fetchImpl })), exact: false };', '          if (!photo?.image) {\n            const nearbyPhoto = await commonsNearby(place, { fetchImpl });\n            if (nearbyPhoto?.image) photo = { ...nearbyPhoto, exact: false };\n          }\n          if (!photo?.image) {\n            const searched = await commonsSearch(place, { fetchImpl, mode: "name" });\n            if (searched?.image) photo = { ...searched, exact: false };\n          }\n          if (!photo?.image) {\n            const illustrative = await commonsSearch(place, { fetchImpl, mode: "category" });\n            if (illustrative?.image) photo = { ...illustrative, exact: false, illustrative: true };\n          }\n          // Prefer an actual image fallback over a category icon for every place marker.', "use named, nearby and category fallback photos"],
 ]);
 await patchRegex(
   "src/App.jsx",
@@ -49,7 +49,7 @@ await patch("tests/photos.test.js", [[
   "assert Mapillary spatial query parameters",
 ]]);
 await patch("src/components/PlaceRow.jsx", [
-  ['{place.image ? <img src={place.image} alt="" loading="lazy" /> : <span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />}', '{place.image && <img src={place.image} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}<span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />', "keep category icon when photo fails"],
+  ['{place.image ? <img src={place.image} alt="" loading="lazy" /> : <span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />}', '{place.image && <img src={place.image} alt={place.name || ""} loading="lazy" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />}', "keep category icon when photo fails"],
 ]);
 await patch("src/components/PlaceView.jsx", [
   ['import { useState } from "react";', 'import { useEffect, useState } from "react";', "support image fallback state"],
