@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarDays, Download, FileUp, Gauge, HardDriveDownload, Sh
 import { useI18n } from "@/lib/I18nContext";
 
 const offlineKey = (id) => `elsewhere:trip-offline:v1:${id}`;
+function readOffline(id) { try { return JSON.parse(localStorage.getItem(offlineKey(id)) || "null") || {}; } catch { return {}; } }
 const text = (spanish, english, isSpanish) => isSpanish ? spanish : english;
 const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char]));
 const csvCell = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
@@ -40,10 +41,10 @@ export default function TripTools() {
   const [participants, setParticipants] = useState("");
   const [fontScale, setFontScale] = useState(100);
 
-  const { data: trip, isLoading: tripLoading } = useQuery({ queryKey: ["trip", id], queryFn: () => base44.entities.Trip.get(id) });
-  const { data: days = [] } = useQuery({ queryKey: ["trip-days", id], queryFn: () => base44.entities.TripDay.filter({ trip_id: id }, "day_number", 100) });
-  const { data: activities = [] } = useQuery({ queryKey: ["trip-activities", id], queryFn: () => base44.entities.Activity.filter({ trip_id: id }, "order", 500) });
-  const { data: expenses = [] } = useQuery({ queryKey: ["trip-expenses", id], queryFn: () => base44.entities.Expense.filter({ trip_id: id }, "-date", 500) });
+  const { data: trip, isLoading: tripLoading } = useQuery({ queryKey: ["trip", id], queryFn: () => base44.entities.Trip.get(id), initialData: () => readOffline(id).trip || undefined, staleTime: 60_000 });
+  const { data: days = [] } = useQuery({ queryKey: ["trip-days", id], queryFn: () => base44.entities.TripDay.filter({ trip_id: id }, "day_number", 100), initialData: () => Array.isArray(readOffline(id).days) ? readOffline(id).days : undefined, staleTime: 60_000 });
+  const { data: activities = [] } = useQuery({ queryKey: ["trip-activities", id], queryFn: () => base44.entities.Activity.filter({ trip_id: id }, "order", 500), initialData: () => Array.isArray(readOffline(id).activities) ? readOffline(id).activities : undefined, staleTime: 60_000 });
+  const { data: expenses = [] } = useQuery({ queryKey: ["trip-expenses", id], queryFn: () => base44.entities.Expense.filter({ trip_id: id }, "-date", 500), initialData: () => Array.isArray(readOffline(id).expenses) ? readOffline(id).expenses : undefined, staleTime: 60_000 });
 
   const orderedDays = useMemo(() => [...days].sort((a, b) => Number(a.day_number) - Number(b.day_number)), [days]);
   const dayById = useMemo(() => new Map(orderedDays.map((day) => [day.id, day])), [orderedDays]);
