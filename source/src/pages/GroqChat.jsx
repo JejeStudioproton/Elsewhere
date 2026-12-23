@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { ArrowLeft, Trash2, Send, Sparkles, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale } from "lucide-react";
+import { ArrowLeft, Trash2, Send, Sparkles, Menu, Plus, MessageSquare, X, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -47,10 +47,40 @@ function formatAssistantMarkdown(content) {
   }
   return output.join("\n");
 }
+function extractItinerary(content) {
+  const lines = String(content || "").split("\n");
+  const pattern = /^\s{0,3}(?:#{1,4}\s*)?(?:\*\*)?(?:D[ií]a|Day)\s+(\d{1,2})(?:\s*[:—–.-]\s*([^*\n]+))?(?:\*\*)?\s*$/i;
+  const starts = [];
+  lines.forEach((line, index) => { const match = line.match(pattern); if (match) starts.push({ index, day: Number(match[1]), title: (match[2] || "").trim() }); });
+  if (starts.length < 2) return null;
+  const days = starts.map((start, index) => {
+    const body = lines.slice(start.index + 1, starts[index + 1]?.index ?? lines.length);
+    const activities = body.map(line => line.trim()).filter(line => /^(?:[-*•]|\d+[.)])\s+/.test(line)).map(line => line.replace(/^(?:[-*•]|\d+[.)])\s+/, "").replace(/\*\*/g, "").trim()).filter(Boolean).slice(0, 8);
+    const prose = body.map(line => line.trim()).filter(line => line && !/^(?:[-*•]|\d+[.)])\s+/.test(line)).map(line => line.replace(/\*\*/g, "")).slice(0, 2).join(" ");
+    return { day: start.day, title: start.title, activities, prose };
+  }).filter(day => day.activities.length || day.prose);
+  if (days.length < 2) return null;
+  return { days, before: lines.slice(0, starts[0].index).join("\n").trim(), after: lines.slice(starts[starts.length - 1].index + 1).join("\n").trim() };
+}
+
+function ItineraryBoard({ days }) {
+  return <section aria-label="Itinerario visual por días" className="my-5 overflow-hidden rounded-[24px] border border-border/80 bg-card">
+    <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-secondary/25 px-4 py-3 sm:px-5"><div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><CalendarDays className="h-4 w-4" /></span><div><h4 className="text-sm font-semibold">Tu itinerario</h4><p className="text-[11px] text-muted-foreground">{days.length} días · Plan visual</p></div></div><span className="rounded-full border border-border bg-background px-2.5 py-1 text-[10px] text-muted-foreground">Propuesta IA</span></div>
+    <div className="grid gap-0 divide-y divide-border/70 md:grid-cols-2 md:divide-x md:divide-y-0 xl:grid-cols-3">{days.map((day, index) => <article key={day.day + "-" + index} className="min-w-0 p-4 sm:p-5"><div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#183b35] font-display text-lg text-[#f7f4ee]">{String(day.day).padStart(2, "0")}</span><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-primary/70">Día {day.day}</p><h5 className="truncate text-sm font-semibold">{day.title || "Explorar el destino"}</h5></div></div>
+    {day.prose && <p className="mt-3 text-xs leading-5 text-muted-foreground">{day.prose}</p>}
+    {day.activities.length > 0 && <ol className="mt-4 space-y-3">{day.activities.map((activity, i) => <li key={i} className="flex gap-2.5"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary"><Clock className="h-3 w-3" /></span><div className="min-w-0 flex-1"><p className="text-xs leading-5">{activity}</p><a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(activity)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline">Ver lugar en el mapa <ArrowRight className="h-3 w-3" /></a></div></li>)}</ol>}</article>)}</div>
+    <p className="border-t border-border/70 px-4 py-2.5 text-[10px] leading-4 text-muted-foreground sm:px-5">Itinerario orientativo. Comprueba horarios, distancias y disponibilidad antes de organizar la visita.</p>
+  </section>;
+}
+
 function AssistantContent({ content }) {
   const formattedContent = useMemo(() => formatAssistantMarkdown(content), [content]);
+  const itinerary = useMemo(() => extractItinerary(content), [content]);
+  const prose = itinerary ? [itinerary.before, itinerary.after].filter(Boolean).join("\n\n") : formattedContent;
   return (
     <div className="groq-markdown min-w-0 text-sm leading-6">
+      {itinerary && itinerary.before && <ReactMarkdown>{formatAssistantMarkdown(itinerary.before)}</ReactMarkdown>}
+      {itinerary && <ItineraryBoard days={itinerary.days} />}
       <ReactMarkdown components={{
         h1: ({ children }) => <h3 className="mb-2 mt-4 text-lg font-semibold">{children}</h3>,
         h2: ({ children }) => <h3 className="mb-2 mt-4 text-base font-semibold">{children}</h3>,
@@ -70,7 +100,7 @@ function AssistantContent({ content }) {
           ? <code className="block overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs">{children}</code>
           : <code className="rounded bg-background/80 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>,
         hr: () => <hr className="my-4 border-border" />,
-      }}>{formattedContent}</ReactMarkdown>
+      }}>{itinerary ? prose : formattedContent}</ReactMarkdown>
     </div>
   );
 }
