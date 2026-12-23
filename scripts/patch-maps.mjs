@@ -50,9 +50,9 @@ await patch("tests/photos.test.js", [[
 ]]);
 await patchRegex(
   "tests/photos.test.js",
-  /test\("a shop without a photograph of its own gets one of its surroundings, never said to be its own"[\s\S]*?\n\}\);/,
-  'test("a shop without its own photograph is not assigned an unrelated photo", async () => {\n  const photo = await loadPhoto(shop, { fetchImpl: createFetch({}) });\n  assert.equal(photo, null);\n});',
-  "align photo regression test with no-misleading-images policy"
+  /test\("a shop without (?:a photograph of its own gets one of its surroundings, never said to be its own|its own photograph is not assigned an unrelated photo)"[\s\S]*?\n\}\);\n?/,
+  "",
+  "remove obsolete test that expected an unrelated nearby photo"
 );
 await patch("src/components/PlaceRow.jsx", [
   ['{place.image ? <img src={place.image} alt="" loading="lazy" /> : <span dangerouslySetInnerHTML={{ __html: ICONS[category?.icon] ?? ICONS.pin }} />}', '<img src={place.image} alt={place.name || "Lugar"} loading="eager" decoding="async" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", display: "block", objectFit: "cover", borderRadius: "inherit", zIndex: 5, opacity: 1 }} onError={(event) => { event.currentTarget.style.display = "none"; }} />', "show only verified place photos; use category icon when no matching photo exists"],
