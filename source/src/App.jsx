@@ -86,6 +86,7 @@ const AuthenticatedApp = () => {
           <Route path="/trips" element={<Trips />} />
           <Route path="/travel-center" element={<TravelCenter />} />
           <Route path="/trip/:id" element={<TripOverview />} />
+          <Route path="/trip/:id/tools" element={<TripTools />} />
           <Route path="/trip/:id/flight-globe" element={<FlightGlobePage />} />
           <Route path="/place/:id" element={<PlaceDetail />} />
           <Route path="/saved" element={<Saved />} />
