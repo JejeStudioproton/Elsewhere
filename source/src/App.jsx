@@ -80,9 +80,9 @@ const AuthenticatedApp = () => {
       <Route path="/oauth/consent" element={<OAuthConsent />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/airplane-mode" element={<AirplaneMode />} />
         <Route element={<AppLayout />}>
           <Route path="/home" element={<Home />} />
-          <Route path="/airplane-mode" element={<AirplaneMode />} />
           <Route path="/weather" element={<WeatherDetails />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/plan" element={<Plan />} />
