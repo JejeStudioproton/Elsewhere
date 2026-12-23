@@ -116,7 +116,6 @@ export default function Community() {
   const [sharedTrips, setSharedTrips] = useState([]);
   const [feedTab, setFeedTab] = useState("posts");
   const [feedQuery, setFeedQuery] = useState("");
-  const [mediaFilter, setMediaFilter] = useState("all");
   const [composerOpen, setComposerOpen] = useState(false);
   const [friends, setFriends] = useState([]);
   const [friendStatuses, setFriendStatuses] = useState([]);
@@ -353,12 +352,7 @@ export default function Community() {
   const visiblePosts = posts.filter((post) => {
     const matchesQuery = !normalizedFeedQuery || [post.author_name, post.caption, post.destination, post.location_name]
       .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedFeedQuery));
-    const path = String(post.image_path || "");
-    const isVideo = /\.(mp4|mov|webm)$/i.test(path);
-    const matchesMedia = mediaFilter === "all"
-      || (mediaFilter === "media" && Boolean(path))
-      || (mediaFilter === "text" && !path);
-    return matchesQuery && matchesMedia;
+    return matchesQuery;
   });
 
   return (
@@ -474,7 +468,7 @@ export default function Community() {
             </div>
           </div>}
           <div className="community-instagram-feed community-fullscreen-feed">
-          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : visiblePosts.length === 0 ? <div className="flex min-h-48 w-full max-w-[600px] flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center"><Search className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSearchResults")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.noSearchResultsHint")}</p><button type="button" onClick={() => { setFeedQuery(""); setMediaFilter("all"); }} className="mt-4 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">{t("community.clearFilters")}</button></div> : visiblePosts.map((post) => (
+          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : posts.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-12 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.emptyCommunity")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.emptyCommunityDesc")}</p><Link to="/friends" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm">{t("community.findFriends")}</Link></div> : visiblePosts.length === 0 ? <div className="flex min-h-48 w-full max-w-[600px] flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center"><Search className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-medium">{t("community.noSearchResults")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("community.noSearchResultsHint")}</p><button type="button" onClick={() => setFeedQuery("") className="mt-4 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">{t("community.clearFilters")}</button></div> : visiblePosts.map((post) => (
             <article id={`post-${post.id}`} key={post.id} className="community-instagram-post community-fullscreen-post">
               <header className="community-fullscreen-post-header flex items-center gap-3 px-3 py-3 sm:px-4">
                 <button type="button" onClick={() => setSelectedProfile(post)} aria-label={`Ver perfil de ${post.author_name || t("community.travelerFallback")}`} className="community-post-avatar flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary ring-offset-2 transition hover:ring-2 hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
