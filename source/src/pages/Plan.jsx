@@ -91,6 +91,7 @@ export default function Plan() {
       if (form.adults < 1 || total > 20) return setError(t("plan.errorTravelers"));
     }
     if (step === 2) {
+      if (quickMode && !(Number(form.total_budget) > 0)) return setError(language === "Spanish" ? "Indica un presupuesto para continuar en modo rápido." : "Enter a budget to continue in quick mode.");
       if (form.total_budget && (!Number.isFinite(form.total_budget) || form.total_budget < 0))
         return setError(t("plan.errorBudget"));
     }
