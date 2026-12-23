@@ -141,8 +141,8 @@ Deno.serve(async (req) => {
           const data = result.data || {};
           if (data.setupRequired || data.code === "PROVIDER_NOT_CONFIGURED") return { category, provider_not_configured: true, recommendations: [], message: data.error || "La búsqueda de hoteles no está configurada." };
           const hotelOffers = (Array.isArray(data.offers) ? data.offers : []).filter((offer: any) => offer && offer.name);
-          const budget = String(matchingTrip?.budget || profile.profile_preferences?.budget || "").toLowerCase();
-          const maxBudget = Number(matchingTrip?.total_budget || 0);
+          const budget = String(a.budget || "").toLowerCase();
+          const maxBudget = Number(a.max_budget || 0);
           const recommendations = hotelOffers.map((offer: any) => {
             const price = offer.price !== null && offer.price !== undefined && offer.price !== "" && Number.isFinite(Number(offer.price)) ? Number(offer.price) : null;
             const rating = Number(offer.rating || 0);
