@@ -22,7 +22,7 @@ import { useI18n } from "@/lib/I18nContext";
 const STEPS = ["whereWhen", "whosGoing", "budget", "style", "review"];
 
 export default function Plan() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { preference: pref } = useOutletContext();
