@@ -110,12 +110,12 @@ export default function TravelNowDashboard({ trip, tripId, position, onLocate, l
   const activityTime = snapshot.currentActivity?.end_time ? t("travelNow.untilTime", { time: snapshot.currentActivity.end_time }) : snapshot.nextActivity?.start_time ? t("travelNow.startsAtTime", { time: snapshot.nextActivity.start_time }) : "";
 
   return (
-    <section className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-6">
+    <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Activity className="h-5 w-5" /></span>
           <div>
-            <div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-xl font-medium">{t("travelNow.title")}</h2><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-700">{t("travelNow.liveBadge")}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-xl font-medium">{t("travelNow.title")}</h2><span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />{t("travelNow.liveBadge")}</span></div>
             <p className="mt-1 text-sm text-muted-foreground capitalize">{dateLabel} · {timeLabel} · {trip?.destination || t("community.destinationFallback")}</p>
           </div>
         </div>
