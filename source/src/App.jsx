@@ -22,6 +22,7 @@ import Plan from '@/pages/Plan';
 import Trips from '@/pages/Trips';
 import TripOverview from '@/pages/TripOverview';
 const FlightGlobePage = lazy(() => import('@/pages/FlightGlobePage'));
+const AirplaneMode = lazy(() => import('@/pages/AirplaneMode'));
 import PlaceDetail from '@/pages/PlaceDetail';
 import Profile from '@/pages/Profile';
 import Preferences from '@/pages/Preferences';
