@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -8,7 +8,6 @@ import { useI18n } from "@/lib/I18nContext";
 const offlineKey = (id) => `elsewhere:trip-offline:v1:${id}`;
 function readOffline(id) { try { return JSON.parse(localStorage.getItem(offlineKey(id)) || "null") || {}; } catch { return {}; } }
 const text = (spanish, english, isSpanish) => isSpanish ? spanish : english;
-const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char]));
 const csvCell = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
 const dateOnly = (value) => String(value || "").slice(0, 10);
 
@@ -40,6 +39,7 @@ export default function TripTools() {
   const [importing, setImporting] = useState(false);
   const [participants, setParticipants] = useState("");
   const [fontScale, setFontScale] = useState(100);
+  useEffect(() => { document.documentElement.style.fontSize = fontScale + "%"; return () => { document.documentElement.style.fontSize = ""; }; }, [fontScale]);
 
   const { data: trip, isLoading: tripLoading } = useQuery({ queryKey: ["trip", id], queryFn: () => base44.entities.Trip.get(id), initialData: () => readOffline(id).trip || undefined, staleTime: 60_000 });
   const { data: days = [] } = useQuery({ queryKey: ["trip-days", id], queryFn: () => base44.entities.TripDay.filter({ trip_id: id }, "day_number", 100), initialData: () => Array.isArray(readOffline(id).days) ? readOffline(id).days : undefined, staleTime: 60_000 });
@@ -221,7 +221,7 @@ export default function TripTools() {
   const section = "rounded-3xl border border-border bg-card p-5 md:p-6";
   const heading = "flex items-center gap-2 font-display text-xl font-medium";
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-8" style={{ fontSize: `${fontScale}%` }}>
+    <div className="mx-auto max-w-5xl space-y-6 pb-8">
       <nav aria-label={text("Ruta de navegación", "Breadcrumb", es)} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link to="/trips" className="hover:text-foreground underline-offset-4 hover:underline">{text("Mis viajes", "My trips", es)}</Link><span aria-hidden="true">/</span>
         <Link to={`/trip/${id}`} className="hover:text-foreground underline-offset-4 hover:underline">{trip.name}</Link><span aria-hidden="true">/</span><span className="text-foreground" aria-current="page">{text("Herramientas", "Tools", es)}</span>
