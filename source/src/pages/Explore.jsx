@@ -716,13 +716,13 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
   const { t } = useI18n();
   const normalized = normalizeDestination(destination);
   const descriptions = Object.fromEntries(Object.entries(DESTINATION_DESCRIPTIONS).map(([name, description]) => [normalizeDestination(name), description]));
-  const description = descriptions[normalized] || `Explora ${destination}: consulta lugares destacados, zonas de interés y experiencias para preparar tu visita.`;
+  const description = descriptions[normalized] || "";
   return (
     <section className="space-y-4">
       <div className="rounded-3xl border border-border bg-card p-5 md:p-6">
         <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{t("explore.destinationGuide")}</p>
         <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
-        <p className="text-sm leading-6 text-muted-foreground mt-2">{description}</p>
+        {description && <p className="text-sm leading-6 text-muted-foreground mt-2">{description}</p>}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <a href={"https://www.google.com/search?q=" + encodeURIComponent("site:exteriores.gob.es recomendaciones de viaje " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
