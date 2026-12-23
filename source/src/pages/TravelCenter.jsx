@@ -60,27 +60,16 @@ export default function TravelCenter() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-7 pb-8 pt-2">
-      <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-border bg-card">
-        <div className="absolute inset-0 -z-10 opacity-[0.13]" style={{ backgroundImage: "radial-gradient(circle at 85% 15%, currentColor 0, transparent 34%), radial-gradient(circle at 15% 100%, currentColor 0, transparent 28%)" }} />
-        <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-end md:p-9">
-          <div className="max-w-2xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-medium tracking-wide text-muted-foreground">
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("travelCenter.eyebrow")}
-            </div>
-            <h1 className="font-display text-3xl font-medium tracking-tight md:text-5xl">{t("travelCenter.title")}</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground md:text-base">{t("travelCenter.description")}</p>
-          </div>
-          <div className="flex items-center gap-3 md:justify-end">
-            <div className="rounded-2xl border border-border bg-background/75 px-4 py-3">
-              <p className="text-2xl font-semibold tabular-nums">{counts.all}</p>
-              <p className="text-xs text-muted-foreground">{t("travelCenter.totalTrips")}</p>
-            </div>
-            <Link to="/plan" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90">
-              <PlaneTakeoff className="h-4 w-4" /> {t("travelCenter.newTrip")} <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+      <section className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("travelCenter.eyebrow")}</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight md:text-4xl">{t("travelCenter.title")}</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">{t("travelCenter.description")}</p>
+          <p className="mt-3 text-sm text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{counts.all}</span> {t("travelCenter.totalTrips")}</p>
         </div>
+        <Link to="/plan" className="inline-flex min-h-11 w-fit shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+          <PlaneTakeoff className="h-4 w-4" /> {t("travelCenter.newTrip")} <ArrowRight className="h-4 w-4" />
+        </Link>
       </section>
 
       {orderedTrips.length === 0 ? (
@@ -88,8 +77,7 @@ export default function TravelCenter() {
       ) : (
         <>
           {nextTrip && statusFilter === "all" && !search.trim() && (
-            <section className="overflow-hidden rounded-3xl border border-border bg-card">
-              <div className="grid md:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
+            <section className="grid overflow-hidden rounded-2xl bg-muted/40 md:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
                 <div className="relative min-h-52 bg-muted md:min-h-64">
                   <img src={nextTrip.cover_image || img(nextTrip.destination || nextTrip.name, 1000, 700)} alt={nextTrip.destination || nextTrip.name || t("travelCenter.title")} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
@@ -97,7 +85,7 @@ export default function TravelCenter() {
                     <Clock3 className="h-3.5 w-3.5" /> {statusLabel(tripStatus(nextTrip))}
                   </span>
                 </div>
-                <div className="flex flex-col justify-center p-6 md:p-8">
+                <div className="flex flex-col justify-center px-5 py-6 md:px-7 md:py-8">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("travelCenter.continueJourney")}</p>
                   <h2 className="mt-2 font-display text-2xl font-medium md:text-3xl">{nextTrip.name || nextTrip.destination}</h2>
                   <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{nextTrip.destination}</p>
