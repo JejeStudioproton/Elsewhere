@@ -363,8 +363,6 @@ export default function GroqChat() {
         </div>
       </div>
 
-      <div className="mb-2 flex items-center justify-center gap-2 py-1 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" /><span>Elsewhere · Asistente de viaje</span></div>
-
       <section className="flex min-h-[calc(100dvh-5rem)] flex-1 flex-col overflow-hidden bg-background">
         <div className="flex-1 space-y-7 overflow-y-auto px-1 py-5 sm:px-10 sm:py-8 lg:px-16">
           {!messages.length && <div className="mx-auto flex max-w-2xl flex-col items-center px-1 py-14 text-center sm:py-24">
