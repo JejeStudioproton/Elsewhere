@@ -30,7 +30,7 @@ export default function TravelCenter() {
         <div className="p-6 md:p-8">
           <Compass className="mb-4 h-6 w-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("travelCenter.eyebrow")}</p>
-          <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">{t("nav.travelCenter")}</h1>
+          <h1 className="mt-2 font-display text-3xl font-medium md:text-4xl">{t("travelCenter.title")}</h1>
           <p className="mt-2 max-w-xl text-muted-foreground">{t("travelCenter.description")}</p>
         </div>
       </div>
