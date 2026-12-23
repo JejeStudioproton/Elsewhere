@@ -457,8 +457,8 @@ export default function Community() {
         </section>
       ) : (
         <section aria-label={t("community.posts")} className="space-y-4">
-          {!loading && posts.length > 0 && <div className="community-feed-tools mx-auto flex w-full max-w-[720px] flex-col gap-3 rounded-2xl border border-border/70 bg-card/80 p-3 shadow-sm backdrop-blur sm:flex-row sm:items-center">
-            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
+          {!loading && posts.length > 0 && <div className="community-feed-tools mx-auto flex w-full max-w-[720px] flex-col gap-3 p-0 sm:flex-row sm:items-center">
+            <label className="community-feed-search flex min-w-0 flex-1 items-center gap-3 rounded-full border border-border/70 bg-card/70 px-4 py-3 shadow-none transition-colors focus-within:border-primary/50 focus-within:bg-card">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input type="search" value={feedQuery} onChange={(e) => setFeedQuery(e.target.value)} aria-label={t("community.feedSearchLabel")} placeholder={t("community.feedSearchPlaceholder")} className="min-w-0 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
               {feedQuery && <button type="button" onClick={() => setFeedQuery("")} aria-label={t("community.clearSearch")} className="rounded-full p-1 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}

@@ -877,3 +877,16 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
   border: 0 !important;
   box-shadow: none !important;
 }
+
+/* Community feed search: remove the outer card and keep one quiet pill field. */
+.community-feed-tools { border: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+.community-feed-search { min-height: 48px; }
+.community-feed-search input[type="search"] { border: 0 !important; outline: none !important; box-shadow: none !important; background: transparent !important; }
+.community-feed-search input[type="search"]:focus { outline: none !important; box-shadow: none !important; }
+/* Comments: clear hierarchy, soft conversation bubbles and a refined composer. */
+.social-comments-list { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+.social-comment-avatar { color: hsl(var(--primary)); background: hsl(var(--primary) / 0.10); border: 1px solid hsl(var(--primary) / 0.12); }
+.social-comment-bubble { background: hsl(var(--muted) / 0.72); border: 1px solid hsl(var(--border) / 0.48); }
+.social-comment-composer { box-shadow: 0 3px 12px rgb(24 59 53 / 0.045); }
+.social-comment-composer:focus-within { box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08); }
+.community-fullscreen-post .social-comments-list { padding-top: 2px; }
