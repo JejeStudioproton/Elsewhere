@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/I18nContext";
-import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp, TrainFront } from "lucide-react";
+import { Home, Compass, Plus, Luggage, MapPinned, CircleHelp } from "lucide-react";
 import NewUserTutorial from "@/components/NewUserTutorial";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +85,6 @@ export default function AppLayout() {
     { to: "/explore", label: t("nav.explore"), icon: Compass },
     { to: "/plan", label: t("nav.plan"), icon: Plus, center: true },
     { to: "/trips", label: t("nav.trips"), icon: Luggage },
-    { to: "/transport", label: "Transportes", icon: TrainFront },
     { to: "/map", label: t("nav.travelCenter"), icon: MapPinned },
   ];
 
