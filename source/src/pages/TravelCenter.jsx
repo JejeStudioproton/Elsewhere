@@ -119,7 +119,7 @@ export default function TravelCenter() {
               <div className="flex w-full items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 sm:max-w-xs">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("travelCenter.searchTrips")} aria-label={t("travelCenter.searchTrips")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-                {search && <button type="button" onClick={() => setSearch("")} aria-label={t("common.clear")} className="rounded-full p-1 text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>}
+                {search && <button type="button" onClick={() => setSearch("")} aria-label={t("travelCenter.clearTripFilters")} className="rounded-full p-1 text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>}
               </div>
             </div>
 
