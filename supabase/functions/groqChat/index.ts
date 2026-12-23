@@ -12,7 +12,7 @@ function json(body: unknown, status = 200) {
 
 const tools = [
   { type: "function", function: { name: "get_my_trips", description: "Consulta los viajes del usuario conectado, con fechas, destino, presupuesto e intereses.", parameters: { type: "object", properties: {}, additionalProperties: false } } },
-  { type: "function", function: { name: "search_travel_options", description: "Busca opciones reales actuales para recomendar vuelos, hoteles o actividades. No inventes precios ni disponibilidad. Para vuelos necesitas origen/destino IATA y fecha de ida. Para hoteles necesitas destino y fechas. Para actividades basta el destino.", parameters: { type: "object", properties: { category: { type: "string", enum: ["flights", "hotels", "activities"] }, destination: { type: "string" }, destination_iata: { type: "string" }, origin: { type: "string" }, departure_date: { type: "string" }, return_date: { type: "string" }, check_in_date: { type: "string" }, check_out_date: { type: "string" }, adults: { type: "integer", minimum: 1, maximum: 9 }, currency: { type: "string" }, interests: { type: "array", items: { type: "string" } }, max_results: { type: "integer", minimum: 1, maximum: 8 } }, required: ["category", "destination"], additionalProperties: false } } },
+  { type: "function", function: { name: "search_travel_options", description: "Busca opciones reales actuales para recomendar vuelos, hoteles o actividades. No inventes precios ni disponibilidad. Para vuelos necesitas origen/destino IATA y fecha de ida. Para hoteles necesitas destino y fechas. Para actividades basta el destino.", parameters: { type: "object", properties: { category: { type: "string", enum: ["flights", "hotels", "activities"] }, destination: { type: "string" }, destination_iata: { type: "string" }, origin: { type: "string" }, departure_date: { type: "string" }, return_date: { type: "string" }, check_in_date: { type: "string" }, check_out_date: { type: "string" }, adults: { type: "integer", minimum: 1, maximum: 9 }, currency: { type: "string" }, budget: { type: "string", enum: ["budget", "moderate", "premium", "luxury"] }, max_budget: { type: "number", minimum: 0 }, interests: { type: "array", items: { type: "string" } }, max_results: { type: "integer", minimum: 1, maximum: 8 } }, required: ["category", "destination"], additionalProperties: false } } },
   { type: "function", function: { name: "get_trip_details", description: "Consulta los detalles de un viaje propio, sus actividades y gastos.", parameters: { type: "object", properties: { trip_id: { type: "string", description: "ID exacto de un viaje devuelto por get_my_trips" } }, required: ["trip_id"], additionalProperties: false } } },
   { type: "function", function: { name: "update_trip_preferences", description: "Actualiza preferencias de un viaje propio. Úsala cuando el usuario pida explícitamente cambiar su presupuesto, ritmo, transporte, intereses, horarios o requisitos.", parameters: { type: "object", properties: { trip_id: { type: "string" }, budget: { type: "string", enum: ["budget", "moderate", "premium", "luxury"] }, pace: { type: "string", enum: ["relaxed", "balanced", "packed"] }, transportation: { type: "string", enum: ["walking", "public_transit", "car", "flight"] }, interests: { type: "array", items: { type: "string" } }, daily_start: { type: "string" }, daily_end: { type: "string" }, special_requirements: { type: "string" }, food_preferences: { type: "array", items: { type: "string" } }, must_see_places: { type: "array", items: { type: "string" } } }, required: ["trip_id"], additionalProperties: false } } },
   { type: "function", function: { name: "add_trip_activity", description: "Añade una actividad a un viaje propio cuando el usuario lo solicite claramente. Requiere una fecha dentro del viaje.", parameters: { type: "object", properties: { trip_id: { type: "string" }, title: { type: "string" }, date: { type: "string", description: "Fecha YYYY-MM-DD dentro del viaje" }, start_time: { type: "string" }, duration: { type: "string" }, place_name: { type: "string" }, notes: { type: "string" } }, required: ["trip_id", "title", "date"], additionalProperties: false } } },
@@ -106,6 +106,7 @@ Deno.serve(async (req) => {
             category, source: "OpenStreetMap/Wikidata", count: recommendations.length,
             recommendations: recommendations.map(({ place }: any) => ({
               type: "activity",
+              destination,
               title: String(place.name || place.title).slice(0, 160),
               subtitle: String(place.category || place.type || place.kind || "Lugar para visitar").slice(0, 120),
               description: String(place.description || place.address || place.display_name || destination).slice(0, 220),
@@ -120,14 +121,15 @@ Deno.serve(async (req) => {
           let checkInDate = String(a.check_in_date || "").slice(0, 10);
           let checkOutDate = String(a.check_out_date || "").slice(0, 10);
           let currency = /^[A-Z]{3}$/i.test(String(a.currency || "")) ? String(a.currency).toUpperCase() : "EUR";
+          const { data: tripsForHotel } = await supabase.from("trips").select("destination,start_date,end_date,currency,budget,total_budget").eq("created_by_id", user.id).limit(30);
+          const normalizeDestination = (value: unknown) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+          const matchingHotelTrip = (tripsForHotel || []).find((trip: any) => normalizeDestination(trip.destination) === normalizeDestination(destination))
+            || (tripsForHotel || []).find((trip: any) => normalizeDestination(trip.destination).includes(normalizeDestination(destination)) || normalizeDestination(destination).includes(normalizeDestination(trip.destination)));
           if (!checkInDate || !checkOutDate) {
-            const { data: trips } = await supabase.from("trips").select("destination,start_date,end_date,currency").eq("created_by_id", user.id).limit(30);
-            const normalize = (v: unknown) => String(v || "").normalize("NFD").toLowerCase();
-            const matching = (trips || []).find((trip: any) => normalize(trip.destination).includes(normalize(destination)) || normalize(destination).includes(normalize(trip.destination)));
-            if (matching) {
-              checkInDate ||= String(matching.start_date || "");
-              checkOutDate ||= String(matching.end_date || "");
-              if (!a.currency && matching.currency) currency = String(matching.currency).toUpperCase();
+            if (matchingHotelTrip) {
+              checkInDate ||= String(matchingHotelTrip.start_date || "");
+              checkOutDate ||= String(matchingHotelTrip.end_date || "");
+              if (!a.currency && matchingHotelTrip.currency) currency = String(matchingHotelTrip.currency).toUpperCase();
             }
           }
           if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(checkInDate) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(checkOutDate) || checkOutDate <= checkInDate) {
@@ -141,8 +143,9 @@ Deno.serve(async (req) => {
           const data = result.data || {};
           if (data.setupRequired || data.code === "PROVIDER_NOT_CONFIGURED") return { category, provider_not_configured: true, recommendations: [], message: data.error || "La búsqueda de hoteles no está configurada." };
           const hotelOffers = (Array.isArray(data.offers) ? data.offers : []).filter((offer: any) => offer && offer.name);
-          const budget = String(a.budget || "").toLowerCase();
-          const maxBudget = Number(a.max_budget || 0);
+          const { data: profileForHotel } = await supabase.from("preferences").select("budget").eq("created_by_id", user.id).maybeSingle();
+          const budget = String(a.budget || matchingHotelTrip?.budget || profileForHotel?.budget || "").toLowerCase();
+          const maxBudget = Number(a.max_budget || matchingHotelTrip?.total_budget || 0);
           const recommendations = hotelOffers.map((offer: any) => {
             const price = offer.price !== null && offer.price !== undefined && offer.price !== "" && Number.isFinite(Number(offer.price)) ? Number(offer.price) : null;
             const rating = Number(offer.rating || 0);
@@ -154,7 +157,7 @@ Deno.serve(async (req) => {
             if (maxBudget > 0 && price !== null && price <= maxBudget) score += 2;
             return { offer, price, score };
           }).sort((x: any, y: any) => y.score - x.score || (x.price ?? Number.MAX_SAFE_INTEGER) - (y.price ?? Number.MAX_SAFE_INTEGER)).slice(0, limit).map(({ offer, price }: any) => ({
-            type: "hotel", title: String(offer.name || "Alojamiento").slice(0, 160),
+            type: "hotel", destination, title: String(offer.name || "Alojamiento").slice(0, 160),
             subtitle: [offer.rating ? String(offer.rating) + " estrellas" : "", offer.roomType || ""].filter(Boolean).join(" · ") || "Hotel",
             description: String(offer.cancellation || offer.bookingNote || "Consulta las condiciones antes de reservar.").slice(0, 220),
             price, currency: String(offer.currency || currency).slice(0, 3), source: String(offer.source || data.source || "Proveedor"),
@@ -214,7 +217,7 @@ Deno.serve(async (req) => {
             if (y.price === null && x.price !== null) return -1;
             return (x.price ?? Number.MAX_SAFE_INTEGER) - (y.price ?? Number.MAX_SAFE_INTEGER) || x.stops - y.stops || x.duration - y.duration;
           }).slice(0, limit).map(({ offer, price, stops }: any) => ({
-            type: "flight", title: (Array.isArray(offer.validatingAirlines) ? offer.validatingAirlines : []).join(", ") || "Vuelo",
+            type: "flight", destination: String(a.destination || a.destination_iata || destinationCode), title: (Array.isArray(offer.validatingAirlines) ? offer.validatingAirlines : []).join(", ") || "Vuelo",
             subtitle: (Array.isArray(offer.itineraries) ? offer.itineraries : []).map((it: any) => (Array.isArray(it.segments) ? it.segments.length : 0) + " tramo(s)").join(" · "),
             description: String(offer.bookingNote || (stops === 0 ? "Vuelo directo si los datos de los tramos lo confirman." : "Compara duración, escalas y equipaje antes de elegir.")).slice(0, 220),
             price, currency: String(offer.currency || data.currency || "EUR").slice(0, 3), source: String(offer.source || data.source || "Proveedor"),
