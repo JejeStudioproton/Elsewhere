@@ -134,15 +134,33 @@ export default function TravelNowDashboard({ trip, tripId, position, onLocate, l
           {!snapshot.currentActivity && !snapshot.nextActivity && <p className="mt-3 text-sm opacity-85">{t("travelNow.noPlanNote")}</p>}
           <button type="button" onClick={() => onOpenTab("bookings")} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-primary hover:bg-white/90">{t("travelNow.viewAgenda")} <ArrowRight className="h-4 w-4" /></button>
         </article>
-        <article className="rounded-2xl border border-border p-4 sm:p-5">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">{t("travelNow.tripStatus")}</p>
-          <p className="mt-2 font-medium capitalize">{statusText}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{snapshot.dayNumber && snapshot.dayNumber > 0 ? t("travelNow.dayLabel", { day: snapshot.dayNumber, title: snapshot.day?.title || t("travelNow.todayItinerary") }) : t("travelNow.checkDates")}</p>
-          <div className="mt-4 space-y-3">
-            <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center text-primary"><Navigation className="h-4 w-4 text-primary" /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium">{position ? t("travelNow.locationAvailable") : t("travelNow.whereAreYou")}</p><p className="mt-0.5 text-xs text-muted-foreground">{position ? t("travelNow.locationCoordinates", { lat: position.lat.toFixed(4), lng: position.lng.toFixed(4) }) : t("travelNow.locationHint")}</p></div><button type="button" onClick={onLocate} disabled={locating} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-medium">{locating ? t("travelCenter.locating") : position ? t("common.refresh") : t("travelNow.locate")}</button></div>
-            <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center text-primary"><Plane className="h-4 w-4 text-primary" /></span><div className="min-w-0"><p className="text-sm font-medium">{snapshot.nextFlight ? t("travelNow.nextFlight", { flight: snapshot.nextFlight.flight_number || snapshot.nextFlight.airline || t("travelNow.noNumber") }) : t("travelNow.flights")}</p><p className="text-xs text-muted-foreground">{snapshot.nextFlight ? `${formatTime(snapshot.nextFlight.when, dateLocale)} · ${snapshot.nextFlight.departure_airport || t("travelNow.originUnspecified")}` : t("travelNow.noFutureFlights")}</p></div></div>
-            <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center text-primary"><CalendarClock className="h-4 w-4 text-primary" /></span><div className="min-w-0"><p className="text-sm font-medium">{snapshot.upcomingReservations[0]?.name || t("travelNow.nextReservation")}</p><p className="text-xs text-muted-foreground">{snapshot.upcomingReservations[0] ? `${formatTime(snapshot.upcomingReservations[0].when, dateLocale)} · ${snapshot.upcomingReservations[0].location || t("travelNow.locationUnspecified")}` : t("travelNow.noFutureReservations")}</p></div></div>
-            <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center text-primary"><Hotel className="h-4 w-4 text-primary" /></span><div className="min-w-0"><p className="text-sm font-medium">{snapshot.nextStay?.name || t("travelCenter.accommodation")}</p><p className="text-xs text-muted-foreground">{snapshot.nextStay ? `${snapshot.nextStay.when.toLocaleDateString(dateLocale)} · ${snapshot.nextStay.address || t("travelNow.addressUnspecified")}` : t("travelNow.noFutureStay")}</p></div></div>
+        <article className="min-w-0">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h3 className="font-display text-lg font-medium">{t("travelNow.tripStatus")}</h3>
+            <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${snapshot.inTripDates ? "bg-emerald-500" : "bg-muted-foreground/50"}`} aria-hidden="true" />{statusText}</span>
+          </div>
+          <p className="py-3 text-sm text-muted-foreground">{snapshot.dayNumber && snapshot.dayNumber > 0 ? t("travelNow.dayLabel", { day: snapshot.dayNumber, title: snapshot.day?.title || t("travelNow.todayItinerary") }) : t("travelNow.checkDates")}</p>
+          <div className="divide-y divide-border">
+            <div className="flex items-center gap-3 py-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/60 text-primary"><Navigation className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">{position ? t("travelNow.locationAvailable") : t("travelNow.whereAreYou")}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{position ? t("travelNow.locationCoordinates", { lat: position.lat.toFixed(4), lng: position.lng.toFixed(4) }) : t("travelNow.locationHint")}</p>
+              </div>
+              <button type="button" onClick={onLocate} disabled={locating} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-medium transition hover:bg-secondary disabled:opacity-50">{locating ? t("travelCenter.locating") : position ? t("common.refresh") : t("travelNow.locate")}</button>
+            </div>
+            <div className="flex items-center gap-3 py-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/60 text-primary"><Plane className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1"><p className="text-sm font-medium">{snapshot.nextFlight ? t("travelNow.nextFlight", { flight: snapshot.nextFlight.flight_number || snapshot.nextFlight.airline || t("travelNow.noNumber") }) : t("travelNow.flights")}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{snapshot.nextFlight ? `${formatTime(snapshot.nextFlight.when, dateLocale)} · ${snapshot.nextFlight.departure_airport || t("travelNow.originUnspecified")}` : t("travelNow.noFutureFlights")}</p></div>
+            </div>
+            <div className="flex items-center gap-3 py-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/60 text-primary"><CalendarClock className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1"><p className="text-sm font-medium">{snapshot.upcomingReservations[0]?.name || t("travelNow.nextReservation")}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{snapshot.upcomingReservations[0] ? `${formatTime(snapshot.upcomingReservations[0].when, dateLocale)} · ${snapshot.upcomingReservations[0].location || t("travelNow.locationUnspecified")}` : t("travelNow.noFutureReservations")}</p></div>
+            </div>
+            <div className="flex items-center gap-3 py-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/60 text-primary"><Hotel className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1"><p className="text-sm font-medium">{snapshot.nextStay?.name || t("travelCenter.accommodation")}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{snapshot.nextStay ? `${snapshot.nextStay.when.toLocaleDateString(dateLocale)} · ${snapshot.nextStay.address || t("travelNow.addressUnspecified")}` : t("travelNow.noFutureStay")}</p></div>
+            </div>
           </div>
         </article>
       </div>
