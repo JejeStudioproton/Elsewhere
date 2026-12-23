@@ -673,7 +673,7 @@ const translations = {
     // Home extras
     "home.defaultTraveler": "traveler",
     "home.loadingTrips": "Loading your trips",
-    "nav.travelCenter": "Travel Center",
+    "nav.travelCenter": "Map",
     "common.profile": "Profile",
     "common.primaryNavigation": "Primary navigation",
     "weather.openDetailedForecast": "Open detailed weather forecast",
@@ -850,6 +850,7 @@ const translations = {
     "common.open": "Open",
     "trips.loading": "Loading your trips",
     "trips.loadFailed": "Could not load your trips",
+    "travelCenter.title": "Travel Center",
     "travelCenter.eyebrow": "ELSEWHERE · TRAVELING",
     "travelCenter.description": "Open each trip's dashboard to view places, maps, tools, agenda, flights, accommodation and reservations in one place.",
     "travelCenter.noTrips": "You don't have any trips yet",
@@ -1711,7 +1712,7 @@ const translations = {
     // Home extras
     "home.defaultTraveler": "viajero",
     "home.loadingTrips": "Cargando tus viajes",
-    "nav.travelCenter": "Centro de viajes",
+    "nav.travelCenter": "Mapa",
     "common.profile": "Perfil",
     "common.primaryNavigation": "Navegación principal",
     "weather.openDetailedForecast": "Abrir previsión meteorológica detallada",
@@ -1888,6 +1889,7 @@ const translations = {
     "common.open": "Abrir",
     "trips.loading": "Cargando tus viajes",
     "trips.loadFailed": "No se han podido cargar tus viajes",
+    "travelCenter.title": "Centro de viajes",
     "travelCenter.eyebrow": "ELSEWHERE · EN VIAJE",
     "travelCenter.description": "Abre el panel de cada viaje para consultar lugares, mapa, herramientas, agenda, vuelos, alojamiento y reservas en un mismo sitio.",
     "travelCenter.noTrips": "Todavía no tienes viajes",
