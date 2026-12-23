@@ -21,6 +21,7 @@ import Explore from '@/pages/Explore';
 import Plan from '@/pages/Plan';
 import Trips from '@/pages/Trips';
 import TripOverview from '@/pages/TripOverview';
+import TripTools from '@/pages/TripTools';
 const FlightGlobePage = lazy(() => import('@/pages/FlightGlobePage'));
 import PlaceDetail from '@/pages/PlaceDetail';
 import Profile from '@/pages/Profile';
