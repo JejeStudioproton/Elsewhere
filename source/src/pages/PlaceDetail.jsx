@@ -489,7 +489,7 @@ export default function PlaceDetail() {
 
 
 function buildPlaceDescription(place) {
-  const clean = (value) => String(value || "").replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim();
+  const clean = (value) => String(value || "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   const tags = place?.tags && typeof place.tags === "object" ? place.tags : {};
   const name = clean(place?.name) || "Este lugar";
   const category = clean(place?.category || tags.amenity || tags.tourism || tags.shop || tags.leisure || tags.historic || tags.natural);
@@ -537,7 +537,7 @@ function buildPlaceDescription(place) {
   if (details.length) sentences.push(details.join(". ") + ".");
   if (website) sentences.push("Para confirmar información actualizada, consulta la web oficial enlazada en los datos prácticos de esta página.");
   else sentences.push("Antes de ir, conviene comprobar los horarios, el acceso y las condiciones de visita con una fuente actualizada.");
-  return sentences.join("\\n\\n");
+  return sentences.join("\n\n");
 }
 
 function InfoRow({ label, value, unavailable }) {
