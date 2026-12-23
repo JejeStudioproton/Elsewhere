@@ -256,7 +256,8 @@ export default function PlaceDetail() {
 
   const currentGalleryImage = galleryImages[galleryIndex];
   const heroImg = currentGalleryImage?.url || place.image || resolved?.image || PLACEHOLDER_IMG;
-  const aboutText = place.description || resolved?.description || buildPlaceDescription(place);\n  const hasPracticalInfo = Boolean(place.address || resolved?.address || place.category || place.estimated_duration || place.price_level > 0 || place.tags?.opening_hours || place.tags?.fee || place.website || resolved?.website || place.phone || resolved?.phone);
+  const aboutText = place.description || resolved?.description || buildPlaceDescription(place);
+  const hasPracticalInfo = Boolean(place.address || resolved?.address || place.category || place.estimated_duration || place.price_level > 0 || place.tags?.opening_hours || place.tags?.fee || place.website || resolved?.website || place.phone || resolved?.phone);
   const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
   const longitude = place.longitude ?? place.lng ?? resolved?.longitude;
   const hasCoordinates = latitude !== null && latitude !== undefined && latitude !== "" &&
