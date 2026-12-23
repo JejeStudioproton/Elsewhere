@@ -82,6 +82,45 @@ const FAMOUS_PLACES = [
   { id: "wikipedia_marina-bay-sands", name: "Marina Bay Sands", category: "Accommodation", destination: "Singapur", country: "Singapur", address: "10 Bayfront Avenue, Singapur", source: "wikipedia", latitude: 1.2834, longitude: 103.8607 },
   { id: "wikipedia_galleria-vittorio-emanuele", name: "Galería Vittorio Emanuele II", category: "Shopping", destination: "Milán, Italia", country: "Italia", address: "Piazza del Duomo, Milán, Italia", source: "wikipedia", latitude: 45.4657, longitude: 9.19 },
   { id: "wikipedia_berghain", name: "Berghain", category: "Nightlife", destination: "Berlín, Alemania", country: "Alemania", address: "Am Wriezener Bahnhof, Berlín, Alemania", source: "wikipedia", latitude: 52.5112, longitude: 13.4439 },
+  { id: "wikipedia_le-procope", name: "Le Procope", category: "Restaurant", destination: "París, Francia", country: "Francia", address: "13 Rue de l'Ancienne Comédie, París, Francia", source: "wikipedia", latitude: 48.8533, longitude: 2.3388 },
+  { id: "wikipedia_bouillon-chartier", name: "Bouillon Chartier", category: "Restaurant", destination: "París, Francia", country: "Francia", address: "7 Rue du Faubourg Montmartre, París, Francia", source: "wikipedia", latitude: 48.8737, longitude: 2.3427 },
+  { id: "wikipedia_pink-mamma", name: "Pink Mamma", category: "Restaurant", destination: "París, Francia", country: "Francia", address: "20bis Rue de Douai, París, Francia", source: "wikipedia", latitude: 48.8824, longitude: 2.3372 },
+  { id: "wikipedia_dishoom", name: "Dishoom Covent Garden", category: "Restaurant", destination: "Londres, Reino Unido", country: "Reino Unido", address: "12 Upper St Martin's Lane, Londres, Reino Unido", source: "wikipedia", latitude: 51.5128, longitude: -0.1262 },
+  { id: "wikipedia_rules-restaurant", name: "Rules Restaurant", category: "Restaurant", destination: "Londres, Reino Unido", country: "Reino Unido", address: "34-35 Maiden Lane, Londres, Reino Unido", source: "wikipedia", latitude: 51.5108, longitude: -0.1239 },
+  { id: "wikipedia_katzs-delicatessen", name: "Katz's Delicatessen", category: "Restaurant", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "205 East Houston Street, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7223, longitude: -73.9874 },
+  { id: "wikipedia_peter-luger", name: "Peter Luger Steak House", category: "Restaurant", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "178 Broadway, Brooklyn, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7098, longitude: -73.9624 },
+  { id: "wikipedia_el-celler-de-can-roca", name: "El Celler de Can Roca", category: "Restaurant", destination: "Girona, España", country: "España", address: "Carrer de Can Sunyer, Girona, España", source: "wikipedia", latitude: 41.9957, longitude: 2.8135 },
+  { id: "wikipedia_disfrutar", name: "Disfrutar", category: "Restaurant", destination: "Barcelona, España", country: "España", address: "Carrer de Villarroel, Barcelona, España", source: "wikipedia", latitude: 41.3913, longitude: 2.1518 },
+  { id: "wikipedia_noma", name: "Noma", category: "Restaurant", destination: "Copenhague, Dinamarca", country: "Dinamarca", address: "Refshalevej 96, Copenhague, Dinamarca", source: "wikipedia", latitude: 55.6839, longitude: 12.6109 },
+  { id: "wikipedia_sukiyabashi-jiro", name: "Sukiyabashi Jiro", category: "Restaurant", destination: "Tokio, Japón", country: "Japón", address: "Ginza, Tokio, Japón", source: "wikipedia", latitude: 35.6736, longitude: 139.7636 },
+  { id: "wikipedia_hotel-de-crillon", name: "Hôtel de Crillon", category: "Accommodation", destination: "París, Francia", country: "Francia", address: "10 Place de la Concorde, París, Francia", source: "wikipedia", latitude: 48.8674, longitude: 2.3211 },
+  { id: "wikipedia_hotel-du-cap-eden-roc", name: "Hôtel du Cap-Eden-Roc", category: "Accommodation", destination: "Antibes, Francia", country: "Francia", address: "Boulevard J. F. Kennedy, Antibes, Francia", source: "wikipedia", latitude: 43.5453, longitude: 7.1275 },
+  { id: "wikipedia_claridges", name: "Claridge's", category: "Accommodation", destination: "Londres, Reino Unido", country: "Reino Unido", address: "Brook Street, Londres, Reino Unido", source: "wikipedia", latitude: 51.5128, longitude: -0.1498 },
+  { id: "wikipedia_savoy-hotel", name: "The Savoy", category: "Accommodation", destination: "Londres, Reino Unido", country: "Reino Unido", address: "Strand, Londres, Reino Unido", source: "wikipedia", latitude: 51.5103, longitude: -0.1201 },
+  { id: "wikipedia_plaza-hotel", name: "The Plaza Hotel", category: "Accommodation", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "Fifth Avenue, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7645, longitude: -73.9744 },
+  { id: "wikipedia_ryokan_tawaraya", name: "Tawaraya Ryokan", category: "Accommodation", destination: "Kioto, Japón", country: "Japón", address: "Nakagyo-ku, Kioto, Japón", source: "wikipedia", latitude: 35.0097, longitude: 135.7668 },
+  { id: "wikipedia_burj-al-arab", name: "Burj Al Arab", category: "Accommodation", destination: "Dubái, Emiratos Árabes Unidos", country: "Emiratos Árabes Unidos", address: "Jumeirah Beach Road, Dubái, Emiratos Árabes Unidos", source: "wikipedia", latitude: 25.1412, longitude: 55.1853 },
+  { id: "wikipedia_prado-museum", name: "Museo del Prado", category: "Museum", destination: "Madrid, España", country: "España", address: "Paseo del Prado, Madrid, España", source: "wikipedia", latitude: 40.4138, longitude: -3.6921 },
+  { id: "wikipedia_reina-sofia", name: "Museo Reina Sofía", category: "Museum", destination: "Madrid, España", country: "España", address: "Calle de Santa Isabel, Madrid, España", source: "wikipedia", latitude: 40.4088, longitude: -3.6943 },
+  { id: "wikipedia_uffizi", name: "Galería Uffizi", category: "Museum", destination: "Florencia, Italia", country: "Italia", address: "Piazzale degli Uffizi, Florencia, Italia", source: "wikipedia", latitude: 43.7677, longitude: 11.2553 },
+  { id: "wikipedia_orsay", name: "Museo de Orsay", category: "Museum", destination: "París, Francia", country: "Francia", address: "1 Rue de la Légion d'Honneur, París, Francia", source: "wikipedia", latitude: 48.86, longitude: 2.3266 },
+  { id: "wikipedia_moma", name: "Museum of Modern Art", category: "Museum", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "11 West 53rd Street, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7614, longitude: -73.9776 },
+  { id: "wikipedia_met", name: "The Metropolitan Museum of Art", category: "Museum", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "1000 Fifth Avenue, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7794, longitude: -73.9632 },
+  { id: "wikipedia_acropolis-museum", name: "Museo de la Acrópolis", category: "Museum", destination: "Atenas, Grecia", country: "Grecia", address: "Dionysiou Areopagitou, Atenas, Grecia", source: "wikipedia", latitude: 37.9685, longitude: 23.7285 },
+  { id: "wikipedia_guggenheim-bilbao", name: "Museo Guggenheim Bilbao", category: "Museum", destination: "Bilbao, España", country: "España", address: "Abandoibarra Etorb., Bilbao, España", source: "wikipedia", latitude: 43.2687, longitude: -2.934 },
+  { id: "wikipedia_park-guell-duplicate", name: "Jardines de Luxemburgo", category: "Nature", destination: "París, Francia", country: "Francia", address: "Jardin du Luxembourg, París, Francia", source: "wikipedia", latitude: 48.8462, longitude: 2.3372 },
+  { id: "wikipedia_keukenhof", name: "Keukenhof", category: "Nature", destination: "Lisse, Países Bajos", country: "Países Bajos", address: "Stationsweg 166A, Lisse, Países Bajos", source: "wikipedia", latitude: 52.2713, longitude: 4.5463 },
+  { id: "wikipedia_national-garden-athens", name: "Jardín Nacional de Atenas", category: "Nature", destination: "Atenas, Grecia", country: "Grecia", address: "Leoforos Vasilisis Amalias, Atenas, Grecia", source: "wikipedia", latitude: 37.9735, longitude: 23.7362 },
+  { id: "wikipedia_shinjuku-gyoen", name: "Shinjuku Gyoen", category: "Nature", destination: "Tokio, Japón", country: "Japón", address: "11 Naitomachi, Tokio, Japón", source: "wikipedia", latitude: 35.6852, longitude: 139.7100 },
+  { id: "wikipedia_high-line", name: "The High Line", category: "Nature", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "Gansevoort Street, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7479, longitude: -74.0048 },
+  { id: "wikipedia_tivoli-gardens", name: "Jardines de Tivoli", category: "Nightlife", destination: "Copenhague, Dinamarca", country: "Dinamarca", address: "Vesterbrogade 3, Copenhague, Dinamarca", source: "wikipedia", latitude: 55.6736, longitude: 12.5681 },
+  { id: "wikipedia_whisky-a-go-go", name: "Whisky a Go Go", category: "Nightlife", destination: "West Hollywood, Estados Unidos", country: "Estados Unidos", address: "8901 Sunset Boulevard, West Hollywood, Estados Unidos", source: "wikipedia", latitude: 34.0907, longitude: -118.3853 },
+  { id: "wikipedia_blue-note", name: "Blue Note Jazz Club", category: "Nightlife", destination: "Nueva York, Estados Unidos", country: "Estados Unidos", address: "131 West 3rd Street, Nueva York, Estados Unidos", source: "wikipedia", latitude: 40.7309, longitude: -73.9993 },
+  { id: "wikipedia_camden-market", name: "Camden Market", category: "Shopping", destination: "Londres, Reino Unido", country: "Reino Unido", address: "Camden Lock Place, Londres, Reino Unido", source: "wikipedia", latitude: 51.5415, longitude: -0.1466 },
+  { id: "wikipedia_borough-market", name: "Borough Market", category: "Shopping", destination: "Londres, Reino Unido", country: "Reino Unido", address: "8 Southwark Street, Londres, Reino Unido", source: "wikipedia", latitude: 51.5055, longitude: -0.091 },
+  { id: "wikipedia_grand-bazaar", name: "Gran Bazar", category: "Shopping", destination: "Estambul, Turquía", country: "Turquía", address: "Beyazıt, Estambul, Turquía", source: "wikipedia", latitude: 41.0107, longitude: 28.968 },
+  { id: "wikipedia_ginza", name: "Ginza", category: "Shopping", destination: "Tokio, Japón", country: "Japón", address: "Ginza, Tokio, Japón", source: "wikipedia", latitude: 35.6717, longitude: 139.765 },
+  { id: "wikipedia_campos-do-jordao", name: "Mercado de San Miguel", category: "Shopping", destination: "Madrid, España", country: "España", address: "Plaza de San Miguel, Madrid, España", source: "wikipedia", latitude: 40.4154, longitude: -3.7088 },
 ];
 
 const coordinatesOf = (place) => {
@@ -389,7 +428,19 @@ export default function Explore() {
       {!destination && tab !== "overview" && (() => {
         const tabDef = DESTINATION_TABS.find((x) => x.key === tab);
         const matchedDbPlaces = tabDef?.categories ? dbPlaces.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : [];
-        const catPlaces = matchedDbPlaces.length ? matchedDbPlaces : (tabDef?.categories ? FAMOUS_PLACES.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : []);
+        const matchedFamousPlaces = tab === "all"
+          ? FAMOUS_PLACES
+          : tab === "saved"
+            ? FAMOUS_PLACES.filter((p) => savedPlaceIds.has(p.id))
+            : (tabDef?.categories ? FAMOUS_PLACES.filter((p) => placeCategoryMatches(p, tabDef.categories, tab)) : []);
+        const combined = [...matchedDbPlaces, ...matchedFamousPlaces];
+        const seenPlaces = new Set();
+        const catPlaces = combined.filter((p) => {
+          const key = normalizePlaceIdentity(p.name);
+          if (seenPlaces.has(key)) return false;
+          seenPlaces.add(key);
+          return true;
+        });
         return catPlaces.length > 0 ? (
           <section>
             <h2 className="font-display text-xl font-medium mb-4">{t(tabDef.labelKey)}</h2>
