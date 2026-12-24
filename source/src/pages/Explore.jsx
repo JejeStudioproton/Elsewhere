@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle } from "lucide-react";
+import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle, Bookmark, Plus } from "lucide-react";
 import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG, DESTINATION_IMAGES } from "@/lib/travelImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
@@ -11,6 +11,7 @@ import DestinationCard from "@/components/explore/DestinationCard";
 import ExploreMap from "@/components/explore/ExploreMap";
 import SubDestinationCard from "@/components/explore/SubDestinationCard";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
+import AddToTripDialog from "@/components/AddToTripDialog";
 import EmptyState from "@/components/EmptyState";
 import { useI18n } from "@/lib/I18nContext";
 
@@ -646,6 +647,9 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
   }, [destination, destInfo]);
 
   const typeLabel = scope ? t(`explore.type.${scope}`) : "";
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [addToTripOpen, setAddToTripOpen] = useState(false);
+  const destinationPlace = { id: `destination-${String(destination).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name: destination, destination, country: destInfo?.country, category: "destination", image: heroImg || PLACEHOLDER_IMG, latitude: destInfo?.latitude, longitude: destInfo?.longitude };
 
   return (
     <div className="space-y-5">
@@ -671,6 +675,17 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
           )}
         </div>
       </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setSaveOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#183B35]/20 bg-background px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Bookmark className="h-4 w-4" /> Guardar destino
+        </button>
+        <button type="button" onClick={() => setAddToTripOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Plus className="h-4 w-4" /> Planificar viaje
+        </button>
+      </div>
+      <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={setSaveOpen} />
+      <AddToTripDialog place={destinationPlace} open={addToTripOpen} onOpenChange={setAddToTripOpen} />
 
       {loadingError && (
         <div className="rounded-2xl bg-secondary/30 border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3">
