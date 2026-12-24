@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, MapPin, Clock, ArrowUpRight, Plus } from "lucide-react";
-import { priceDots } from "@/lib/constants";
+import { priceDots, travelLabel } from "@/lib/constants";
 
 import { resolveImageForPlace, resolvePlaceGallery, resolveDestinationImage } from "@/lib/placeImages";
 import { isExternalPlace } from "@/lib/placeSource";
@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/I18nContext";
 import AddToTripDialog from "@/components/AddToTripDialog";
 
 export default function PlaceCard({ place, saved, onSave }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const isExternal = isExternalPlace(place);
   const isPhoto = (value) => typeof value === "string" && /^https?:\/\//i.test(value) && !/^data:/i.test(value) && !/\.svg(?:$|[?#])/i.test(value);
   const [img, setImg] = useState(isPhoto(place.image) ? place.image : null);
@@ -140,12 +140,12 @@ export default function PlaceCard({ place, saved, onSave }) {
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <Link to={to} state={linkState} className="group/title block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <h3 className="line-clamp-2 text-[1.05rem] font-semibold leading-snug tracking-[-0.025em] text-foreground transition-colors group-hover/title:text-primary sm:text-lg">
-            {place.name}
+            {travelLabel(place.name, language)}
           </h3>
           {locationLabel && (
             <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="line-clamp-2">{locationLabel}</span>
+              <span className="line-clamp-2">{travelLabel(locationLabel, language)}</span>
             </p>
           )}
         </Link>
