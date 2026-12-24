@@ -175,6 +175,46 @@ export default function AirplaneMode() {
         .airplane-destination-item p { color:#59615b; font-size:13px; line-height:1.7; }
         .airplane-destination-item img { height:clamp(150px,22vw,230px); margin:-20px -20px 17px; width:calc(100% + 40px); border-radius:0; object-fit:cover; }
         .airplane-destination-item a { color:#356b56; font-weight:700; }
+        /* Closed cultural passport: a tactile, editorial travel document. */
+        .airplane-passport-card {
+          position:relative; isolation:isolate; grid-template-columns:clamp(94px,13vw,132px) minmax(0,1fr) 24px;
+          gap:clamp(14px,2.4vw,25px); margin-top:30px; padding:clamp(13px,2vw,20px);
+          overflow:hidden; border:1px solid rgba(216,199,166,.7); border-radius:20px;
+          background:linear-gradient(112deg,#f7f4ee 0%,#eee5d5 100%); color:#202522;
+          box-shadow:0 18px 45px rgba(0,0,0,.19), inset 0 0 0 4px rgba(255,255,255,.32);
+          transition:transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+        }
+        .airplane-passport-card::before { content:""; position:absolute; z-index:-1; width:220px; height:220px; right:-74px; top:-120px; border:1px solid rgba(24,59,53,.12); border-radius:50%; box-shadow:0 0 0 18px rgba(24,59,53,.025),0 0 0 38px rgba(24,59,53,.02); pointer-events:none; }
+        .airplane-passport-card::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.22) 70%,transparent 100%); pointer-events:none; }
+        .airplane-passport-card:hover { transform:translateY(-3px); border-color:#bba77e; box-shadow:0 24px 54px rgba(0,0,0,.25), inset 0 0 0 4px rgba(255,255,255,.42); }
+        .airplane-passport-card:focus-visible { outline:3px solid #d8c7a6; outline-offset:4px; }
+        .airplane-passport-art { position:relative; min-height:142px; gap:12px; overflow:hidden; border-radius:12px; border:1px solid rgba(216,199,166,.55); background:radial-gradient(circle at 50% 32%,#477968 0%,#244e43 48%,#183b35 100%); color:#f7f4ee; box-shadow:inset 0 0 0 5px rgba(247,244,238,.07); }
+        .airplane-passport-art::before { content:""; position:absolute; width:74px; height:74px; border:1px solid rgba(216,199,166,.6); border-radius:50%; top:13px; left:50%; transform:translateX(-50%); }
+        .airplane-passport-art::after { content:"ELSEWHERE  ·  CULTURE"; position:absolute; bottom:10px; left:0; right:0; text-align:center; font-size:6px; letter-spacing:.12em; color:#e4d5b8; }
+        .airplane-passport-art svg { position:relative; z-index:1; margin-top:5px; color:#e4d5b8; }
+        .airplane-passport-art span { font-size:7px; letter-spacing:.16em; color:#f7f4ee; }
+        .airplane-passport-copy { gap:8px; padding:3px 0; }
+        .airplane-passport-kicker { color:#627766; font-size:9px; letter-spacing:.16em; }
+        .airplane-passport-title { color:#183b35; font-family:Georgia,'Times New Roman',serif; font-size:clamp(23px,3.2vw,35px); font-weight:400; letter-spacing:-.045em; line-height:1.04; }
+        .airplane-passport-description { color:#59615b; font-size:12px; line-height:1.6; -webkit-line-clamp:2; }
+        .airplane-passport-meta { display:flex; flex-wrap:wrap; gap:5px; color:#4e6758; font-size:10px; font-weight:650; line-height:1.5; }
+        .airplane-passport-arrow { align-self:center; display:grid; place-items:center; width:31px; height:31px; border:1px solid rgba(24,59,53,.2); border-radius:50%; color:#183b35; font-size:18px; transition:transform .2s ease,background .2s ease; }
+        .airplane-passport-card:hover .airplane-passport-arrow { transform:translate(2px,-2px); background:#183b35; color:#f7f4ee; }
+        @media(max-width:600px) {
+          .airplane-passport-card { grid-template-columns:76px minmax(0,1fr) 20px; gap:11px; padding:10px; border-radius:16px; }
+          .airplane-passport-art { min-height:118px; border-radius:10px; }
+          .airplane-passport-art::before { width:56px; height:56px; top:13px; }
+          .airplane-passport-art svg { width:27px; height:27px; }
+          .airplane-passport-art span { font-size:6px; }
+          .airplane-passport-art::after { font-size:5px; bottom:8px; }
+          .airplane-passport-copy { gap:6px; }
+          .airplane-passport-kicker { font-size:8px; letter-spacing:.1em; }
+          .airplane-passport-title { font-size:clamp(21px,6vw,27px); }
+          .airplane-passport-description { font-size:11px; -webkit-line-clamp:2; }
+          .airplane-passport-meta { font-size:9px; }
+          .airplane-passport-arrow { width:25px; height:25px; font-size:15px; }
+        }
+        @media(prefers-reduced-motion:reduce) { .airplane-passport-card,.airplane-passport-arrow { transition:none; } }
         .airplane-fact-number { display:block; margin-bottom:12px; color:#a18a5d; font-size:10px; letter-spacing:.15em; font-weight:800; }
         .airplane-destination-phrase { display:flex; flex-direction:column; gap:8px; }
         .airplane-destination-phrase strong { font-family:inherit; font-size:17px; font-weight:650; }
@@ -214,12 +254,12 @@ export default function AirplaneMode() {
               <>
                 {destinationExperience?.content && (
                   <button type="button" className="airplane-passport-card" onClick={() => setShowDestinationExperience(true)}>
-                    <span className="airplane-passport-art"><Globe2 size={34} strokeWidth={1.3} /><span>DESTINATION FILE</span></span>
+                    <span className="airplane-passport-art" aria-hidden="true"><Globe2 size={38} strokeWidth={1.15} /><span>TRAVEL EDITION</span></span>
                     <span className="airplane-passport-copy">
                       <span className="airplane-passport-kicker"><BookOpen size={13} /> TU PASAPORTE CULTURAL</span>
                       <span className="airplane-passport-title">{destinationExperience.content.destination || destinationExperience.destination}</span>
                       <span className="airplane-passport-description">{destinationExperience.content.introduction || "Una guía cultural preparada para explorar durante el viaje."}</span>
-                      <span className="airplane-passport-meta">{destinationExperience.content.quick_facts?.length || 0} curiosidades · {destinationExperience.content.places?.length || 0} lugares · {destinationExperience.content.language?.phrases?.length || 0} frases</span>
+                      <span className="airplane-passport-meta"><span>{destinationExperience.content.quick_facts?.length || 0} curiosidades</span><span aria-hidden="true">·</span><span>{destinationExperience.content.places?.length || 0} lugares</span><span aria-hidden="true">·</span><span>{destinationExperience.content.language?.phrases?.length || 0} frases</span></span>
                     </span>
                     <span className="airplane-passport-arrow">↗</span>
                   </button>
