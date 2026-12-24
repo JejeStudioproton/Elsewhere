@@ -126,8 +126,8 @@ export default function Plan() {
     return true;
   };
 
-  const next = () => { if (validateStep() !== true) return; if (quickMode && step === 0) return setStep(2); if (quickMode && step === 2) return setStep(4); setStep((s) => Math.min(s + 1, STEPS.length - 1)); };
-  const back = () => { if (quickMode && step === 4) return setStep(2); if (quickMode && step === 2) return setStep(0); setStep((s) => Math.max(s - 1, 0)); };
+  const next = () => { if (validateStep() !== true) return; if (quickMode && step === 2) return setStep(4); setStep((s) => Math.min(s + 1, STEPS.length - 1)); };
+  const back = () => { if (quickMode && step === 4) return setStep(2); if (quickMode && step === 2) return setStep(1); setStep((s) => Math.max(s - 1, 0)); };
 
   const adjustTraveler = (key, delta) => {
     set(key, Math.max(key === "adults" ? 1 : 0, (form[key] || 0) + delta));
@@ -197,13 +197,13 @@ export default function Plan() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary/[0.035] p-4">
         <div className="min-w-0">
           <p className="text-sm font-medium">{quickMode ? (language === "Spanish" ? "Modo rápido activado" : "Quick mode enabled") : (language === "Spanish" ? "¿Quieres crear el viaje más rápido?" : "Want to create your trip faster?")}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{quickMode ? (language === "Spanish" ? "Solo destino, fechas y presupuesto. Usaremos tus preferencias guardadas." : "Just destination, dates and budget. Your saved preferences will be used.") : (language === "Spanish" ? "Omite los pasos opcionales y configura los detalles después." : "Skip optional steps and configure details later.")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{quickMode ? (language === "Spanish" ? "Destino, fechas, viajeros y presupuesto. Los demás detalles se pueden configurar después." : "Destination, dates, travellers and budget. Other details can be configured later.") : (language === "Spanish" ? "Omite los pasos opcionales y configura los detalles después." : "Skip optional steps and configure details later.")}</p>
         </div>
         <Button type="button" variant={quickMode ? "secondary" : "outline"} onClick={() => { setQuickMode((value) => !value); setStep(0); setError(""); }} className="shrink-0">{quickMode ? (language === "Spanish" ? "Modo completo" : "Full setup") : (language === "Spanish" ? "Crear rápido" : "Quick setup")}</Button>
       </div>
       {/* Stepper */}
       <div className="mb-8 flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-hide" aria-label={language === "Spanish" ? "Progreso de creación del viaje" : "Trip setup progress"}>
-        {STEPS.map((s, i) => ({ s, i })).filter(({ i }) => !quickMode || [0, 2, 4].includes(i)).map(({ s, i }, visibleIndex, visibleSteps) => (
+        {STEPS.map((s, i) => ({ s, i })).filter(({ i }) => !quickMode || [0, 1, 2, 4].includes(i)).map(({ s, i }, visibleIndex, visibleSteps) => (
           <div key={s} className="flex shrink-0 items-center gap-1.5">
             <span className={"flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium " + (i <= step ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground")}>
               {i < step ? <Check className="h-3.5 w-3.5" /> : visibleIndex + 1}
