@@ -111,6 +111,18 @@ export default function AirplaneMode() {
                 </button>
               ))}
             </div>
+            <h2 className="airplane-section-heading"><Brain size={20} /> Juegos mentales</h2>
+            <p className="airplane-section-caption">Retos de memoria, lógica y cálculo; funcionan sin conexión.</p>
+            <div className="airplane-game-grid" aria-label="Juegos mentales">
+              {MENTAL_GAMES.map((game) => (
+                <button key={game.id} type="button" className="airplane-game-card airplane-mental-card" onClick={() => { setSelectedMental(game.id); setMentalAnswer(null); }}>
+                  <span className="airplane-game-icon"><Brain size={22} /></span>
+                  <span className="airplane-game-name">{game.title}</span>
+                  <span className="airplane-game-subtitle">{game.subtitle}</span>
+                  <span className="airplane-game-detail">{game.detail}</span>
+                </button>
+              ))}
+            </div>
             <p className="airplane-offline-note"><Volume2 size={15} /> Los juegos se cargan desde la app; el audio puede activarse al empezar.</p>
           </section>
         </>
