@@ -5,6 +5,8 @@ import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolvePlaceImage } from "@/lib/placeImages";
+import { useI18n } from "@/lib/I18nContext";
+import { travelLabel } from "@/lib/constants";
 
 function formatPopulation(n) {
   if (!n || n <= 0) return "";
@@ -14,6 +16,7 @@ function formatPopulation(n) {
 }
 
 export default function SubDestinationCard({ dest }) {
+  const { language } = useI18n();
   const [img, setImg] = useState(null);
   const [addToTripOpen, setAddToTripOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -32,9 +35,9 @@ export default function SubDestinationCard({ dest }) {
       <Link to={`/explore?destination=${encodeURIComponent(dest.name)}`} className="absolute inset-0 z-0">
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent group-hover:from-black/80 transition" />
       <div className="absolute bottom-3 left-4 right-4 text-white">
-        <h3 className="font-display text-xl font-medium">{dest.name}</h3>
+        <h3 className="font-display text-xl font-medium">{travelLabel(dest.name, language)}</h3>
         <p className="text-xs opacity-80 mt-0.5 capitalize inline-flex items-center gap-1">
-          <MapPin className="w-3 h-3" /> {dest.type}
+          <MapPin className="w-3 h-3" /> {travelLabel(dest.type, language)}
           {dest.population > 0 && ` · pop. ${formatPopulation(dest.population)}`}
         </p>
       </div>
