@@ -92,7 +92,14 @@ export default function TripFlights({ tripId, currency, trip }) {
         cost,
         currency: CURRENCIES.includes(form.currency) ? form.currency : (currency || "EUR"),
       };
+      let shouldPrepareExperience = !editing;
       if (editing) {
+        const routeChanged =
+          String(editing.departure_airport || "").toUpperCase() !== departureAirport ||
+          String(editing.arrival_airport || "").toUpperCase() !== arrivalAirport ||
+          String(editing.departure_time || "") !== String(payload.departure_time || "") ||
+          String(editing.arrival_time || "") !== String(payload.arrival_time || "");
+        shouldPrepareExperience = routeChanged;
         delete payload.id;
         delete payload.created_date;
         delete payload.updated_date;
@@ -101,6 +108,12 @@ export default function TripFlights({ tripId, currency, trip }) {
         await base44.entities.Flight.update(editing.id, payload);
       } else {
         await base44.entities.Flight.create({ ...payload, trip_id: tripId });
+      }
+      // Prepare the destination experience silently in the backend. Never block
+      // saving the flight or show generation UI to the traveler.
+      if (shouldPrepareExperience) {
+        void base44.functions.invoke("prepareDestinationExperience", { trip_id: tripId, force: true })
+          .catch((error) => console.warn("Background destination preparation failed:", error?.message || "unknown error"));
       }
       await qc.invalidateQueries({ queryKey: ["trip-flights", tripId] });
       setOpen(false);
