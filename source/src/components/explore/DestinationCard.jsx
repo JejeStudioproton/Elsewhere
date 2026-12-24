@@ -39,6 +39,7 @@ export default function DestinationCard({ name, places, seed }) {
   const hero = failedPrimary ? (DESTINATION_FALLBACKS[name] || PLACEHOLDER_IMG) : primary;
   const destinationPlace = { id: `destination-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name, destination: name, category: "destination", image: hero };
   return (
+    <div className="min-w-0 space-y-2">
     <div className="group relative block h-60 overflow-hidden rounded-3xl bg-muted">
       <img
         src={hero}
@@ -78,6 +79,10 @@ export default function DestinationCard({ name, places, seed }) {
           Photo by <a href={photo.photographer_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">{photo.photographer || "contributor"}</a> on <a href={photo.unsplash_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">Unsplash</a>
         </div>
       )}
+    </div>
+    <button type="button" onClick={() => setSaveOpen(true)} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-[#183B35]/20 bg-white px-4 py-2 text-sm font-medium text-[#183B35] transition hover:bg-[#183B35]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#183B35]">
+      <Bookmark className="h-4 w-4" /> Guardar destino
+    </button>
     </div>
   );
 }
