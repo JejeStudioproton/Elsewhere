@@ -47,7 +47,7 @@ const STATUS_STYLES = {
 export default function TripCard({ trip }) {
   const { t } = useI18n();
   const status = tripStatus(trip);
-  const isPhoto = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/^data:/i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  const isPhoto = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
   const [resolvedCover, setResolvedCover] = useState(isPhoto(trip.cover_image) ? trip.cover_image : DESTINATION_IMAGES[trip.destination] || "");
   useEffect(() => {
     let active = true;
