@@ -25,6 +25,7 @@ export default function Profile() {
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [airplaneConfirmOpen, setAirplaneConfirmOpen] = useState(false);
+  const [airplaneSwitchOn, setAirplaneSwitchOn] = useState(false);
 
   const { data: trips = [] } = useQuery({
     queryKey: ["my-trips"],
@@ -178,22 +179,22 @@ export default function Profile() {
         <button
           type="button"
           role="switch"
-          aria-checked="false"
+          aria-checked={airplaneSwitchOn}
           aria-label="Activar modo avión"
-          onClick={() => setAirplaneConfirmOpen(true)}
-          className="relative h-8 w-[58px] shrink-0 rounded-full bg-muted-foreground/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          onClick={() => { setAirplaneSwitchOn(true); setAirplaneConfirmOpen(true); }}
+          className={`relative h-8 w-[58px] shrink-0 rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${airplaneSwitchOn ? "bg-primary" : "bg-muted-foreground/30"}`}
         >
-          <span className="absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition" />
+          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition ${airplaneSwitchOn ? "left-[30px]" : "left-1"}`} />
         </button>
       </section>
 
       {airplaneConfirmOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAirplaneConfirmOpen(false); }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setAirplaneConfirmOpen(false); setAirplaneSwitchOn(false); } }}>
           <section role="alertdialog" aria-modal="true" aria-labelledby="airplane-confirm-title" aria-describedby="airplane-confirm-description" className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <h2 id="airplane-confirm-title" className="font-display text-xl font-medium">¿Seguro que quieres activar el modo avión?</h2>
             <p id="airplane-confirm-description" className="mt-2 text-sm text-muted-foreground">Se abrirá el espacio de entretenimiento para tu viaje. Esto no activa ni desactiva la conexión de tu dispositivo.</p>
             <div className="mt-6 flex gap-3">
-              <button type="button" onClick={() => setAirplaneConfirmOpen(false)} className="flex-1 rounded-full border border-border px-4 py-3 text-sm font-medium hover:bg-secondary/50 transition">Cancelar</button>
+              <button type="button" onClick={() => { setAirplaneConfirmOpen(false); setAirplaneSwitchOn(false); }} className="flex-1 rounded-full border border-border px-4 py-3 text-sm font-medium hover:bg-secondary/50 transition">Cancelar</button>
               <button type="button" onClick={() => { setAirplaneConfirmOpen(false); navigate("/airplane-mode"); }} className="flex-1 rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 transition">Sí, activar</button>
             </div>
           </section>
