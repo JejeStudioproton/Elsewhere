@@ -114,7 +114,7 @@ export default function AirplaneMode() {
                   <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
                     <span className="airplane-cover">
                       
-                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.jpeg`} alt="Captura real de Snake" />
+                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-arcade_juego1.jpeg`} alt="Captura real de Snake" />
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
@@ -138,7 +138,7 @@ export default function AirplaneMode() {
                   {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
                     <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => { setShowPlayingPreview(true); setSelectedGame(game.id); }}>
                       <span className="airplane-cover">
-                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id === "sky-snake-arcade" ? "carry-on" : game.id === "carry-on" ? "sky-snake-arcade" : game.id}.jpeg`} alt={`Captura real de ${game.title}`} />
+                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${({"sky-snake-arcade":"sky-snake-arcade_juego1","sky-snake-3d":"sky-snake-3d_juego2","cloud-snake":"carry-on_juego3_(Cloud_Snake)","carry-on":"cloud-snake_juego4_(Snake_pixel_run)"})[game.id]}.jpeg`} alt={`Captura real de ${game.title}`} />
                          <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
                       </span>
                       <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
