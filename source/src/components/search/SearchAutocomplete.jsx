@@ -289,8 +289,8 @@ function SearchResultOption({ place, highlighted, onSelect, onHover, t }) {
           {place.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">{t("search.selection")}</span>}
           <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlighted ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
         </button>
-        <button type="button" aria-label={`Guardar ${place.name}`} title="Guardar lugar" onClick={() => setSaveOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card text-primary transition hover:bg-secondary"><Bookmark className="h-4 w-4" /></button>
-        <button type="button" aria-label={`Planificar viaje con ${place.name}`} title="Planificar viaje" onClick={() => setAddToTripOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary transition hover:bg-primary/10"><Plus className="h-4 w-4" /></button>
+        <button type="button" aria-label={`Guardar ${place.name}`} title="Guardar lugar" onClick={() => setSaveOpen(true)} className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-full border border-border/70 bg-card px-2 text-[10px] font-semibold text-primary transition hover:bg-secondary"><Bookmark className="h-4 w-4" /></button>
+        <button type="button" aria-label={`Planificar viaje con ${place.name}`} title="Planificar viaje" onClick={() => setAddToTripOpen(true)} className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2 text-[10px] font-semibold text-primary transition hover:bg-primary/10"><Plus className="h-4 w-4" /></button>
       </div>
       <AddToTripDialog place={placeForActions} open={addToTripOpen} onOpenChange={setAddToTripOpen} />
       <SaveToCollectionDialog place={placeForActions} open={saveOpen} onOpenChange={setSaveOpen} />
