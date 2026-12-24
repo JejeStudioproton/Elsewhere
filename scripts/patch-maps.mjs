@@ -44,7 +44,7 @@ await writeFile(resolve(root, "src/lib/categoryPhotos.js"), [
   '    const lat = Number(place?.lat ?? place?.latitude ?? place?.center?.lat);',
   '    const lng = Number(place?.lng ?? place?.lon ?? place?.longitude ?? place?.center?.lng);',
   '    if (!base || !key || !name || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;',
-  '    const placeId = text(place?.id || place?.osm_id || (Number.isFinite(lat) && Number.isFinite(lng) ? `${lat},${lng}` : name));',
+  '    const placeId = text(String(place?.id || place?.osm_id || "")) || (Number.isFinite(lat) && Number.isFinite(lng) ? `${lat},${lng}` : name);',
   '    const response = await fetchImpl(base + "/functions/v1/resolvePlaceImage", { method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ place_id: placeId, name, destination: text(place?.city || place?.town || place?.locality || place?.destination), lat, lng, strict: true, businessOnly: true }) });',
   '    if (!response.ok) return null;',
   '    const data = await response.json();',
