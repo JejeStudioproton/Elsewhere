@@ -69,7 +69,7 @@ export default function DestinationCard({ name, places, seed }) {
       />
       <Link
         to={`/explore?destination=${encodeURIComponent(name)}`}
-        aria-label={`Explore ${name}`}
+        aria-label={language === "Spanish" ? `Explorar ${travelLabel(name, language)}` : `Explore ${name}`}
         className="absolute inset-0 z-0"
       >
         <div className="absolute inset-0" />
@@ -78,11 +78,11 @@ export default function DestinationCard({ name, places, seed }) {
         <h3 className="font-display text-xl font-medium">{travelLabel(name, language)}</h3>
         {DESTINATION_TAGLINES[name] && <p className="mt-1 text-sm text-white/85">{language === "Spanish" ? (SPANISH_TAGLINES[name] || DESTINATION_TAGLINES[name]) : DESTINATION_TAGLINES[name]}</p>}
       </div>
-      <button type="button" onClick={() => setSaveOpen(true)} aria-label={`Guardar ${name}`} title="Guardar destino" className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Bookmark className="h-4 w-4" /></button>
+      <button type="button" onClick={() => setSaveOpen(true)} aria-label={language === "Spanish" ? `Guardar ${travelLabel(name, language)}` : `Save ${name}`} title={language === "Spanish" ? "Guardar destino" : "Save destination"} className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Bookmark className="h-4 w-4" /></button>
       <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={setSaveOpen} />
       {photo?.photographer_url && photo?.unsplash_url && (
         <div className="absolute bottom-2 right-3 z-10 max-w-[55%] truncate rounded-md bg-black/45 px-1.5 py-1 text-[9px] text-white/90">
-          Photo by <a href={photo.photographer_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">{photo.photographer || "contributor"}</a> on <a href={photo.unsplash_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">Unsplash</a>
+          {language === "Spanish" ? "Foto de " : "Photo by "}<a href={photo.photographer_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">{photo.photographer || "contributor"}</a> {language === "Spanish" ? "en" : "on"} <a href={photo.unsplash_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">Unsplash</a>
         </div>
       )}
     </div>
