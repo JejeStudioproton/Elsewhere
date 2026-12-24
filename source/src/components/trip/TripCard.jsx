@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Users, CalendarDays, Baby } from "lucide-react";
 import { resolveDestinationImage } from "@/lib/placeImages";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
+import { travelLabel } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
 
 export function tripStatus(trip) {
@@ -45,7 +46,7 @@ const STATUS_STYLES = {
 };
 
 export default function TripCard({ trip }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const status = tripStatus(trip);
   const isPhoto = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
   const [resolvedCover, setResolvedCover] = useState(isPhoto(trip.cover_image) ? trip.cover_image : DESTINATION_IMAGES[trip.destination] || "");
@@ -65,7 +66,7 @@ export default function TripCard({ trip }) {
       <div className="relative h-44 cover-img bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" style={cover ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,.52), rgba(0,0,0,.04)), url("${cover}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
         <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full capitalize ${STATUS_STYLES[status]}`}>
-          {status}
+          {travelLabel(status, language)}
         </span>
         {status === "ongoing" && (
           <Link
@@ -77,7 +78,7 @@ export default function TripCard({ trip }) {
           </Link>
         )}
         <div className="absolute bottom-3 left-3 right-3 text-white">
-          <p className="text-xs uppercase tracking-widest opacity-80">{trip.destination}</p>
+          <p className="text-xs uppercase tracking-widest opacity-80">{travelLabel(trip.destination, language)}</p>
           <h3 className="font-display text-xl font-medium mt-1 text-balance">{trip.name}</h3>
         </div>
       </div>
