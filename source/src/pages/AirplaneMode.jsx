@@ -114,12 +114,18 @@ export default function AirplaneMode() {
                   <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
                     <span className="airplane-cover">
                       
-                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.jpeg`} alt="Captura real de Snake" />
+                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.png`} alt="Captura real de Snake" />
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
                     <span className="airplane-game-subtitle">4 versiones disponibles</span>
                     <span className="airplane-game-detail">Explora las cuatro variaciones del juego de la serpiente.</span>
+                  </button>
+                  <button type="button" className="airplane-game-card airplane-mental-card" onClick={() => setSelectedGame("offline-logic")}>
+                    <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/offline-logic.png`} alt="Captura real del juego de lógica" /><span className="airplane-cover-label">ELSEWHERE · LOGIC</span></span>
+                    <span className="airplane-game-name">Lógica de viaje</span>
+                    <span className="airplane-game-subtitle">Juego de lógica</span>
+                    <span className="airplane-game-detail">Resuelve retos de razonamiento sin conexión.</span>
                   </button>
                 </div>
               </>
@@ -132,7 +138,7 @@ export default function AirplaneMode() {
                   {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
                     <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => { setShowPlayingPreview(true); setSelectedGame(game.id); }}>
                       <span className="airplane-cover">
-                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id}.jpeg`} alt={`Captura real de ${game.title}`} />
+                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id}.png`} alt={`Captura real de ${game.title}`} />
                          <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
                       </span>
                       <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
@@ -172,7 +178,7 @@ export default function AirplaneMode() {
           <iframe
             key={selectedGame}
             className="airplane-game-frame"
-            title={GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
+            title={selectedGame === "offline-logic" ? "Lógica de viaje" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
             src={`${import.meta.env.BASE_URL}airplane-games/${selectedGame}/index.html`}
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
