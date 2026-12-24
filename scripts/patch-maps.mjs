@@ -36,6 +36,20 @@ await writeFile(resolve(root, "src/lib/categoryPhotos.js"), [
   'const plain = (value) => text(String(value ?? "").replace(/<[^>]+>/g, ""));',
   '',
   'function normalize(value) { return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }',
+  'export async function supabasePlacePhoto(place, { fetchImpl = globalThis.fetch } = {}) {',
+  '  try {',
+  '    const base = String(import.meta.env?.VITE_SUPABASE_URL || "").replace(/\\/rest\\/v1\\/?$/i, "").replace(/\\/+$/, "");',
+  '    const key = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || "");',
+  '    const name = text(place?.name || place?.address);',
+  '    const lat = Number(place?.lat ?? place?.latitude ?? place?.center?.lat);',
+  '    const lng = Number(place?.lng ?? place?.lon ?? place?.longitude ?? place?.center?.lng);',
+  '    if (!base || !key || !name || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;',
+  '    const response = await fetchImpl(base + "/functions/v1/resolvePlaceImage", { method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ name, destination: text(place?.city || place?.town || place?.locality || place?.destination), lat, lng, strict: true, businessOnly: true }) });',
+  '    if (!response.ok) return null;',
+  '    const data = await response.json();',
+  '    return data?.image ? { image: data.image, credit: { author: "", license: "", source: data.image_source || "Place photo provider", url: "" }, exact: true, illustrative: false } : null;',
+  '  } catch { return null; }',
+  '}',
   'export async function commonsSearch(place, { fetchImpl = globalThis.fetch } = {}) {',
   '  try {',
   '    const name = text(place?.name || place?.address);',
@@ -63,8 +77,8 @@ await writeFile(resolve(root, "src/lib/categoryPhotos.js"), [
   ''
 ].join("\n"));
 await patch("src/lib/photos.js", [
-  ['import { distanceMeters } from "./route.js";', 'import { distanceMeters } from "./route.js";\nimport { commonsSearch } from "./categoryPhotos.js";', "enable Commons image search fallback"],
-  ['          if (!photo) photo = { ...(await commonsNearby(place, { fetchImpl })), exact: false };', '          // Only show a photo explicitly linked to this place or whose Commons filename matches its name.\n          // Nearby street shots and category/stock images can depict a different venue, so do not use them as place photos.\n          if (!photo?.image) {\n            const searched = await commonsSearch(place, { fetchImpl, mode: "name" });\n            if (searched?.image && searched?.exact === true) photo = searched;\n          }', "use named, nearby and category fallback photos"],
+  ['import { distanceMeters } from "./route.js";', 'import { distanceMeters } from "./route.js";\nimport { commonsSearch, supabasePlacePhoto } from "./categoryPhotos.js";', "enable Commons image search fallback"],
+  ['          if (!photo) photo = { ...(await commonsNearby(place, { fetchImpl })), exact: false };', '          // Only show a photo explicitly linked to this place or whose Commons filename matches its name.\n          // Nearby street shots and category/stock images can depict a different venue, so do not use them as place photos.\n          if (!photo?.image) {\n            // Prefer a coordinate-verified photo for this exact venue before Commons title matching.\n            const venuePhoto = await supabasePlacePhoto(place, { fetchImpl });\n            if (venuePhoto?.image && venuePhoto?.exact === true) photo = venuePhoto;\n          }\n          if (!photo?.image) {\n            const searched = await commonsSearch(place, { fetchImpl });\n            if (searched?.image && searched?.exact === true) photo = searched;\n          }', "use named, nearby and category fallback photos"],
 ]);
 await patchRegex(
   "src/App.jsx",
