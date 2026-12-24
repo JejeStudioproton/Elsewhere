@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, MapPin, Clock, ArrowUpRight, Plus } from "lucide-react";
 import { priceDots } from "@/lib/constants";
-import { PLACEHOLDER_IMG } from "@/lib/travelImages";
-import { resolveImageForPlace, resolvePlaceGallery } from "@/lib/placeImages";
+
+import { resolveImageForPlace, resolvePlaceGallery, resolveDestinationImage } from "@/lib/placeImages";
 import { isExternalPlace } from "@/lib/placeSource";
 import { useI18n } from "@/lib/I18nContext";
 import AddToTripDialog from "@/components/AddToTripDialog";
@@ -11,7 +11,8 @@ import AddToTripDialog from "@/components/AddToTripDialog";
 export default function PlaceCard({ place, saved, onSave }) {
   const { t } = useI18n();
   const isExternal = isExternalPlace(place);
-  const [img, setImg] = useState(place.image || null);
+  const isPhoto = (value) => typeof value === "string" && /^https?:\/\//i.test(value) && !/^data:/i.test(value) && !/\.svg(?:$|[?#])/i.test(value);
+  const [img, setImg] = useState(isPhoto(place.image) ? place.image : null);
   const [imageLoading, setImageLoading] = useState(true);
   const [fallbackAttempted, setFallbackAttempted] = useState(false);
   const [addToTripOpen, setAddToTripOpen] = useState(false);
@@ -21,8 +22,9 @@ export default function PlaceCard({ place, saved, onSave }) {
     setFallbackAttempted(false);
     // Keep the catalogue photo visible immediately, but do not assume it is
     // the best one. Re-rank against place-specific, high-resolution sources.
-    setImg(place.image || null);
-    setImageLoading(!place.image);
+    const storedPhoto = isPhoto(place.image) ? place.image : null;
+    setImg(storedPhoto);
+    setImageLoading(true);
     const lookupPlace = { ...place, image: null, description: "" };
     resolveImageForPlace(lookupPlace)
       .then(async (result) => {
@@ -38,7 +40,12 @@ export default function PlaceCard({ place, saved, onSave }) {
         const gallery = await resolvePlaceGallery(place, place.image || null);
         if (!active) return;
         const best = gallery.find((item) => item?.url);
-        if (best?.url) setImg(best.url);
+        if (best?.url && isPhoto(best.url)) setImg(best.url);
+        else {
+          const destinationPhoto = await resolveDestinationImage(place.destination || place.country || place.name);
+          if (!active) return;
+          if (isPhoto(destinationPhoto?.image)) setImg(destinationPhoto.image);
+        }
         setImageLoading(false);
       })
       .catch(async () => {
@@ -46,7 +53,11 @@ export default function PlaceCard({ place, saved, onSave }) {
           const gallery = await resolvePlaceGallery(place, place.image || null);
           if (!active) return;
           const best = gallery.find((item) => item?.url);
-          if (best?.url) setImg(best.url);
+          if (best?.url && isPhoto(best.url)) setImg(best.url);
+          else {
+            const destinationPhoto = await resolveDestinationImage(place.destination || place.country || place.name);
+            if (active && isPhoto(destinationPhoto?.image)) setImg(destinationPhoto.image);
+          }
         } catch {
           // Keep the existing photo or branded placeholder if no verified
           // alternative can be found.
@@ -71,7 +82,7 @@ export default function PlaceCard({ place, saved, onSave }) {
   }
   const to = `/place/${place.id}${detailParams.size ? `?${detailParams.toString()}` : ""}`;
   const linkState = isExternal ? { externalPlace: { ...place, image: img || place.image || null } } : {};
-  const displayImg = img || PLACEHOLDER_IMG;
+  const displayImg = img;
   const categoryKey = `category.${place.category}`;
   const translatedCategory = t(categoryKey);
   const categoryLabel = translatedCategory === categoryKey ? place.category : translatedCategory;
@@ -83,30 +94,30 @@ export default function PlaceCard({ place, saved, onSave }) {
       <div className="relative">
         <Link to={to} state={linkState} aria-label={place.name} className="relative block h-52 overflow-hidden bg-muted sm:h-56">
           {imageLoading && <div aria-hidden="true" className="absolute inset-0 z-10 animate-pulse bg-gradient-to-br from-muted via-muted/60 to-muted" />}
-          <img
-            src={displayImg}
-            alt={place.name ? `${place.name}${locationLabel ? `, ${locationLabel}` : ""}` : ""}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setImageLoading(false)}
-            onError={() => {
-              setImageLoading(false);
-              if (fallbackAttempted) {
-                setImg(PLACEHOLDER_IMG);
-                return;
-              }
-              setFallbackAttempted(true);
-              // If a catalogue URL is dead, retry with a place-specific source
-              // using the selected place's coordinates/identity. Never use a
-              // random image or another place's photo.
-              resolveImageForPlace({ ...place, image: null, description: "" })
-                .then((result) => {
-                  setImg(result?.image && result.image !== img ? result.image : PLACEHOLDER_IMG);
-                })
-                .catch(() => setImg(PLACEHOLDER_IMG));
-            }}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
-          />
+          {displayImg ? (
+            <img
+              src={displayImg}
+              alt={place.name || ""}
+              loading="lazy"
+              decoding="async"
+              onLoad={() => setImageLoading(false)}
+              onError={() => {
+                setImageLoading(false);
+                if (fallbackAttempted) { setImg(null); return; }
+                setFallbackAttempted(true);
+                resolveImageForPlace({ ...place, image: null, description: "" })
+                  .then(async (result) => {
+                    if (result?.image && isPhoto(result.image) && result.image !== img) { setImg(result.image); return; }
+                    const destinationPhoto = await resolveDestinationImage(place.destination || place.country || place.name);
+                    setImg(isPhoto(destinationPhoto?.image) ? destinationPhoto.image : null);
+                  })
+                  .catch(() => setImg(null));
+              }}
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
+            />
+          ) : (
+            <div aria-label="Buscando fotografía real del destino" className="absolute inset-0 bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />
+          )}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
           <span className="absolute left-3.5 top-3.5 max-w-[75%] truncate rounded-full border border-white/35 bg-white/95 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#183B35] shadow-sm backdrop-blur">
             {categoryLabel}
