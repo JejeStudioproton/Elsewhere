@@ -80,6 +80,10 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
   }, [query, tutorialDemoQuery]);
 
   useEffect(() => {
+    if (tutorialDemoQuery !== undefined) setQuery(tutorialDemoQuery || "");
+  }, [tutorialDemoQuery]);
+
+  useEffect(() => {
     const handler = (e) => {
       if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);
     };
