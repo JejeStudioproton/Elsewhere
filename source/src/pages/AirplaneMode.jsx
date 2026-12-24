@@ -121,6 +121,12 @@ export default function AirplaneMode() {
                     <span className="airplane-game-subtitle">4 versiones disponibles</span>
                     <span className="airplane-game-detail">Explora las cuatro variaciones del juego de la serpiente.</span>
                   </button>
+                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("pocket-arcade")}>
+                    <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/pocket-arcade.png`} alt="Portada de Pocket Arcade" /><span className="airplane-cover-label">ELSEWHERE · POCKET ARCADE</span></span>
+                    <span className="airplane-game-name">Pocket Arcade</span>
+                    <span className="airplane-game-subtitle">4 minijuegos sin conexión</span>
+                    <span className="airplane-game-detail">2048, Serpiente, Memoria y Palabra del día en una sola colección.</span>
+                  </button>
                   <button type="button" className="airplane-game-card airplane-mental-card" onClick={() => setSelectedGame("offline-logic")}>
                     <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/offline-logic.png`} alt="Captura real del juego de lógica" /><span className="airplane-cover-label">ELSEWHERE · LOGIC</span></span>
                     <span className="airplane-game-name">Lógica de viaje</span>
@@ -178,7 +184,7 @@ export default function AirplaneMode() {
           <iframe
             key={selectedGame}
             className="airplane-game-frame"
-            title={selectedGame === "offline-logic" ? "Lógica de viaje" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
+            title={selectedGame === "offline-logic" ? "Lógica de viaje" : selectedGame === "pocket-arcade" ? "Pocket Arcade" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
             src={`${import.meta.env.BASE_URL}airplane-games/${selectedGame}/index.html`}
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
