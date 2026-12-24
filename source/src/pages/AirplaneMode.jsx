@@ -49,7 +49,17 @@ export default function AirplaneMode() {
         .airplane-eyebrow { display:flex; align-items:center; gap:8px; color:#9bdcbd; font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
         .airplane-title { margin:13px 0 8px; color:#f7f4ee; font-size:clamp(2rem,6vw,3.8rem); line-height:1.05; letter-spacing:-.055em; font-weight:550; }
         .airplane-description { max-width:540px; margin:0; color:rgba(247,244,238,.68); font-size:15px; line-height:1.6; }
-        .airplane-section-heading { display:flex; align-items:center; gap:10px; margin:30px 0 -12px; color:#f7f4ee; font-size:19px; font-weight:600; letter-spacing:-.025em; }\n        .airplane-section-caption { margin:16px 0 -16px; color:rgba(247,244,238,.5); font-size:12px; }\n        .airplane-mental-card { background:linear-gradient(145deg,rgba(49,58,87,.9),rgba(22,31,53,.96)); border-color:rgba(174,184,255,.2); }\n        .airplane-mental-card .airplane-game-icon { color:#c5caff; background:rgba(174,184,255,.14); }\n        .airplane-mental-stage { position:absolute; z-index:4; inset:0; display:grid; place-items:center; overflow:auto; padding:76px 20px 28px; background:radial-gradient(ellipse at top,#243d37,#071d19 65%); }\n        .airplane-mental-panel { width:min(520px,100%); padding:28px; border:1px solid rgba(180,232,208,.2); border-radius:26px; background:rgba(16,43,37,.9); box-shadow:0 24px 70px rgba(0,0,0,.24); }\n        .airplane-mental-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:20px; }\n        .airplane-mental-options button { min-height:48px; padding:12px; border:1px solid rgba(180,232,208,.2); border-radius:14px; color:#f7f4ee; background:rgba(255,255,255,.04); cursor:pointer; }\n        .airplane-mental-options button:disabled { cursor:default; opacity:.9; }\n        .airplane-mental-feedback { min-height:24px; margin-top:16px; color:#9bdcbd; font-size:14px; }\n        .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
+        .airplane-section-heading { display:flex; align-items:center; gap:10px; margin:30px 0 -12px; color:#f7f4ee; font-size:19px; font-weight:600; letter-spacing:-.025em; }
+        .airplane-section-caption { margin:16px 0 -16px; color:rgba(247,244,238,.5); font-size:12px; }
+        .airplane-mental-card { background:linear-gradient(145deg,rgba(49,58,87,.9),rgba(22,31,53,.96)); border-color:rgba(174,184,255,.2); }
+        .airplane-mental-card .airplane-game-icon { color:#c5caff; background:rgba(174,184,255,.14); }
+        .airplane-mental-stage { position:absolute; z-index:4; inset:0; display:grid; place-items:center; overflow:auto; padding:76px 20px 28px; background:radial-gradient(ellipse at top,#243d37,#071d19 65%); }
+        .airplane-mental-panel { width:min(520px,100%); padding:28px; border:1px solid rgba(180,232,208,.2); border-radius:26px; background:rgba(16,43,37,.9); box-shadow:0 24px 70px rgba(0,0,0,.24); }
+        .airplane-mental-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:20px; }
+        .airplane-mental-options button { min-height:48px; padding:12px; border:1px solid rgba(180,232,208,.2); border-radius:14px; color:#f7f4ee; background:rgba(255,255,255,.04); cursor:pointer; }
+        .airplane-mental-options button:disabled { cursor:default; opacity:.9; }
+        .airplane-mental-feedback { min-height:24px; margin-top:16px; color:#9bdcbd; font-size:14px; }
+        .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
         .airplane-game-card { position:relative; min-height:170px; padding:20px; overflow:hidden; border:1px solid rgba(180,232,208,.15); border-radius:22px; background:linear-gradient(145deg,rgba(31,71,59,.92),rgba(12,39,33,.94)); color:#f7f4ee; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
         .airplane-game-card:hover,.airplane-game-card:focus-visible { transform:translateY(-2px); border-color:rgba(98,214,161,.65); outline:none; }
         .airplane-game-card:active { transform:scale(.99); }
@@ -89,7 +99,9 @@ export default function AirplaneMode() {
             <div className="airplane-eyebrow"><Plane size={14} /> ELSEWHERE · MODO AVIÓN</div>
             <h1 className="airplane-title">Tu tiempo, a bordo.</h1>
             <p className="airplane-description">Juegos para desconectar durante el viaje. Elige uno y juega en pantalla completa.</p>
-            <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>\n            <p className="airplane-section-caption">Juegos de acción y partidas rápidas</p>\n            <div className="airplane-game-grid" aria-label="Juegos arcade">
+            <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
+            <p className="airplane-section-caption">Juegos de acción y partidas rápidas</p>
+            <div className="airplane-game-grid" aria-label="Juegos arcade">
               {GAMES.map((game) => (
                 <button key={game.id} type="button" className="airplane-game-card" data-tone={game.tone} onClick={() => setSelectedGame(game.id)}>
                   <span className="airplane-game-icon"><Gamepad2 size={22} /></span>
@@ -103,7 +115,27 @@ export default function AirplaneMode() {
           </section>
         </>
       )}
-      {selectedMental && (\n        <section className="airplane-mental-stage" aria-label="Juego mental">\n          <button type="button" className="airplane-exit-button" onClick={() => { setSelectedMental(null); setMentalAnswer(null); }} aria-label="Volver a juegos"><ArrowLeft size={21} /></button>\n          {MENTAL_GAMES.filter((game) => game.id === selectedMental).map((game) => (\n            <div className="airplane-mental-panel" key={game.id}>\n              <div className="airplane-eyebrow"><Brain size={14} /> RETO MENTAL · {game.subtitle}</div>\n              <h2 className="airplane-title" style={{ fontSize: "clamp(1.8rem,5vw,2.6rem)" }}>{game.title}</h2>\n              <p className="airplane-description">{game.prompt}</p>\n              <p className="airplane-section-caption" style={{ margin: "14px 0 0", color: "#b7d8ca" }}>{game.hint}</p>\n              <div className="airplane-mental-options">\n                {game.options.map((option) => (\n                  <button key={option} type="button" disabled={mentalAnswer !== null} onClick={() => setMentalAnswer(option)} style={mentalAnswer !== null && option === game.answer ? { borderColor: "#62d6a1", background: "rgba(98,214,161,.15)" } : undefined}>{option}</button>\n                ))}\n              </div>\n              <p className="airplane-mental-feedback" aria-live="polite">{mentalAnswer === null ? "Elige una respuesta." : mentalAnswer === game.answer ? "Correcto. Buen trabajo." : `No es esa. La respuesta correcta es ${game.answer}.`}</p>\n              <button type="button" className="airplane-exit-cancel" style={{ border: 0, borderRadius: 999, padding: "11px 18px", cursor: "pointer" }} onClick={() => { setSelectedMental(null); setMentalAnswer(null); }}>Volver a juegos</button>\n            </div>\n          ))}\n        </section>\n      )}\n      {selectedGame && (
+      {selectedMental && (
+        <section className="airplane-mental-stage" aria-label="Juego mental">
+          <button type="button" className="airplane-exit-button" onClick={() => { setSelectedMental(null); setMentalAnswer(null); }} aria-label="Volver a juegos"><ArrowLeft size={21} /></button>
+          {MENTAL_GAMES.filter((game) => game.id === selectedMental).map((game) => (
+            <div className="airplane-mental-panel" key={game.id}>
+              <div className="airplane-eyebrow"><Brain size={14} /> RETO MENTAL · {game.subtitle}</div>
+              <h2 className="airplane-title" style={{ fontSize: "clamp(1.8rem,5vw,2.6rem)" }}>{game.title}</h2>
+              <p className="airplane-description">{game.prompt}</p>
+              <p className="airplane-section-caption" style={{ margin: "14px 0 0", color: "#b7d8ca" }}>{game.hint}</p>
+              <div className="airplane-mental-options">
+                {game.options.map((option) => (
+                  <button key={option} type="button" disabled={mentalAnswer !== null} onClick={() => setMentalAnswer(option)} style={mentalAnswer !== null && option === game.answer ? { borderColor: "#62d6a1", background: "rgba(98,214,161,.15)" } : undefined}>{option}</button>
+                ))}
+              </div>
+              <p className="airplane-mental-feedback" aria-live="polite">{mentalAnswer === null ? "Elige una respuesta." : mentalAnswer === game.answer ? "Correcto. Buen trabajo." : `No es esa. La respuesta correcta es ${game.answer}.`}</p>
+              <button type="button" className="airplane-exit-cancel" style={{ border: 0, borderRadius: 999, padding: "11px 18px", cursor: "pointer" }} onClick={() => { setSelectedMental(null); setMentalAnswer(null); }}>Volver a juegos</button>
+            </div>
+          ))}
+        </section>
+      )}
+      {selectedGame && (
         <section className="airplane-game-stage" aria-label="Juego seleccionado">
           <iframe
             key={selectedGame}
