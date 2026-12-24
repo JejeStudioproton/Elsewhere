@@ -63,6 +63,34 @@ jobs:
           build_game "pixel-3d-browser-game.zip" "carry-on"
           build_game "pixel-3d-arcade-game 2.zip" "cloud-snake"
           echo "All four airplane games built as static offline-ready pages."
+
+      - name: Capture real gameplay thumbnails
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source/public/airplane-games/previews
+          npm install --prefix /tmp/elsewhere-playwright playwright
+          /tmp/elsewhere-playwright/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory source/public/airplane-games >/tmp/airplane-games-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          sleep 2
+          node --input-type=module <<'NODE'
+          import { chromium } from '/tmp/elsewhere-playwright/node_modules/playwright/index.mjs';
+          const browser = await chromium.launch({headless:true});
+          const games = ['sky-snake-3d','sky-snake-arcade','cloud-snake','carry-on'];
+          for (const slug of games) {
+            const page = await browser.newPage({viewport:{width:1000,height:650}, deviceScaleFactor:1});
+            await page.goto(`http://127.0.0.1:8765/${slug}/index.html`, {waitUntil:'networkidle', timeout:45000}).catch(async () => {
+              await page.goto(`http://127.0.0.1:8765/${slug}/index.html`, {waitUntil:'domcontentloaded', timeout:45000});
+            });
+            await page.waitForTimeout(3500);
+            await page.screenshot({path:`source/public/airplane-games/previews/${slug}.png`, animations:'disabled'});
+            await page.close();
+          }
+          await browser.close();
+          NODE
+          echo "Captured real game screens for the offline airplane game selector."
           
       - name: Build supplied Elsewhere Maps app
         shell: bash
