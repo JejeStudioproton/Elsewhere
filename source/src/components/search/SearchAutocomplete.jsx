@@ -62,7 +62,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
           seen.add(key);
           return true;
         });
-        setResults(unique.slice(0, 8));
+        setResults(unique.slice(0, 12));
         setSearchError("");
       } catch (error) {
         if (requestId !== requestRef.current) return;
