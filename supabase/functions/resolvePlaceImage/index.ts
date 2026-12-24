@@ -58,7 +58,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Approved user and verified-owner images take priority over external metadata.
     if (placeId) {
       try {
-        const { data: claims } = await supabase.from('business_claims').select('logo_url,facade_url,dish_photo_urls').eq('place_id', placeId).eq('status', 'approved').limit(1);
+        const { data: claims } = await supabase.from('approved_business_media').select('logo_url,facade_url,dish_photo_urls').eq('place_id', placeId).eq('status', 'approved').limit(1);
         const claim = Array.isArray(claims) ? claims[0] : null;
         const ownerImage = claim?.facade_url || (Array.isArray(claim?.dish_photo_urls) ? claim.dish_photo_urls[0] : null) || claim?.logo_url;
         if (ownerImage) return json({ image: ownerImage, image_source: 'Propietario verificado', description: null, exact: true });
