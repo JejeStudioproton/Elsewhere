@@ -19,6 +19,7 @@ export default function AirplaneMode() {
   const navigate = useNavigate();
   const [confirmExit, setConfirmExit] = useState(false);
   const [selectedGame, setSelectedGame] = useState(null);
+  const [showPlayingPreview, setShowPlayingPreview] = useState(true);
   const [showSnakeVariants, setShowSnakeVariants] = useState(false);
   const [selectedMental, setSelectedMental] = useState(null);
   const [mentalAnswer, setMentalAnswer] = useState(null);
@@ -62,7 +63,11 @@ export default function AirplaneMode() {
         .airplane-mental-options button:disabled { cursor:default; opacity:.9; }
         .airplane-mental-feedback { min-height:24px; margin-top:16px; color:#9bdcbd; font-size:14px; }
         .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
-        .airplane-cover { position:relative; display:block; height:150px; margin:-20px -20px 17px; overflow:hidden; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }\n        .airplane-cover::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8d7ff 1px,transparent 1px); background-size:37px 37px,59px 59px; background-position:4px 7px,19px 25px; opacity:.5; }\n        .airplane-real-game-shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }\n        .airplane-cover-snake { position:absolute; width:145px; height:82px; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-12deg); filter:drop-shadow(0 8px 10px rgba(0,0,0,.4)); }\n        .airplane-cover-label { position:absolute; left:14px; bottom:12px; color:#f7f4ee; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }\n        .airplane-variant-card { padding:0; }\n        .airplane-variant-card .airplane-cover { margin:0 0 15px; height:155px; }\n        .airplane-variant-card .airplane-game-name,.airplane-variant-card .airplane-game-subtitle,.airplane-variant-card .airplane-game-detail { margin-left:17px; margin-right:17px; }\n        .airplane-variant-card .airplane-game-detail { margin-bottom:18px; }\n        .airplane-game-card { position:relative; min-height:170px; padding:20px; overflow:hidden; border:1px solid rgba(180,232,208,.15); border-radius:22px; background:linear-gradient(145deg,rgba(31,71,59,.92),rgba(12,39,33,.94)); color:#f7f4ee; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
+        .airplane-cover { position:relative; display:block; height:150px; margin:-20px -20px 17px; overflow:hidden; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }\n        .airplane-cover::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8d7ff 1px,transparent 1px); background-size:37px 37px,59px 59px; background-position:4px 7px,19px 25px; opacity:.5; }\n        .airplane-real-game-shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+        .airplane-playing-preview { position:absolute; z-index:7; left:max(14px,env(safe-area-inset-left)); bottom:max(14px,env(safe-area-inset-bottom)); width:clamp(112px,22vw,190px); overflow:hidden; border:1px solid rgba(180,232,208,.42); border-radius:14px; background:#102b25; box-shadow:0 8px 30px rgba(0,0,0,.4); }
+        .airplane-playing-preview img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; }
+        .airplane-playing-preview-caption { padding:7px 9px; color:#d5f2e3; font-size:10px; font-weight:600; }
+        .airplane-playing-preview-close { position:absolute; top:5px; right:5px; width:26px; height:26px; border:1px solid rgba(255,255,255,.3); border-radius:50%; color:white; background:rgba(0,0,0,.65); cursor:pointer; font-size:17px; line-height:1; }\n        .airplane-cover-snake { position:absolute; width:145px; height:82px; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-12deg); filter:drop-shadow(0 8px 10px rgba(0,0,0,.4)); }\n        .airplane-cover-label { position:absolute; left:14px; bottom:12px; color:#f7f4ee; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }\n        .airplane-variant-card { padding:0; }\n        .airplane-variant-card .airplane-cover { margin:0 0 15px; height:155px; }\n        .airplane-variant-card .airplane-game-name,.airplane-variant-card .airplane-game-subtitle,.airplane-variant-card .airplane-game-detail { margin-left:17px; margin-right:17px; }\n        .airplane-variant-card .airplane-game-detail { margin-bottom:18px; }\n        .airplane-game-card { position:relative; min-height:170px; padding:20px; overflow:hidden; border:1px solid rgba(180,232,208,.15); border-radius:22px; background:linear-gradient(145deg,rgba(31,71,59,.92),rgba(12,39,33,.94)); color:#f7f4ee; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
         .airplane-game-card:hover,.airplane-game-card:focus-visible { transform:translateY(-2px); border-color:rgba(98,214,161,.65); outline:none; }
         .airplane-game-card:active { transform:scale(.99); }
         .airplane-game-card::after { content:""; position:absolute; width:130px; height:130px; right:-42px; top:-45px; border:1px solid rgba(98,214,161,.18); border-radius:50%; box-shadow:0 0 0 18px rgba(98,214,161,.035),0 0 0 38px rgba(98,214,161,.025); pointer-events:none; }
@@ -108,7 +113,7 @@ export default function AirplaneMode() {
                 <div className="airplane-game-grid" aria-label="Juegos disponibles">
                   <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
                     <span className="airplane-cover">
-                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.png`} alt="Captura real del juego Snake" loading="eager" />
+                      
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
@@ -124,9 +129,9 @@ export default function AirplaneMode() {
                 <p className="airplane-section-caption">Elige una de las cuatro variaciones.</p>
                 <div className="airplane-game-grid" aria-label="Variaciones de Snake">
                   {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
-                    <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => setSelectedGame(game.id)}>
+                    <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => { setShowPlayingPreview(true); setSelectedGame(game.id); }}>
                       <span className="airplane-cover" style={{ background: index === 0 ? "radial-gradient(ellipse at 70% 25%,#7255b7,#17162f 65%,#080b18)" : index === 1 ? "radial-gradient(ellipse at 70% 25%,#2b8cc0,#10263d 65%,#080b18)" : index === 2 ? "radial-gradient(ellipse at 70% 25%,#398d78,#102c2b 65%,#080b18)" : "radial-gradient(ellipse at 70% 25%,#b58a42,#352614 65%,#080b18)" }}>
-                        <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id}.png`} alt={`Captura real de ${game.title}`} loading="lazy" />
+                        
                         <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
                       </span>
                       <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
@@ -171,7 +176,8 @@ export default function AirplaneMode() {
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
           />
-          <button type="button" className="airplane-game-back" onClick={() => setSelectedGame(null)}><ArrowLeft size={17} /> Volver a juegos</button>
+          {showPlayingPreview && <aside className="airplane-playing-preview" aria-label="Imagen del juego en curso"><img src={`${import.meta.env.BASE_URL}airplane-games/previews/${selectedGame}.png`} alt={`Imagen de ${GAMES.find((game) => game.id === selectedGame)?.title || "juego"} mientras juegas`} /><div className="airplane-playing-preview-caption">{GAMES.find((game) => game.id === selectedGame)?.title || "Snake"}</div><button type="button" className="airplane-playing-preview-close" aria-label="Ocultar imagen del juego" onClick={() => setShowPlayingPreview(false)}>×</button></aside>}
+          <button type="button" className="airplane-game-back" onClick={() => { setSelectedGame(null); setShowPlayingPreview(true); }}><ArrowLeft size={17} /> Volver a juegos</button>
         </section>
       )}
       {confirmExit && (
