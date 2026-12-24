@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark } from "lucide-react";
-import { useState as useDialogState } from "react";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import { destinationImage, DESTINATION_TAGLINES, PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveDestinationImage } from "@/lib/placeImages";
@@ -17,7 +16,7 @@ const DESTINATION_FALLBACKS = {
 export default function DestinationCard({ name, places, seed }) {
   const [photo, setPhoto] = useState(null);
   const [failedPrimary, setFailedPrimary] = useState(false);
-  const [saveOpen, setSaveOpen] = useDialogState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
   useEffect(() => {
     setFailedPrimary(false);
     // Keep the original curated destination photos. Only ask the image service
