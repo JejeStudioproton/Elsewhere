@@ -175,7 +175,7 @@ export default function TripBudget({ tripId, trip }) {
               <div className="flex flex-wrap gap-2">
                 {EXPENSE_CATEGORIES.map((c) => (
                   <button key={c.value} onClick={() => set("category", c.value)} className={`px-3 py-1.5 rounded-full text-sm border transition ${form.category === c.value ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/40"}`}>
-                    {c.label}
+                    {travelLabel(c.label, language)}
                   </button>
                 ))}
               </div>
