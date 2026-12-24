@@ -251,9 +251,21 @@ export default function NewUserTutorial({ open, onClose }) {
   }, [open, index, location.pathname, step, navigate]);
 
   const goTo = (nextIndex) => {
-    const safeIndex = Math.max(0, Math.min(STEPS.length - 1, nextIndex));
+    let safeIndex = Math.max(0, Math.min(STEPS.length - 1, nextIndex));
+
+    // The trip detail route requires a real trip ID. If the user has no trip
+    // open, skip its internal tabs rather than navigating to the invalid /trip URL.
+    const enteringTripSections = STEPS[safeIndex]?.key === "tripOverview";
+    const hasOpenTrip = /^\/trip\/[^/]+(?:\/|$)/.test(location.pathname);
+    if (enteringTripSections && !hasOpenTrip) {
+      safeIndex = STEPS.findIndex((item) => item.key === "mapNav");
+      if (safeIndex < 0) safeIndex = STEPS.length - 1;
+    }
+
     setIndex(safeIndex);
-    if (!routeMatches(STEPS[safeIndex].route, location.pathname)) navigate(STEPS[safeIndex].route);
+    if (!routeMatches(STEPS[safeIndex].route, location.pathname)) {
+      navigate(STEPS[safeIndex].route);
+    }
   };
   const advance = () => {
     if (finalStep) { onClose(); navigate("/home"); return; }
