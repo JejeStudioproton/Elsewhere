@@ -152,7 +152,7 @@ export default function Profile() {
       </div>
 
       {/* Identity card */}
-      <div className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-secondary/20 border border-primary/10 p-6 md:p-8 flex items-center gap-5">
+      <div className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-secondary/20 border border-primary/10 p-6 md:p-8 flex items-center gap-5" data-tour="profile-overview">
         <div className="relative">
           <div className="w-20 h-20 rounded-full overflow-hidden bg-secondary/50 flex items-center justify-center cover-img" style={photo ? { backgroundImage: `url(${photo})` } : {}}>
             {!photo && <span className="font-display text-2xl text-primary">{initials}</span>}
