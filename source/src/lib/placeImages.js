@@ -234,7 +234,7 @@ const destinationImageInflight = new Map();
 const destinationImageCache = new Map();
 const destinationImageInflight = new Map();
 function isPhotographicUrl(value) {
-  return typeof value === "string" && /^https?:\\/\\//i.test(value) && !/^data:/i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  return typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
 }
 
 export async function resolveDestinationImage(name) {
