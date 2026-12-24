@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
           culture: { customs: [{ title: "string", explanation: "string", source_urls: ["exact URL"] }], traditions: [{ title: "string", explanation: "string", source_urls: ["exact URL"] }], food: [{ name: "string", explanation: "string", source_urls: ["exact URL"] }] },
           language: { name: "string", phrases: [{ local: "string", pronunciation: "string or empty", meaning: "string", context: "string" }] },
           places: [{ name: "exact source title", category: "string", why_it_matters: "string", source_url: "exact URL", image_url: "exact source image URL or empty" }],
-          3d_scenes: [{ title: "string", source_place: "exact title from places", scene_brief: "visual scene description for a later 3D renderer" }],
+          "3d_scenes": [{ title: "string", source_place: "exact title from places", scene_brief: "visual scene description for a later 3D renderer" }],
           challenges: [{ title: "string", question: "string", options: ["4 strings"], correct_index: 0, explanation: "string", source_urls: ["exact URL"] }]
         },
         rules: [
