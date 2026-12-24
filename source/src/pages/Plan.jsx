@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import ChipSelect from "@/components/ui/ChipSelect";
 import Segmented from "@/components/ui/Segmented";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
-import { INTERESTS, PACES, BUDGETS, CURRENCIES, FOOD_PREFS, ACCOMMODATION_TYPES, img } from "@/lib/constants";
+import { INTERESTS, PACES, BUDGETS, CURRENCIES, FOOD_PREFS, ACCOMMODATION_TYPES, img, travelLabel } from "@/lib/constants";
 import { bulkCreateTripDays } from "@/lib/tripWrites";
 import { resolvePlaceImage } from "@/lib/placeImages";
 import { Check, ArrowRight, ArrowLeft, Plus, Minus, Sparkles, MapPin } from "lucide-react";
@@ -395,7 +395,7 @@ export default function Plan() {
           <div className="space-y-6">
             <div className="space-y-2">
               <Label>{t("plan.budgetLevel")}</Label>
-              <Segmented options={BUDGETS} value={form.budget} onChange={(v) => set("budget", v)} />
+              <Segmented options={BUDGETS.map((option) => ({ ...option, label: travelLabel(option.label, language) }))} value={form.budget} onChange={(v) => set("budget", v)} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -425,10 +425,10 @@ export default function Plan() {
                 {t("plan.prefilledNote")}
               </p>
             )}
-            <div className="space-y-2"><Label>{t("plan.pace")}</Label><Segmented options={PACES} value={form.pace} onChange={(v) => set("pace", v)} /></div>
-            <div className="space-y-2"><Label>{t("plan.accommodation")}</Label><Segmented options={ACCOMMODATION_TYPES} value={form.accommodation_preference} onChange={(v) => set("accommodation_preference", v)} columns={3} /></div>
-            <div className="space-y-2"><Label>{t("plan.interestsForTrip")}</Label><ChipSelect options={INTERESTS} value={form.interests} onChange={(v) => set("interests", v)} multi /></div>
-            <div className="space-y-2"><Label>{t("plan.foodPrefs")}</Label><ChipSelect options={FOOD_PREFS} value={form.food_preferences} onChange={(v) => set("food_preferences", v)} multi /></div>
+            <div className="space-y-2"><Label>{t("plan.pace")}</Label><Segmented options={PACES.map((option) => ({ ...option, label: travelLabel(option.label, language), desc: travelLabel(option.desc, language) }))} value={form.pace} onChange={(v) => set("pace", v)} /></div>
+            <div className="space-y-2"><Label>{t("plan.accommodation")}</Label><Segmented options={ACCOMMODATION_TYPES.map((option) => ({ ...option, label: travelLabel(option.label, language) }))} value={form.accommodation_preference} onChange={(v) => set("accommodation_preference", v)} columns={3} /></div>
+            <div className="space-y-2"><Label>{t("plan.interestsForTrip")}</Label><ChipSelect options={INTERESTS} getLabel={(option) => travelLabel(option, language)} value={form.interests} onChange={(v) => set("interests", v)} multi /></div>
+            <div className="space-y-2"><Label>{t("plan.foodPrefs")}</Label><ChipSelect options={FOOD_PREFS} getLabel={(option) => travelLabel(option, language)} value={form.food_preferences} onChange={(v) => set("food_preferences", v)} multi /></div>
             <div className="space-y-2"><Label>{t("plan.mustSee")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
               <Input value={form.must_see_places.join(", ")} onChange={(e) => set("must_see_places", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder={t("plan.mustSeePlaceholder")} className="h-12" />
             </div>
@@ -451,11 +451,11 @@ export default function Plan() {
               {" · "}{form.start_date} to {form.end_date}{" · "}{form.adults} adults{form.children > 0 ? `, ${form.children} children` : ""}
             </p>
             <div className="flex flex-wrap gap-2 text-sm">
-              {form.budget && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary capitalize">{form.budget}</span>}
+              {form.budget && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{travelLabel(BUDGETS.find((option) => option.value === form.budget)?.label || form.budget, language)}</span>}
               {form.total_budget > 0 && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{form.total_budget} {form.currency}</span>}
-              {form.pace && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary capitalize">{form.pace} pace</span>}
-              {form.accommodation_preference !== "any" && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary capitalize">{form.accommodation_preference}</span>}
-              {form.interests.slice(0, 3).map((i) => <span key={i} className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{i}</span>)}
+              {form.pace && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{travelLabel(PACES.find((option) => option.value === form.pace)?.label || form.pace, language)}{language === "Spanish" ? " · ritmo" : " pace"}</span>}
+              {form.accommodation_preference !== "any" && <span className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{travelLabel(ACCOMMODATION_TYPES.find((option) => option.value === form.accommodation_preference)?.label || form.accommodation_preference, language)}</span>}
+              {form.interests.slice(0, 3).map((i) => <span key={i} className="px-3 py-1 rounded-full bg-secondary/40 text-primary">{travelLabel(i, language)}</span>)}
             </div>
             <div className="rounded-2xl bg-primary/5 border border-primary/15 p-4 flex items-start gap-3">
               <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" />
