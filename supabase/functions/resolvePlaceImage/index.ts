@@ -44,6 +44,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const body = await req.json().catch(() => ({}));
     const name = str(body.name);
+    const placeId = str(body.place_id, 255);
     const destination = str(body.destination);
     const wikidata = str(body.wikidata, 20);
     const wikipedia = str(body.wikipedia);
@@ -53,6 +54,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const lng = typeof body.lng === 'number' ? body.lng : null;
 
     if (!name && !wikidata && !wikipedia) return json({ error: 'Name is required' }, { status: 400 });
+
+    // Approved user and verified-owner images take priority over external metadata.
+    if (placeId) {
+      try {
+        const { data: claims } = await supabase.from('business_claims').select('logo_url,facade_url,dish_photo_urls').eq('place_id', placeId).eq('status', 'approved').limit(1);
+        const claim = Array.isArray(claims) ? claims[0] : null;
+        const ownerImage = claim?.facade_url || (Array.isArray(claim?.dish_photo_urls) ? claim.dish_photo_urls[0] : null) || claim?.logo_url;
+        if (ownerImage) return json({ image: ownerImage, image_source: 'Propietario verificado', description: null, exact: true });
+        const { data: communityPhotos } = await supabase.from('place_review_photos').select('public_url').eq('place_id', placeId).eq('moderation_status', 'approved').order('created_at', { ascending: false }).limit(1);
+        if (Array.isArray(communityPhotos) && communityPhotos[0]?.public_url) return json({ image: communityPhotos[0].public_url, image_source: 'Comunidad Elsewhere', description: null, exact: true });
+      } catch (error) {
+        console.warn('Community venue photo lookup failed:', error);
+      }
+    }
 
     if (body.type === 'destination') {
       const accessKey = Deno.env.get('UNSPLASH_ACCESS_KEY');
@@ -125,20 +140,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
         : await resolveFromWikipedia(name, destination).catch(() => null);
     }
 
-    // Prefer approved owner-submitted and community photos; no paid venue-photo API is used.
-    const placeId = str(body.place_id, 255);
-    if (placeId) {
-      try {
-        const { data: claims } = await supabase.from('business_claims').select('logo_url,facade_url,dish_photo_urls').eq('place_id', placeId).eq('status', 'approved').limit(1);
-        const claim = Array.isArray(claims) ? claims[0] : null;
-        const ownerImage = claim?.facade_url || (Array.isArray(claim?.dish_photo_urls) ? claim.dish_photo_urls[0] : null) || claim?.logo_url;
-        if (ownerImage) return json({ image: ownerImage, image_source: 'Propietario verificado', description: null, exact: true });
-        const { data: communityPhotos } = await supabase.from('place_review_photos').select('public_url').eq('place_id', placeId).eq('moderation_status', 'approved').order('created_at', { ascending: false }).limit(1);
-        if (Array.isArray(communityPhotos) && communityPhotos[0]?.public_url) return json({ image: communityPhotos[0].public_url, image_source: 'Comunidad Elsewhere', description: null, exact: true });
-      } catch (error) {
-        console.warn('Community venue photo lookup failed:', error);
-      }
-    }
 
     if (!result?.image) {
       return json({ image: null, description: result?.description || null, wikipedia_url: result?.wikipedia_url || null });
