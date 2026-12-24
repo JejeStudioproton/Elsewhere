@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Bookmark } from "lucide-react";
+import { useState as useDialogState } from "react";
+import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import { destinationImage, DESTINATION_TAGLINES, PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveDestinationImage } from "@/lib/placeImages";
 
@@ -14,6 +17,7 @@ const DESTINATION_FALLBACKS = {
 export default function DestinationCard({ name, places, seed }) {
   const [photo, setPhoto] = useState(null);
   const [failedPrimary, setFailedPrimary] = useState(false);
+  const [saveOpen, setSaveOpen] = useDialogState(false);
   useEffect(() => {
     setFailedPrimary(false);
     // Keep the original curated destination photos. Only ask the image service
@@ -32,6 +36,7 @@ export default function DestinationCard({ name, places, seed }) {
   const existingPhoto = destinationImage(name);
   const primary = existingPhoto || photo?.image || PLACEHOLDER_IMG;
   const hero = failedPrimary ? (DESTINATION_FALLBACKS[name] || PLACEHOLDER_IMG) : primary;
+  const destinationPlace = { id: `destination-${String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name, destination: name, country: "", category: "destination", image: hero, latitude: null, longitude: null };
   return (
     <div className="group relative block h-60 overflow-hidden rounded-3xl bg-muted">
       <img
@@ -52,6 +57,12 @@ export default function DestinationCard({ name, places, seed }) {
       >
         <div className="absolute inset-0" />
       </Link>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-5 pb-4 pt-16 text-white">
+        <h3 className="font-display text-xl font-medium">{name}</h3>
+        {DESTINATION_TAGLINES[name] && <p className="mt-1 text-sm text-white/85">{DESTINATION_TAGLINES[name]}</p>}
+      </div>
+      <button type="button" onClick={() => setSaveOpen(true)} aria-label={`Guardar ${name}`} title="Guardar destino" className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Bookmark className="h-4 w-4" /></button>
+      <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={setSaveOpen} />
       {photo?.photographer_url && photo?.unsplash_url && (
         <div className="absolute bottom-2 right-3 z-10 max-w-[55%] truncate rounded-md bg-black/45 px-1.5 py-1 text-[9px] text-white/90">
           Photo by <a href={photo.photographer_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">{photo.photographer || "contributor"}</a> on <a href={photo.unsplash_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline">Unsplash</a>
