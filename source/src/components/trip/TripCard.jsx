@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Users, CalendarDays, Baby } from "lucide-react";
-import { img } from "@/lib/constants";
+import { resolveDestinationImage } from "@/lib/placeImages";
 import { DESTINATION_IMAGES } from "@/lib/travelImages";
 import { useI18n } from "@/lib/I18nContext";
 
@@ -46,11 +47,22 @@ const STATUS_STYLES = {
 export default function TripCard({ trip }) {
   const { t } = useI18n();
   const status = tripStatus(trip);
-  const cover = trip.cover_image || DESTINATION_IMAGES[trip.destination] || img(trip.destination || trip.name, 1000, 700);
+  const isPhoto = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/^data:/i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  const [resolvedCover, setResolvedCover] = useState(isPhoto(trip.cover_image) ? trip.cover_image : DESTINATION_IMAGES[trip.destination] || "");
+  useEffect(() => {
+    let active = true;
+    const existing = isPhoto(trip.cover_image) ? trip.cover_image : "";
+    setResolvedCover(existing || DESTINATION_IMAGES[trip.destination] || "");
+    resolveDestinationImage(trip.destination || trip.name).then((result) => {
+      if (active && isPhoto(result?.image)) setResolvedCover(result.image);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [trip.destination, trip.name, trip.cover_image]);
+  const cover = resolvedCover;
   const totalTravelers = (trip.adults || 1) + (trip.children || 0);
   return (
     <Link to={`/trip/${trip.id}`} className="group block rounded-3xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition">
-      <div className="relative h-44 cover-img" style={{ backgroundImage: `url(${cover})` }}>
+      <div className="relative h-44 cover-img bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" style={cover ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,.52), rgba(0,0,0,.04)), url("${cover}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
         <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full capitalize ${STATUS_STYLES[status]}`}>
           {status}
