@@ -151,7 +151,50 @@ export default function AirplaneMode() {
         @keyframes airplane-drift { from { transform:translate3d(-1.5%,-1%,0) scale(1); } to { transform:translate3d(1.5%,1%,0) scale(1.04); } }
         @media(max-width:560px) { .airplane-cover { height:130px; margin:-16px -16px 14px; } .airplane-variant-card .airplane-cover { height:140px; margin:0 0 13px; } .airplane-content { padding-left:17px; padding-right:17px; } .airplane-game-grid { grid-template-columns:1fr; gap:10px; margin-top:21px; } .airplane-game-card { min-height:142px; padding:16px; } .airplane-game-icon { margin-bottom:12px; } .airplane-game-detail { margin-top:7px; } }
         @media(prefers-reduced-motion:reduce) { .airplane-wave { animation:none; } .airplane-game-card { transition:none; } }
-      `}</style>
+      `}
+        /* Editorial destination passport */
+        .airplane-destination-overlay { background:#f7f4ee; color:#202522; padding:0 0 56px; }
+        .airplane-destination-overlay .airplane-exit-button { position:sticky; top:max(12px,env(safe-area-inset-top)); left:16px; margin:14px 0 -58px 16px; background:rgba(24,59,53,.92); color:#f7f4ee; border-color:rgba(247,244,238,.35); }
+        .airplane-destination-inner { width:min(1060px,100%); margin:0 auto; padding:0 28px; }
+        .airplane-destination-inner > .airplane-eyebrow { color:#526f61; padding-top:24px; }
+        .airplane-destination-inner > .airplane-title { color:#183b35; font-family:Georgia,'Times New Roman',serif; font-size:clamp(2.8rem,8vw,6.6rem); font-weight:400; letter-spacing:-.065em; line-height:.92; max-width:900px; margin:22px 0 12px; }
+        .airplane-destination-inner > .airplane-description { color:#52635a; font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+        .airplane-destination-intro { max-width:720px; margin:18px 0 30px; color:#48534d; font-family:Georgia,'Times New Roman',serif; font-size:clamp(17px,2.4vw,23px); line-height:1.55; }
+        .airplane-passport-hero { position:relative; min-height:clamp(280px,46vw,500px); overflow:hidden; border-radius:4px; background:#183b35; margin:24px 0 38px; }
+        .airplane-passport-hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .airplane-passport-hero::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,24,20,.82),rgba(8,24,20,.04) 68%); pointer-events:none; }
+        .airplane-passport-hero-copy { position:absolute; z-index:1; left:clamp(20px,5vw,48px); right:24px; bottom:clamp(22px,5vw,42px); color:#fff; }
+        .airplane-passport-hero-copy span { display:block; font-size:10px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#e4d5b8; margin-bottom:10px; }
+        .airplane-passport-hero-copy h2 { margin:0; font-family:Georgia,'Times New Roman',serif; font-size:clamp(28px,5vw,52px); font-weight:400; letter-spacing:-.04em; }
+        .airplane-passport-hero-copy p { margin:9px 0 0; color:rgba(255,255,255,.82); font-size:13px; }
+        .airplane-destination-section { margin:42px 0; }
+        .airplane-destination-section h3 { display:flex; align-items:center; gap:10px; margin:0 0 18px; color:#183b35; font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+        .airplane-destination-section h3::after { content:""; height:1px; flex:1; background:#d8d1c3; }
+        .airplane-destination-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .airplane-destination-item { padding:20px; border:1px solid #e4ded2; border-radius:3px; background:#fffdf8; color:#202522; }
+        .airplane-destination-item strong { display:block; margin-bottom:8px; color:#183b35; font-family:Georgia,'Times New Roman',serif; font-size:20px; font-weight:400; line-height:1.2; }
+        .airplane-destination-item p { color:#59615b; font-size:13px; line-height:1.7; }
+        .airplane-destination-item img { height:clamp(150px,22vw,230px); margin:-20px -20px 17px; width:calc(100% + 40px); border-radius:0; object-fit:cover; }
+        .airplane-destination-item a { color:#356b56; font-weight:700; }
+        .airplane-fact-number { display:block; margin-bottom:12px; color:#a18a5d; font-size:10px; letter-spacing:.15em; font-weight:800; }
+        .airplane-destination-phrase { display:flex; flex-direction:column; gap:8px; }
+        .airplane-destination-phrase strong { font-family:inherit; font-size:17px; font-weight:650; }
+        .airplane-destination-phrase em { color:#a18a5d; font-size:12px; font-style:normal; }
+        .airplane-destination-challenge { background:#183b35; border-color:#183b35; color:#f7f4ee; }
+        .airplane-destination-challenge strong { color:#f7f4ee; }
+        .airplane-destination-challenge p { color:rgba(247,244,238,.78); }
+        .airplane-destination-footer { padding:22px 0 10px; border-top:1px solid #d8d1c3; color:#6d756e; font-size:11px; line-height:1.7; }
+        @media(max-width:600px) {
+          .airplane-destination-inner { padding:0 17px; }
+          .airplane-destination-inner > .airplane-eyebrow { padding-top:18px; }
+          .airplane-passport-hero { min-height:310px; margin:20px 0 30px; }
+          .airplane-destination-section { margin:32px 0; }
+          .airplane-destination-list { grid-template-columns:1fr; gap:10px; }
+          .airplane-destination-item { padding:17px; }
+          .airplane-destination-item img { margin:-17px -17px 15px; width:calc(100% + 34px); }
+        }
+
+      </style>
       {!selectedGame && (
         <>
           <svg className="airplane-waves" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -243,19 +286,29 @@ export default function AirplaneMode() {
         <section className="airplane-destination-overlay" aria-label="Pasaporte cultural">
           <button type="button" className="airplane-exit-button" onClick={() => setShowDestinationExperience(false)} aria-label="Volver al modo avión"><ArrowLeft size={21} /></button>
           <div className="airplane-destination-inner">
-            <div className="airplane-eyebrow"><Globe2 size={14} /> ELSEWHERE · DESTINATION FILE</div>
+            <div className="airplane-eyebrow"><Globe2 size={14} /> ELSEWHERE · CUADERNO DE DESTINO</div>
             <h1 className="airplane-title">{destinationExperience.content.destination || destinationExperience.destination}</h1>
             {destinationExperience.content.country && <p className="airplane-description">{destinationExperience.content.country}</p>}
             {destinationExperience.content.introduction && <p className="airplane-destination-intro">{destinationExperience.content.introduction}</p>}
-            {destinationExperience.content.quick_facts?.length > 0 && <section className="airplane-destination-section"><h3><Lightbulb size={13} style={{display:"inline",marginRight:6}}/>Curiosidades</h3><div className="airplane-destination-list">{destinationExperience.content.quick_facts.map((item,i)=><article className="airplane-destination-item" key={i}><p>{item.fact}</p>{item.source_urls?.[0] && <a href={item.source_urls[0]} target="_blank" rel="noreferrer">Fuente</a>}</article>)}</div></section>}
-            {destinationExperience.content.culture?.customs?.length > 0 && <section className="airplane-destination-section"><h3>Costumbres</h3><div className="airplane-destination-list">{destinationExperience.content.culture.customs.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.explanation}</p></article>)}</div></section>}
-            {destinationExperience.content.culture?.traditions?.length > 0 && <section className="airplane-destination-section"><h3>Tradiciones</h3><div className="airplane-destination-list">{destinationExperience.content.culture.traditions.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.explanation}</p></article>)}</div></section>}
-            {destinationExperience.content.culture?.food?.length > 0 && <section className="airplane-destination-section"><h3>Gastronomía</h3><div className="airplane-destination-list">{destinationExperience.content.culture.food.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.name}</strong><p>{item.explanation}</p></article>)}</div></section>}
-            {destinationExperience.content.language?.phrases?.length > 0 && <section className="airplane-destination-section"><h3><Languages size={13} style={{display:"inline",marginRight:6}}/>Idioma · {destinationExperience.content.language.name || "Frases útiles"}</h3><div className="airplane-destination-list">{destinationExperience.content.language.phrases.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.local}</strong><p>{item.meaning}{item.pronunciation ? " · "+item.pronunciation : ""}</p>{item.context && <p style={{marginTop:6}}>{item.context}</p>}</article>)}</div></section>}
-            {destinationExperience.content.places?.length > 0 && <section className="airplane-destination-section"><h3><MapPin size={13} style={{display:"inline",marginRight:6}}/>Lugares para descubrir</h3><div className="airplane-destination-list">{destinationExperience.content.places.map((item,i)=><article className="airplane-destination-item" key={i}>{item.image_url && <img loading="lazy" src={item.image_url} alt={item.name} /> }<strong>{item.name}</strong>{item.category && <p>{item.category}</p>}<p style={{marginTop:6}}>{item.why_it_matters}</p>{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}</article>)}</div></section>}
-            {destinationExperience.content["3d_scenes"]?.length > 0 && <section className="airplane-destination-section"><h3>Escenas preparadas para explorar en 3D</h3><div className="airplane-destination-list">{destinationExperience.content["3d_scenes"].map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.scene_brief}</p></article>)}</div><p className="airplane-offline-note">Estas son descripciones de escenas, no modelos 3D interactivos todavía.</p></section>}
-            {destinationExperience.content.challenges?.length > 0 && <section className="airplane-destination-section"><h3>Reto de destino</h3><div className="airplane-destination-list">{destinationExperience.content.challenges.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.question}</p><p style={{marginTop:8}}>{item.options.join(" · ")}</p><p style={{marginTop:8}}>{item.explanation}</p></article>)}</div></section>}
-            <p className="airplane-offline-note">Guía generada y guardada. Las imágenes pueden necesitar conexión si no se han almacenado en caché.</p>
+            {destinationExperience.content.places?.[0]?.image_url && (
+              <div className="airplane-passport-hero">
+                <img src={destinationExperience.content.places[0].image_url} alt={destinationExperience.content.places[0].name || destinationExperience.destination} />
+                <div className="airplane-passport-hero-copy">
+                  <span>Una primera mirada</span>
+                  <h2>{destinationExperience.content.places[0].name || destinationExperience.destination}</h2>
+                  {destinationExperience.content.places[0].category && <p>{destinationExperience.content.places[0].category}</p>}
+                </div>
+              </div>
+            )}
+            {destinationExperience.content.quick_facts?.length > 0 && <section className="airplane-destination-section"><h3><Lightbulb size={14}/> Pequeños grandes descubrimientos</h3><div className="airplane-destination-list">{destinationExperience.content.quick_facts.map((item,i)=><article className="airplane-destination-item" key={i}><span className="airplane-fact-number">DATO {String(i+1).padStart(2,"0")}</span><p>{item.fact}</p>{item.source_urls?.[0] && <a href={item.source_urls[0]} target="_blank" rel="noreferrer">Ver fuente ↗</a>}</article>)}</div></section>}
+            {destinationExperience.content.places?.length > 0 && <section className="airplane-destination-section"><h3><MapPin size={14}/> Lugares con historia</h3><div className="airplane-destination-list">{destinationExperience.content.places.map((item,i)=><article className="airplane-destination-item" key={i}>{item.image_url && <img loading="lazy" src={item.image_url} alt={item.name || "Lugar de destino"} /> }<strong>{item.name}</strong>{item.category && <p>{item.category}</p>}{item.why_it_matters && <p>{item.why_it_matters}</p>}{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer">Explorar fuente ↗</a>}</article>)}</div></section>}
+            {destinationExperience.content.culture?.customs?.length > 0 && <section className="airplane-destination-section"><h3>Cómo se vive aquí</h3><div className="airplane-destination-list">{destinationExperience.content.culture.customs.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.explanation}</p></article>)}</div></section>}
+            {destinationExperience.content.culture?.traditions?.length > 0 && <section className="airplane-destination-section"><h3>Tradiciones que perduran</h3><div className="airplane-destination-list">{destinationExperience.content.culture.traditions.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.explanation}</p></article>)}</div></section>}
+            {destinationExperience.content.culture?.food?.length > 0 && <section className="airplane-destination-section"><h3>Qué merece probarse</h3><div className="airplane-destination-list">{destinationExperience.content.culture.food.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.name}</strong><p>{item.explanation}</p></article>)}</div></section>}
+            {destinationExperience.content.language?.phrases?.length > 0 && <section className="airplane-destination-section"><h3><Languages size={14}/> Palabras para llevarte</h3><div className="airplane-destination-list">{destinationExperience.content.language.phrases.map((item,i)=><article className="airplane-destination-item airplane-destination-phrase" key={i}><strong>{item.local}</strong><p>{item.meaning}</p>{item.pronunciation && <em>Pronunciación: {item.pronunciation}</em>}{item.context && <p>{item.context}</p>}</article>)}</div></section>}
+            {destinationExperience.content["3d_scenes"]?.length > 0 && <section className="airplane-destination-section"><h3>Escenarios por descubrir</h3><div className="airplane-destination-list">{destinationExperience.content["3d_scenes"].map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.scene_brief}</p></article>)}</div><p className="airplane-destination-footer">Estas fichas describen posibles escenas; todavía no son modelos 3D interactivos ni recorridos virtuales.</p></section>}
+            {destinationExperience.content.challenges?.length > 0 && <section className="airplane-destination-section"><h3>Comprueba lo que has descubierto</h3><div className="airplane-destination-list">{destinationExperience.content.challenges.map((item,i)=><article className="airplane-destination-item airplane-destination-challenge" key={i}><span className="airplane-fact-number">RETO {String(i+1).padStart(2,"0")}</span><strong>{item.title}</strong><p>{item.question}</p>{Array.isArray(item.options) && <p>{item.options.join("  ·  ")}</p>}<p>{item.explanation}</p></article>)}</div></section>}
+            <p className="airplane-destination-footer">Cuaderno preparado para este destino. Los enlaces externos necesitan conexión; la disponibilidad sin conexión de cada fotografía depende de que el dispositivo haya podido guardarla.</p>
           </div>
         </section>
       )}
