@@ -43,10 +43,18 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const messages = Array.isArray(body?.messages) ? body.messages : [];
     if (!messages.length || messages.length > 20) return json({ error: "Envía entre 1 y 20 mensajes de contexto." }, 400);
-    const safeMessages = messages.map((message: any) => ({
-      role: message?.role === "assistant" ? "assistant" : "user",
-      content: String(message?.content || "").trim().slice(0, 4000),
-    })).filter((message: any) => message.content);
+    const safeMessages = messages.map((message: any) => {
+      const role = message?.role === "assistant" ? "assistant" : "user";
+      if (role === "user" && Array.isArray(message?.content)) {
+        const parts = message.content.slice(0, 6).map((part: any) => {
+          if (part?.type === "text") return { type: "text", text: String(part.text || "").slice(0, 4000) };
+          if (part?.type === "image_url" && isHttpUrl(part?.image_url?.url)) return { type: "image_url", image_url: { url: String(part.image_url.url) } };
+          return null;
+        }).filter(Boolean);
+        return { role, content: parts };
+      }
+      return { role, content: String(message?.content || "").trim().slice(0, 4000) };
+    }).filter((message: any) => Array.isArray(message.content) ? message.content.length > 0 : Boolean(message.content));
     if (!safeMessages.length || safeMessages[safeMessages.length - 1].role !== "user") return json({ error: "El último mensaje debe ser tuyo." }, 400);
 
     const app = {
@@ -356,12 +364,14 @@ Deno.serve(async (req) => {
     let conversation: any[] = [{ role: "system", content: system + personalizationContext }, ...safeMessages];
     const actionResults: any[] = [];
     const recommendationResults: any[] = [];
+    const hasImageInput = safeMessages.some((message: any) => Array.isArray(message.content) && message.content.some((part: any) => part?.type === "image_url"));
+    const candidateModels = hasImageInput ? ["meta-llama/llama-4-scout-17b-16e-instruct"] : ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
     for (let round = 0; round < 4; round++) {
       // Si el modelo grande alcanza su límite, probar el modelo de 20B antes de fallar.
       let response: Response | null = null;
       let result: any = {};
       let activeModel = "openai/gpt-oss-120b";
-      for (const model of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
+      for (const model of candidateModels) {
         activeModel = model;
         response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
@@ -369,7 +379,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ model, messages: conversation, tools, tool_choice: "auto", parallel_tool_calls: false, temperature: 0.2, max_completion_tokens: 1800 }),
         });
         result = await response.json().catch(() => ({}));
-        if (response.ok || response.status !== 429 || model === "openai/gpt-oss-20b") break;
+        if (response.ok || response.status !== 429 || model === candidateModels[candidateModels.length - 1]) break;
         console.warn("Groq primary model rate-limited; trying fallback model.");
       }
       if (!response || !response.ok) {
