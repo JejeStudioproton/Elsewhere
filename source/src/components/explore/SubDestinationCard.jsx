@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Plus } from "lucide-react";
+import { MapPin, Plus, Bookmark, BookmarkCheck } from "lucide-react";
+import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolvePlaceImage } from "@/lib/placeImages";
@@ -15,6 +16,8 @@ function formatPopulation(n) {
 export default function SubDestinationCard({ dest }) {
   const [img, setImg] = useState(null);
   const [addToTripOpen, setAddToTripOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -37,8 +40,10 @@ export default function SubDestinationCard({ dest }) {
         </p>
       </div>
       </Link>
-      <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={`Crear viaje con ${dest.name}`} title="Planificar viaje" className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Plus className="h-4 w-4" /></button>
+      <button type="button" onClick={() => setSaveOpen(true)} aria-label={`Guardar ${dest.name}`} title="Guardar lugar" className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{isSaved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}</button>
+      <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={`Planificar viaje con ${dest.name}`} title="Planificar viaje" className="absolute bottom-3 left-3 right-3 z-20 inline-flex h-9 items-center justify-center gap-2 rounded-full border border-white/70 bg-white/95 px-3 text-xs font-semibold text-[#183B35] shadow-sm transition hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Plus className="h-4 w-4" /> Planificar viaje</button>
       <AddToTripDialog place={destinationPlace} open={addToTripOpen} onOpenChange={setAddToTripOpen} />
+      <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={(open) => { setSaveOpen(open); if (!open) setIsSaved(true); }} />
     </div>
   );
 }
