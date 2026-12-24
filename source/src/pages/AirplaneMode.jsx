@@ -114,6 +114,7 @@ export default function AirplaneMode() {
                   <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
                     <span className="airplane-cover">
                       
+                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.jpeg`} alt="Captura real de Snake" />
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
@@ -130,9 +131,9 @@ export default function AirplaneMode() {
                 <div className="airplane-game-grid" aria-label="Variaciones de Snake">
                   {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
                     <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => { setShowPlayingPreview(true); setSelectedGame(game.id); }}>
-                      <span className="airplane-cover" style={{ background: index === 0 ? "radial-gradient(ellipse at 70% 25%,#7255b7,#17162f 65%,#080b18)" : index === 1 ? "radial-gradient(ellipse at 70% 25%,#2b8cc0,#10263d 65%,#080b18)" : index === 2 ? "radial-gradient(ellipse at 70% 25%,#398d78,#102c2b 65%,#080b18)" : "radial-gradient(ellipse at 70% 25%,#b58a42,#352614 65%,#080b18)" }}>
-                        
-                        <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
+                      <span className="airplane-cover">
+                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id}.jpeg`} alt={`Captura real de ${game.title}`} />
+                         <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
                       </span>
                       <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
                       <span className="airplane-game-subtitle">{game.id === "carry-on" ? "Pixel challenge" : game.subtitle}</span>
