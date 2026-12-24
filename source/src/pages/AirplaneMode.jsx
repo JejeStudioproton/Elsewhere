@@ -127,6 +127,12 @@ export default function AirplaneMode() {
                     <span className="airplane-game-subtitle">4 minijuegos sin conexión</span>
                     <span className="airplane-game-detail">2048, Serpiente, Memoria y Palabra del día en una sola colección.</span>
                   </button>
+                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("dodge-runner")}>
+                    <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/dodge-runner.png`} alt="Portada del juego Dodge Runner" /><span className="airplane-cover-label">ELSEWHERE · DODGE</span></span>
+                    <span className="airplane-game-name">Dodge Runner</span>
+                    <span className="airplane-game-subtitle">Reflejos y esquiva</span>
+                    <span className="airplane-game-detail">Esquiva los obstáculos y sobrevive el máximo tiempo posible, también sin conexión.</span>
+                  </button>
                   <button type="button" className="airplane-game-card airplane-mental-card" onClick={() => setSelectedGame("offline-logic")}>
                     <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/offline-logic.png`} alt="Captura real del juego de lógica" /><span className="airplane-cover-label">ELSEWHERE · LOGIC</span></span>
                     <span className="airplane-game-name">Lógica de viaje</span>
@@ -184,7 +190,7 @@ export default function AirplaneMode() {
           <iframe
             key={selectedGame}
             className="airplane-game-frame"
-            title={selectedGame === "offline-logic" ? "Lógica de viaje" : selectedGame === "pocket-arcade" ? "Pocket Arcade" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
+            title={selectedGame === "offline-logic" ? "Lógica de viaje" : selectedGame === "pocket-arcade" ? "Pocket Arcade" : selectedGame === "dodge-runner" ? "Dodge Runner" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
             src={`${import.meta.env.BASE_URL}airplane-games/${selectedGame}/index.html`}
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
