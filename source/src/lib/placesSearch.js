@@ -127,35 +127,66 @@ async function searchPlacesInBrowser(query) {
 export async function searchPlaces(query) {
   const cleanQuery = typeof query === "string" ? query.trim().slice(0, 120) : "";
   if (cleanQuery.length < 2) return [];
-  try {
-    const res = await base44.functions.invoke("searchPlaces", { query: cleanQuery });
-    if (res.data?.error) throw new Error(res.data.error);
-    return Array.isArray(res.data?.results) ? res.data.results : [];
-  } catch (error) {
-    console.error("Place search backend failed; trying browser geocoding fallback:", error);
 
-    try {
-      const results = await searchPlacesInBrowser(cleanQuery);
-      if (results.length) return results;
-    } catch (fallbackError) {
-      console.error("Browser place search fallback failed:", fallbackError);
+  // Combine the curated/backend search with public geocoding results. Different
+  // providers often know different places with the same or a similar name.
+  const [backendResult, geographicResult] = await Promise.allSettled([
+    (async () => {
+      const res = await base44.functions.invoke("searchPlaces", { query: cleanQuery });
+      if (res.data?.error) throw new Error(res.data.error);
+      return Array.isArray(res.data?.results) ? res.data.results : [];
+    })(),
+    searchPlacesInBrowser(cleanQuery),
+  ]);
+
+  const backendPlaces = backendResult.status === "fulfilled" ? backendResult.value : [];
+  const geographicPlaces = geographicResult.status === "fulfilled" ? geographicResult.value : [];
+  const combined = [...backendPlaces, ...geographicPlaces];
+
+  // De-duplicate the same feature across providers, but preserve distinct
+  // places that share a name when their coordinates differ.
+  const seenIds = new Set();
+  const seenLocations = new Set();
+  const normalize = (value) => String(value || "")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const unique = combined.filter((place) => {
+    const id = String(place.place_id || place.id || "").toLowerCase();
+    if (id && seenIds.has(id)) return false;
+    if (id) seenIds.add(id);
+
+    const name = normalize(place.name);
+    const lat = Number(place.latitude ?? place.lat);
+    const lng = Number(place.longitude ?? place.lng);
+    if (name && Number.isFinite(lat) && Number.isFinite(lng)) {
+      // Coordinates rounded to three decimals (~100 m) collapse provider
+      // duplicates without merging same-named places in other cities.
+      const locationKey = `${name}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
+      if (seenLocations.has(locationKey)) return false;
+      seenLocations.add(locationKey);
     }
+    return Boolean(place.name);
+  });
 
-    // Supabase FunctionsHttpError exposes the original Response as context.
-    let serverMessage = "";
+  // Prefer curated matches first, then append the distinct geographic matches.
+  if (unique.length) return unique.slice(0, 12);
+
+  const backendError = backendResult.status === "rejected" ? backendResult.reason : null;
+  const geographicError = geographicResult.status === "rejected" ? geographicResult.reason : null;
+  const error = geographicError || backendError;
+  if (error) {
     const status = error?.context?.status;
+    let serverMessage = "";
     try {
       const response = error?.context;
       if (response && typeof response.clone === "function") {
         const body = await response.clone().json();
         if (typeof body?.error === "string") serverMessage = body.error;
       }
-    } catch {
-      // The response may not contain JSON; fall back to the SDK error.
-    }
-
+    } catch { /* Use the SDK error when the response is not JSON. */ }
     const detail = serverMessage || error?.message || "Error desconocido";
     const statusText = status ? ` (HTTP ${status})` : "";
     throw new Error(`Error al buscar lugares${statusText}: ${detail}`);
   }
+  return [];
 }
