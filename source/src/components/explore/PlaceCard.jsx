@@ -91,7 +91,7 @@ export default function PlaceCard({ place, saved, onSave }) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-border/70 bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_18px_45px_-24px_rgba(24,59,53,0.38)]">
       <div className="relative">
-        <Link to={to} state={linkState} aria-label={place.name} className="relative block h-52 overflow-hidden bg-muted sm:h-56">
+        <Link to={to} state={linkState} aria-label={place.name} className="relative block h-44 overflow-hidden bg-muted sm:h-48">
           {imageLoading && <div aria-hidden="true" className="absolute inset-0 z-10 animate-pulse bg-gradient-to-br from-muted via-muted/60 to-muted" />}
           {displayImg ? (
             <img
@@ -128,16 +128,16 @@ export default function PlaceCard({ place, saved, onSave }) {
         <button
           type="button"
           onClick={() => onSave?.(place)}
-          aria-label={saved ? `Quitar ${place.name} de guardados` : `Guardar ${place.name}`}
+          aria-label={saved ? (language === "Spanish" ? `Quitar ${place.name} de guardados` : `Remove ${place.name} from saved places`) : (language === "Spanish" ? `Guardar ${place.name}` : `Save ${place.name}`)}
           aria-pressed={Boolean(saved)}
-          title={saved ? "Guardado" : "Guardar lugar"}
+          title={saved ? (language === "Spanish" ? "Guardado" : "Saved") : (language === "Spanish" ? "Guardar lugar" : "Save place")}
           className="absolute right-3.5 top-3.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           <Bookmark className={`h-[18px] w-[18px] ${saved ? "fill-[#183B35]" : ""}`} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <Link to={to} state={linkState} className="group/title block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <h3 className="line-clamp-2 text-[1.05rem] font-semibold leading-snug tracking-[-0.025em] text-foreground transition-colors group-hover/title:text-primary sm:text-lg">
             {travelLabel(place.name, language)}
@@ -149,8 +149,8 @@ export default function PlaceCard({ place, saved, onSave }) {
             </p>
           )}
         </Link>
-        <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={`Crear viaje o añadir ${place.name} a un viaje`} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <Plus className="h-4 w-4" aria-hidden="true" /> Planificar viaje
+        <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={language === "Spanish" ? `Crear viaje o añadir ${place.name} a un viaje` : `Create a trip or add ${place.name} to a trip`} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Plus className="h-4 w-4" aria-hidden="true" /> {t("nav.planTrip")}
         </button>
         {hasMeta && (
           <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 pt-3.5 mt-4 text-xs text-muted-foreground">
