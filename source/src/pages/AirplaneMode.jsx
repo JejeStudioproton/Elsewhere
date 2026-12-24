@@ -176,7 +176,6 @@ export default function AirplaneMode() {
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
           />
-          {showPlayingPreview && <aside className="airplane-playing-preview" aria-label="Imagen del juego en curso"><img src={`${import.meta.env.BASE_URL}airplane-games/previews/${selectedGame}.jpeg`} alt={`Imagen de ${GAMES.find((game) => game.id === selectedGame)?.title || "juego"} mientras juegas`} /><div className="airplane-playing-preview-caption">{GAMES.find((game) => game.id === selectedGame)?.title || "Snake"}</div><button type="button" className="airplane-playing-preview-close" aria-label="Ocultar imagen del juego" onClick={() => setShowPlayingPreview(false)}>×</button></aside>}
           <button type="button" className="airplane-game-back" onClick={() => { setSelectedGame(null); setShowPlayingPreview(true); }}><ArrowLeft size={17} /> Volver a juegos</button>
         </section>
       )}
