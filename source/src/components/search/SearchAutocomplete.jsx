@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, MapPin, Loader2, X, Globe2, Landmark, Building2, Map,
-  Compass, ArrowUpRight, Mic, MicOff,
+  Compass, ArrowUpRight, Mic, MicOff, Bookmark, Plus,
 } from "lucide-react";
 import { searchPlaces } from "@/lib/placesSearch";
 import { useI18n } from "@/lib/I18nContext";
 import { resolveImageForPlace } from "@/lib/placeImages";
+import AddToTripDialog from "@/components/AddToTripDialog";
+import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 
 export default function SearchAutocomplete({ placeholder, autoFocus = false, onSelect, dataTour }) {
   const { t, language } = useI18n();
@@ -260,6 +262,8 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
 
 function SearchResultOption({ place, highlighted, onSelect, onHover, t }) {
   const [photo, setPhoto] = useState(place.image || null);
+  const [addToTripOpen, setAddToTripOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
   const type = String(place.type || place.category || "place").toLowerCase();
   const Icon = ["country", "continent"].includes(type) ? Globe2
     : ["city", "town", "village", "municipality", "region", "state", "county"].includes(type) ? Building2
@@ -275,14 +279,21 @@ function SearchResultOption({ place, highlighted, onSelect, onHover, t }) {
     return () => { active = false; };
   }, [place.id, place.name, place.destination, place.image]);
 
+  const placeForActions = { ...place, id: String(place.id || place.place_id || `place-${place.name}`), name: place.name, destination: place.destination || place.country || "", image: photo || place.image || null, latitude: place.latitude ?? place.lat ?? null, longitude: place.longitude ?? place.lng ?? null };
   return (
-    <li>
-      <button type="button" role="option" aria-selected={highlighted} onClick={onSelect} onMouseEnter={onHover} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors ${highlighted ? "bg-secondary/70" : "hover:bg-secondary/45"}`}>
-        {photo ? <span className="w-12 h-12 rounded-xl shrink-0 border border-border/60 overflow-hidden bg-secondary/30"><img src={photo} alt="" loading="lazy" className="w-full h-full object-cover" /></span> : <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${highlighted ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/45 border-border/60 text-muted-foreground"}`}><Icon className="w-[18px] h-[18px]" /></span>}
-        <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium text-foreground truncate">{place.name}</span><span className="block text-xs text-muted-foreground mt-1 truncate">{description || place.full_name || t("search.place")}</span></span>
-        {place.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">{t("search.selection")}</span>}
-        <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlighted ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
-      </button>
+    <li className="rounded-xl border border-transparent hover:border-border/70">
+      <div className={`flex items-center gap-1 rounded-xl px-2 transition-colors ${highlighted ? "bg-secondary/70" : "hover:bg-secondary/45"}`} onMouseEnter={onHover}>
+        <button type="button" role="option" aria-selected={highlighted} onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left">
+          {photo ? <span className="w-12 h-12 rounded-xl shrink-0 border border-border/60 overflow-hidden bg-secondary/30"><img src={photo} alt="" loading="lazy" className="w-full h-full object-cover" /></span> : <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${highlighted ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/45 border-border/60 text-muted-foreground"}`}><Icon className="w-[18px] h-[18px]" /></span>}
+          <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium text-foreground truncate">{place.name}</span><span className="block text-xs text-muted-foreground mt-1 truncate">{description || place.full_name || t("search.place")}</span></span>
+          {place.source === "database" && <span className="text-[9px] uppercase tracking-[0.12em] font-semibold text-primary shrink-0">{t("search.selection")}</span>}
+          <ArrowUpRight className={`w-4 h-4 shrink-0 transition-all ${highlighted ? "text-primary translate-x-0 opacity-100" : "text-muted-foreground/50 opacity-0 -translate-x-1"}`} />
+        </button>
+        <button type="button" aria-label={`Guardar ${place.name}`} title="Guardar lugar" onClick={() => setSaveOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card text-primary transition hover:bg-secondary"><Bookmark className="h-4 w-4" /></button>
+        <button type="button" aria-label={`Planificar viaje con ${place.name}`} title="Planificar viaje" onClick={() => setAddToTripOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary transition hover:bg-primary/10"><Plus className="h-4 w-4" /></button>
+      </div>
+      <AddToTripDialog place={placeForActions} open={addToTripOpen} onOpenChange={setAddToTripOpen} />
+      <SaveToCollectionDialog place={placeForActions} open={saveOpen} onOpenChange={setSaveOpen} />
     </li>
   );
 }
