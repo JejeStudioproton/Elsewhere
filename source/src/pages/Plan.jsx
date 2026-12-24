@@ -37,6 +37,8 @@ export default function Plan() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [destImage, setDestImage] = useState("");
+  const [tutorialDemo, setTutorialDemo] = useState(false);
+  const [tutorialDestinationQuery, setTutorialDestinationQuery] = useState("");
 
   // Pre-fill trip style from saved preferences — not asking again, just
   // letting the user override for this specific trip.
@@ -81,6 +83,74 @@ export default function Plan() {
     }).finally(() => { if (active) setFriendsLoading(false); });
     return () => { active = false; };
   }, [user?.id]);
+
+  useEffect(() => {
+    const resetDemo = () => {
+      setTutorialDemo(false);
+      setTutorialDestinationQuery("");
+      setStep(0);
+      setQuickMode(false);
+      setSelectedFriendIds([]);
+      setDestImage("");
+      setForm({
+        name: "", destination: "", destination_type: "", destination_country: "",
+        destination_lat: null, destination_lng: null, destination_bbox: null, destination_place_id: "",
+        start_date: "", end_date: "", adults: 2, children: 0, children_ages: [],
+        travelers: [{ name: "", pays: true }, { name: "", pays: true }],
+        transport_to_destination: "", local_transport: "", already_planned: "", total_budget: 0,
+        currency: pref?.currency || "EUR", budget: pref?.budget || "",
+        interests: pref?.interests || [], pace: pref?.pace || "",
+        accommodation_preference: pref?.accommodation_preference || "any",
+        food_preferences: pref?.food_preferences || [], must_see_places: [],
+        special_requirements: "", cover_image: "",
+      });
+    };
+    const handleTutorialStep = (event) => {
+      const key = event.detail?.key;
+      if (!["planIntro", "planDestination", "planDates", "planTravellers", "planBudget", "planPreferences", "planReview"].includes(key)) return;
+      setTutorialDemo(true);
+      const destinationStep = ["planIntro", "planDestination", "planDates"].includes(key);
+      setTutorialDestinationQuery(destinationStep ? "Barcelona" : "");
+      const example = {
+        name: "Escapada a Barcelona",
+        destination: "Barcelona",
+        destination_type: "city",
+        destination_country: "España",
+        destination_lat: 41.3874,
+        destination_lng: 2.1686,
+        destination_bbox: null,
+        destination_place_id: "tutorial-example-barcelona",
+        start_date: "2027-05-10",
+        end_date: "2027-05-14",
+        adults: 2,
+        children: 1,
+        children_ages: [10],
+        travelers: [{ name: "Alex", pays: true }, { name: "Sam", pays: true }, { name: "Jamie", pays: false }],
+        transport_to_destination: "plane",
+        local_transport: "public_transport",
+        already_planned: "Vuelo de ejemplo · visita a la Sagrada Familia · paseo por el Park Güell",
+        total_budget: 1200,
+        currency: "EUR",
+        budget: BUDGETS.find((value) => /moderate|mid|medio|equilibrado/i.test(String(value))) || BUDGETS[1] || "",
+        interests: INTERESTS.slice(0, 2),
+        pace: PACES[1] || "",
+        accommodation_preference: ACCOMMODATION_TYPES[0] || "any",
+        food_preferences: FOOD_PREFS.slice(0, 1),
+        must_see_places: ["Sagrada Familia", "Park Güell"],
+        special_requirements: "Ejemplo: alojamiento cerca del transporte público.",
+        cover_image: "",
+      };
+      setForm((current) => ({ ...current, ...example }));
+      setStep(key === "planTravellers" ? 1 : key === "planBudget" ? 2 : key === "planPreferences" ? 3 : key === "planReview" ? 4 : 0);
+      setError("");
+    };
+    window.addEventListener("elsewhere:tutorial-step", handleTutorialStep);
+    window.addEventListener("elsewhere:tutorial-reset", resetDemo);
+    return () => {
+      window.removeEventListener("elsewhere:tutorial-step", handleTutorialStep);
+      window.removeEventListener("elsewhere:tutorial-reset", resetDemo);
+    };
+  }, [pref]);
 
   // When a destination is selected from search, store the FULL geographic
   // metadata — not just a string. This is what ensures the itinerary
@@ -188,7 +258,7 @@ export default function Plan() {
 
   return (
     <div className="max-w-2xl mx-auto pt-2 pb-4">
-      <div className="text-center mb-8">
+      {tutorialDemo && <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-sm text-muted-foreground" role="status">{language === "Spanish" ? "Ejemplo del tutorial: estos datos son ficticios y se borrarán al terminar la guía. No se creará ningún viaje." : "Tutorial example: these details are sample data and will be cleared when the guide ends. No trip will be created."}</div>}\n      <div className="text-center mb-8">
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">{t("nav.plan")}</p>
         <h1 data-tour="plan-title" className="font-display text-3xl md:text-4xl font-medium mt-2">{t("plan.title")}</h1>
         <p className="text-muted-foreground mt-2">{t("plan.subtitle")}</p>
@@ -404,7 +474,7 @@ export default function Plan() {
         {step < STEPS.length - 1 ? (
           <Button onClick={next}>{t("common.continue")} <ArrowRight className="w-4 h-4 ml-1" /></Button>
         ) : (
-          <Button onClick={createTrip} disabled={saving}>{saving ? t("plan.creating") : t("plan.createTrip")}</Button>
+          <Button onClick={createTrip} disabled={saving || tutorialDemo}>{tutorialDemo ? (language === "Spanish" ? "Ejemplo del tutorial" : "Tutorial example") : saving ? t("plan.creating") : t("plan.createTrip")}</Button>
         )}
       </div>
     </div>
