@@ -234,7 +234,7 @@ export default function Profile() {
           { to: "/saved", icon: Heart, label: t("saved.title"), sub: `${collections.length} ${t("profile.collections").toLowerCase()}` },
           { to: "/map", icon: Globe, label: t("explore.map"), sub: t("explore.subtitle") },
           { to: "/community", icon: Images, label: "Comunidad", sub: "Publica fotos y momentos de viaje con tus amigos", tour: "profile-community" },
-          { to: "/groq-chat", icon: Bot, label: "Hablar con Groq", sub: "Pregunta a la IA y prepara tus viajes", tour: "profile-ai" },
+          { to: "/groq-chat", icon: Bot, label: "Elsewhere AI", sub: "Pregunta a la IA y prepara tus viajes", tour: "profile-ai" },
         ].map((item) => (
           <Link key={item.to} to={item.to} data-tour={item.tour} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
             <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center shrink-0">
