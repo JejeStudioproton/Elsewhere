@@ -202,6 +202,15 @@ export default function NewUserTutorial({ open, onClose }) {
   const copy = COPY[language] || COPY.English;
   const step = STEPS[index];
   const finalStep = index === STEPS.length - 1;
+  const closeTutorial = () => {
+    window.dispatchEvent(new CustomEvent("elsewhere:tutorial-reset"));
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new CustomEvent("elsewhere:tutorial-step", { detail: { key: step.key } }));
+  }, [open, step.key]);
 
   useEffect(() => {
     if (!open) { setIndex(0); setTargetRect(null); return undefined; }
@@ -276,7 +285,7 @@ export default function NewUserTutorial({ open, onClose }) {
     }
   };
   const advance = () => {
-    if (finalStep) { onClose(); navigate("/home"); return; }
+    if (finalStep) { closeTutorial(); navigate("/home"); return;
     goTo(index + 1);
   };
 
@@ -316,7 +325,7 @@ export default function NewUserTutorial({ open, onClose }) {
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <span className="text-[10px] font-semibold tracking-[0.16em] text-[#64736B]">{copy.step} · {String(index + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}</span>
-          <button type="button" onClick={onClose} aria-label={copy.close} className="rounded-full p-2 text-[#64736B] transition hover:bg-black/5 hover:text-[#202522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#183B35]">
+          <button type="button" onClick={closeTutorial} aria-label={copy.close} className="rounded-full p-2 text-[#64736B] transition hover:bg-black/5 hover:text-[#202522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#183B35]">
             <X className="h-4 w-4" />
           </button>
         </div>
