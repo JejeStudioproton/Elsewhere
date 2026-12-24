@@ -84,7 +84,7 @@ export default function PlaceCard({ place, saved, onSave }) {
   const displayImg = img;
   const categoryKey = `category.${place.category}`;
   const translatedCategory = t(categoryKey);
-  const categoryLabel = translatedCategory === categoryKey ? place.category : translatedCategory;
+  const categoryLabel = travelLabel(translatedCategory === categoryKey ? place.category : translatedCategory, language);
   const locationLabel = place.destination || place.country || place.address || "";
   const hasMeta = Boolean(place.estimated_duration || place.price_level > 0);
 
@@ -115,7 +115,7 @@ export default function PlaceCard({ place, saved, onSave }) {
               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
             />
           ) : (
-            <div aria-label="Buscando fotografía real del destino" className="absolute inset-0 bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />
+            <div aria-label={language === "Spanish" ? "Buscando una fotografía real del lugar" : "Finding a real photo of this place"} className="absolute inset-0 bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />
           )}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
           <span className="absolute left-3.5 top-3.5 max-w-[75%] truncate rounded-full border border-white/35 bg-white/95 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#183B35] shadow-sm backdrop-blur">
