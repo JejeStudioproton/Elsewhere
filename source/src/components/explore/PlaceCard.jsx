@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, MapPin, Clock, ArrowUpRight } from "lucide-react";
+import { Bookmark, MapPin, Clock, ArrowUpRight, Plus } from "lucide-react";
 import { priceDots } from "@/lib/constants";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveImageForPlace } from "@/lib/placeImages";
