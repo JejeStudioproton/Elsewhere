@@ -148,7 +148,7 @@ export async function searchPlaces(query) {
   const seenIds = new Set();
   const seenLocations = new Set();
   const normalize = (value) => String(value || "")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const unique = combined.filter((place) => {
     const id = String(place.place_id || place.id || "").toLowerCase();
