@@ -285,14 +285,14 @@ export default function NewUserTutorial({ open, onClose }) {
     }
   };
   const advance = () => {
-    if (finalStep) { closeTutorial(); navigate("/home"); return;
+    if (finalStep) { closeTutorial(); navigate("/home"); return; }
     goTo(index + 1);
   };
 
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === "Escape") { onClose(); return; }
+      if (event.key === "Escape") { closeTutorial(); return; }
       const active = document.activeElement;
       const editing = active && (active.matches("input, textarea, select") || active.isContentEditable);
       if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -344,7 +344,7 @@ export default function NewUserTutorial({ open, onClose }) {
                 <ArrowLeft className="h-3 w-3" />{copy.back}
               </button>
             )}
-            <button type="button" onClick={onClose} className="rounded-lg px-2.5 py-2 text-xs text-[#747B76] transition hover:bg-black/5 hover:text-[#202522]">{copy.skip}</button>
+            <button type="button" onClick={closeTutorial} className="rounded-lg px-2.5 py-2 text-xs text-[#747B76] transition hover:bg-black/5 hover:text-[#202522]">{copy.skip}</button>
           </div>
           <button type="button" onClick={advance} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#183B35] px-3.5 py-2.5 text-xs font-medium text-white transition hover:bg-[#244D45] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#183B35] focus-visible:ring-offset-2">
             {finalStep ? copy.finish : copy.next}<ArrowRight className="h-3.5 w-3.5" />
