@@ -171,7 +171,7 @@ export default function Profile() {
 
 
       {/* Airplane mode requires explicit confirmation before opening. */}
-      <section className="rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 flex items-center gap-4">
+      <section data-tour="profile-airplane" className="rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <h2 className="font-medium">Modo avión</h2>
           <p className="mt-1 text-sm text-muted-foreground">Una pantalla tranquila, sin menús ni distracciones.</p>
@@ -233,10 +233,10 @@ export default function Profile() {
           { to: "/trips", icon: Luggage, label: t("nav.trips"), sub: `${upcoming} ${t("profile.upcoming").toLowerCase()} · ${past} ${t("profile.past").toLowerCase()}` },
           { to: "/saved", icon: Heart, label: t("saved.title"), sub: `${collections.length} ${t("profile.collections").toLowerCase()}` },
           { to: "/map", icon: Globe, label: t("explore.map"), sub: t("explore.subtitle") },
-          { to: "/community", icon: Images, label: "Comunidad", sub: "Publica fotos y momentos de viaje con tus amigos" },
-          { to: "/groq-chat", icon: Bot, label: "Hablar con Groq", sub: "Pregunta a la IA y prepara tus viajes" },
+          { to: "/community", icon: Images, label: "Comunidad", sub: "Publica fotos y momentos de viaje con tus amigos", tour: "profile-community" },
+          { to: "/groq-chat", icon: Bot, label: "Hablar con Groq", sub: "Pregunta a la IA y prepara tus viajes", tour: "profile-ai" },
         ].map((item) => (
-          <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
+          <Link key={item.to} to={item.to} data-tour={item.tour} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
             <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center shrink-0">
               <item.icon className="w-5 h-5 text-primary" strokeWidth={1.5} />
             </div>
@@ -252,8 +252,8 @@ export default function Profile() {
       {/* Profile sections open on dedicated screens instead of expanding inline. */}
       <div className="rounded-3xl bg-card border border-border divide-y divide-border overflow-hidden">
         {[
-          { to: "/friends", icon: Users, label: "Amigos", sub: "Busca usuarios y comparte viajes" },
-          { to: "/account-settings", icon: Settings, label: "Cuenta", sub: "Nombre, correo y contraseña" },
+          { to: "/friends", icon: Users, label: "Amigos", sub: "Busca usuarios y comparte viajes", tour: "profile-friends" },
+          { to: "/account-settings", icon: Settings, label: "Cuenta", sub: "Nombre, correo y contraseña", tour: "profile-account" },
           { to: "/privacy-settings", icon: Shield, label: "Privacidad", sub: "Datos guardados e historial local" },
         ].map((item) => (
           <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
