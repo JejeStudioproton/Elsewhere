@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export default function ChipSelect({ options, value, onChange, multi = false }) {
+export default function ChipSelect({ options, value, onChange, multi = false, getLabel = (option) => option }) {
   const isSelected = (opt) => (multi ? (value || []).includes(opt) : value === opt);
   const toggle = (opt) => {
     if (multi) {
@@ -23,7 +23,7 @@ export default function ChipSelect({ options, value, onChange, multi = false }) 
               : "bg-card text-foreground border-border hover:border-primary/40"
           )}
         >
-          {opt}
+          {getLabel(opt)}
         </button>
       ))}
     </div>
