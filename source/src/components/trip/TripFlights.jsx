@@ -134,12 +134,18 @@ export default function TripFlights({ tripId, currency, trip }) {
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h3 className="font-display text-base font-semibold inline-flex items-center gap-2"><Plane className="w-4 h-4 text-primary" strokeWidth={1.5} /> ¿Tu vuelo no aparece en la búsqueda?</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Añádelo manualmente con los datos de tu billete. No necesitas encontrarlo en los resultados.</p>
+        </div>
+        <button onClick={openAdd} className="inline-flex shrink-0 items-center justify-center gap-1.5 text-sm px-4 py-2.5 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition">
+          <Plus className="w-4 h-4" /> Añadir vuelo manualmente
+        </button>
+      </div>
       <TripBookingSearch trip={trip} kind="flights" />
       <div className="flex items-center justify-between">
         <h3 className="font-display text-xl font-medium inline-flex items-center gap-2"><Plane className="w-5 h-5 text-primary" strokeWidth={1.5} /> {t("trip.flightsTitle")}</h3>
-        <button onClick={openAdd} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition">
-          <Plus className="w-4 h-4" /> {t("trip.addFlight")}
-        </button>
       </div>
 
       {flights.length === 0 ? (
