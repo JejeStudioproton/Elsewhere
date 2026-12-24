@@ -253,7 +253,7 @@ export default function NewUserTutorial({ open, onClose }) {
   const goTo = (nextIndex) => {
     const safeIndex = Math.max(0, Math.min(STEPS.length - 1, nextIndex));
     setIndex(safeIndex);
-    navigate(STEPS[safeIndex].route);
+    if (!routeMatches(STEPS[safeIndex].route, location.pathname)) navigate(STEPS[safeIndex].route);
   };
   const advance = () => {
     if (finalStep) { onClose(); navigate("/home"); return; }
