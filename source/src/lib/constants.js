@@ -317,9 +317,40 @@ const SPANISH_TRAVEL_LABELS = {
   "Ferry": "Ferri",
   "Minimal": "Mínimo",
   "Lots": "Mucho",
+  "Museum of Modern Art": "Museo de Arte Moderno",
+  "The Metropolitan Museum of Art": "Museo Metropolitano de Arte",
+  "Metropolitan Museum of Art": "Museo Metropolitano de Arte",
+  "Ueno Park": "Parque Ueno",
+  "Rue de Rivoli": "calle de Rivoli",
+  "Champ de Mars": "Campo de Marte",
+  "Great Russell Street": "Great Russell Street",
+  "The Plaza Hotel": "Hotel The Plaza",
+  "Rules Restaurant": "Restaurante Rules",
+  "Peter Luger Steak House": "Peter Luger Steak House",
+  "Tokyo National Museum": "Museo Nacional de Tokio",
+  "Vatican City": "Ciudad del Vaticano",
+  "New York City": "Nueva York",
+  "Gran Canaria": "Gran Canaria",
+  "Fuerteventura": "Fuerteventura",
+  "Lanzarote": "Lanzarote",
+  "La Palma": "La Palma",
+  "La Gomera": "La Gomera",
+  "El Hierro": "El Hierro",
+  "United States Minor Outlying Islands": "Islas Ultramarinas Menores de Estados Unidos",
 };
 
 export function travelLabel(value, language = "English") {
   if (language !== "Spanish" || value == null) return value;
-  return SPANISH_TRAVEL_LABELS[String(value)] || value;
+  const text = String(value);
+  const exact = SPANISH_TRAVEL_LABELS[text];
+  if (exact) return exact;
+  // Place cards often show a city and country (or a full address). Translate
+  // known comma-separated parts while preserving street names we do not know.
+  if (text.includes(",")) {
+    return text.split(",").map((part) => {
+      const trimmed = part.trim();
+      return SPANISH_TRAVEL_LABELS[trimmed] || trimmed;
+    }).join(", ");
+  }
+  return value;
 }
