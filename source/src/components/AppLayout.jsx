@@ -100,7 +100,7 @@ export default function AppLayout() {
           <Link to="/home" className="font-display text-xl font-medium tracking-tight">Elsewhere</Link>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setTutorialOpen(true)} aria-label={language === "Spanish" ? "Abrir tutorial de Elsewhere" : "Open Elsewhere tutorial"} title={language === "Spanish" ? "Guía rápida" : "Quick guide"} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><CircleHelp className="h-5 w-5" /></button>
-            <Link to="/profile" aria-label={t("common.profile")} title={t("common.profile")} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
+            <Link to="/profile" data-tour="nav-profile" aria-label={t("common.profile")} title={t("common.profile")} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-primary">
               {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : <span className="text-xs font-medium">{initials}</span>}
             </Link>
           </div>
