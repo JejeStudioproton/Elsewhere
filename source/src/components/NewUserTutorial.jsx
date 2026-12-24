@@ -226,9 +226,17 @@ export default function NewUserTutorial({ open, onClose }) {
         Number(style.opacity) === 0 || rect.width < 2 || rect.height < 2 ||
         target.matches(":disabled, [aria-disabled='true']");
       if (unavailable) { setTargetRect(null); return; }
-      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
-        target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
-        frame = window.requestAnimationFrame(locate);
+      // Keep the highlighted control visible. Scroll the page (or its nearest
+      // scrollable ancestor) when a step points below/above the current viewport.
+      // Fixed/sticky navigation controls must not trigger page scrolling.
+      const pinned = style.position === "fixed" || style.position === "sticky";
+      const outsideVerticalViewport = rect.top < 8 || rect.bottom > window.innerHeight - 8;
+      const outsideHorizontalViewport = rect.right < 0 || rect.left > window.innerWidth;
+      if (!pinned && (outsideVerticalViewport || outsideHorizontalViewport)) {
+        target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+        frame = window.requestAnimationFrame(() => {
+          frame = window.requestAnimationFrame(locate);
+        });
         return;
       }
       setTargetRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
