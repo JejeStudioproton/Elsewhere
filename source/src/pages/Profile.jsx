@@ -256,7 +256,7 @@ export default function Profile() {
           { to: "/account-settings", icon: Settings, label: "Cuenta", sub: "Nombre, correo y contraseña", tour: "profile-account" },
           { to: "/privacy-settings", icon: Shield, label: "Privacidad", sub: "Datos guardados e historial local" },
         ].map((item) => (
-          <Link key={item.to} to={item.to} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
+          <Link key={item.to} to={item.to} data-tour={item.tour} className="flex items-center gap-4 p-4 hover:bg-secondary/30 transition">
             <div className="w-10 h-10 rounded-xl bg-secondary/40 flex items-center justify-center shrink-0">
               <item.icon className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
             </div>
