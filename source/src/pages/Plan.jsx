@@ -258,7 +258,8 @@ export default function Plan() {
 
   return (
     <div className="max-w-2xl mx-auto pt-2 pb-4">
-      {tutorialDemo && <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-sm text-muted-foreground" role="status">{language === "Spanish" ? "Ejemplo del tutorial: estos datos son ficticios y se borrarán al terminar la guía. No se creará ningún viaje." : "Tutorial example: these details are sample data and will be cleared when the guide ends. No trip will be created."}</div>}\n      <div className="text-center mb-8">
+      {tutorialDemo && <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-sm text-muted-foreground" role="status">{language === "Spanish" ? "Ejemplo del tutorial: estos datos son ficticios y se borrarán al terminar la guía. No se creará ningún viaje." : "Tutorial example: these details are sample data and will be cleared when the guide ends. No trip will be created."}</div>}
+      <div className="text-center mb-8">
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">{t("nav.plan")}</p>
         <h1 data-tour="plan-title" className="font-display text-3xl md:text-4xl font-medium mt-2">{t("plan.title")}</h1>
         <p className="text-muted-foreground mt-2">{t("plan.subtitle")}</p>
