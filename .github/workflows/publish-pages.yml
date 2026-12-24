@@ -9,6 +9,7 @@ on:
       - "pixel-3d-arcade-game*.zip"
       - "offline-logic-game-development.zip"
       - "Mini_juegos.zip"
+      - "endless-falling-dodge-game.zip"
       - "supabase/functions/**"
       - "supabase/migrations/**"
       - "docs/**"
@@ -66,7 +67,8 @@ jobs:
           build_game "pixel-3d-arcade-game 2.zip" "cloud-snake"
           build_game "offline-logic-game-development.zip" "offline-logic"
           build_game "Mini_juegos.zip" "pocket-arcade"
-          echo "All six airplane game experiences built as static offline-ready pages."
+          build_game "endless-falling-dodge-game.zip" "dodge-runner"
+          echo "All seven airplane game experiences built as static offline-ready pages."
 
       - name: Capture real gameplay thumbnails
         shell: bash
@@ -82,7 +84,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { chromium } from '/tmp/elsewhere-playwright/node_modules/playwright/index.mjs';
           const browser = await chromium.launch({headless:true});
-          const games = ['sky-snake-3d','sky-snake-arcade','cloud-snake','carry-on','offline-logic','pocket-arcade'];
+          const games = ['sky-snake-3d','sky-snake-arcade','cloud-snake','carry-on','offline-logic','pocket-arcade','dodge-runner'];
           for (const slug of games) {
             const page = await browser.newPage({viewport:{width:1000,height:650}, deviceScaleFactor:1});
             await page.goto(`http://127.0.0.1:8765/${slug}/index.html`, {waitUntil:'networkidle', timeout:45000}).catch(async () => {
