@@ -19,6 +19,7 @@ export default function AirplaneMode() {
   const navigate = useNavigate();
   const [confirmExit, setConfirmExit] = useState(false);
   const [selectedGame, setSelectedGame] = useState(null);
+  const [showSnakeVariants, setShowSnakeVariants] = useState(false);
   const [selectedMental, setSelectedMental] = useState(null);
   const [mentalAnswer, setMentalAnswer] = useState(null);
 
@@ -27,13 +28,14 @@ export default function AirplaneMode() {
       if (event.key === "Escape" || event.key === "Backspace") {
         event.preventDefault();
         if (selectedGame) setSelectedGame(null);
+        else if (showSnakeVariants) setShowSnakeVariants(false);
         else if (selectedMental) { setSelectedMental(null); setMentalAnswer(null); }
         else setConfirmExit(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedGame, selectedMental]);
+  }, [selectedGame, selectedMental, showSnakeVariants]);
 
   return (
     <main className="airplane-calm-screen" aria-label="Modo avión">
@@ -60,7 +62,7 @@ export default function AirplaneMode() {
         .airplane-mental-options button:disabled { cursor:default; opacity:.9; }
         .airplane-mental-feedback { min-height:24px; margin-top:16px; color:#9bdcbd; font-size:14px; }
         .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
-        .airplane-game-card { position:relative; min-height:170px; padding:20px; overflow:hidden; border:1px solid rgba(180,232,208,.15); border-radius:22px; background:linear-gradient(145deg,rgba(31,71,59,.92),rgba(12,39,33,.94)); color:#f7f4ee; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
+        .airplane-cover { position:relative; display:block; height:150px; margin:-20px -20px 17px; overflow:hidden; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }\n        .airplane-cover::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8d7ff 1px,transparent 1px); background-size:37px 37px,59px 59px; background-position:4px 7px,19px 25px; opacity:.5; }\n        .airplane-cover-snake { position:absolute; width:145px; height:82px; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-12deg); filter:drop-shadow(0 8px 10px rgba(0,0,0,.4)); }\n        .airplane-cover-label { position:absolute; left:14px; bottom:12px; color:#f7f4ee; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }\n        .airplane-variant-card { padding:0; }\n        .airplane-variant-card .airplane-cover { margin:0 0 15px; height:155px; }\n        .airplane-variant-card .airplane-game-name,.airplane-variant-card .airplane-game-subtitle,.airplane-variant-card .airplane-game-detail { margin-left:17px; margin-right:17px; }\n        .airplane-variant-card .airplane-game-detail { margin-bottom:18px; }\n        .airplane-game-card { position:relative; min-height:170px; padding:20px; overflow:hidden; border:1px solid rgba(180,232,208,.15); border-radius:22px; background:linear-gradient(145deg,rgba(31,71,59,.92),rgba(12,39,33,.94)); color:#f7f4ee; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
         .airplane-game-card:hover,.airplane-game-card:focus-visible { transform:translateY(-2px); border-color:rgba(98,214,161,.65); outline:none; }
         .airplane-game-card:active { transform:scale(.99); }
         .airplane-game-card::after { content:""; position:absolute; width:130px; height:130px; right:-42px; top:-45px; border:1px solid rgba(98,214,161,.18); border-radius:50%; box-shadow:0 0 0 18px rgba(98,214,161,.035),0 0 0 38px rgba(98,214,161,.025); pointer-events:none; }
@@ -81,7 +83,7 @@ export default function AirplaneMode() {
         .airplane-exit-cancel { background:#21483d; color:#f7f4ee; }
         .airplane-exit-confirm { background:#62d6a1; color:#071d19; }
         @keyframes airplane-drift { from { transform:translate3d(-1.5%,-1%,0) scale(1); } to { transform:translate3d(1.5%,1%,0) scale(1.04); } }
-        @media(max-width:560px) { .airplane-content { padding-left:17px; padding-right:17px; } .airplane-game-grid { grid-template-columns:1fr; gap:10px; margin-top:21px; } .airplane-game-card { min-height:142px; padding:16px; } .airplane-game-icon { margin-bottom:12px; } .airplane-game-detail { margin-top:7px; } }
+        @media(max-width:560px) { .airplane-cover { height:130px; margin:-16px -16px 14px; } .airplane-variant-card .airplane-cover { height:140px; margin:0 0 13px; } .airplane-content { padding-left:17px; padding-right:17px; } .airplane-game-grid { grid-template-columns:1fr; gap:10px; margin-top:21px; } .airplane-game-card { min-height:142px; padding:16px; } .airplane-game-icon { margin-bottom:12px; } .airplane-game-detail { margin-top:7px; } }
         @media(prefers-reduced-motion:reduce) { .airplane-wave { animation:none; } .airplane-game-card { transition:none; } }
       `}</style>
       {!selectedGame && (
@@ -99,30 +101,52 @@ export default function AirplaneMode() {
             <div className="airplane-eyebrow"><Plane size={14} /> ELSEWHERE · MODO AVIÓN</div>
             <h1 className="airplane-title">Tu tiempo, a bordo.</h1>
             <p className="airplane-description">Juegos para desconectar durante el viaje. Elige uno y juega en pantalla completa.</p>
-            <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
-            <p className="airplane-section-caption">Juegos de acción y partidas rápidas</p>
-            <div className="airplane-game-grid" aria-label="Juegos arcade">
-              {GAMES.map((game) => (
-                <button key={game.id} type="button" className="airplane-game-card" data-tone={game.tone} onClick={() => setSelectedGame(game.id)}>
-                  <span className="airplane-game-icon"><Gamepad2 size={22} /></span>
-                  <span className="airplane-game-name">{game.title}</span>
-                  <span className="airplane-game-subtitle">{game.subtitle}</span>
-                  <span className="airplane-game-detail">{game.detail}</span>
-                </button>
-              ))}
-            </div>
-            <h2 className="airplane-section-heading"><Brain size={20} /> Juegos mentales</h2>
-            <p className="airplane-section-caption">Retos de memoria, lógica y cálculo; funcionan sin conexión.</p>
-            <div className="airplane-game-grid" aria-label="Juegos mentales">
-              {MENTAL_GAMES.map((game) => (
-                <button key={game.id} type="button" className="airplane-game-card airplane-mental-card" onClick={() => { setSelectedMental(game.id); setMentalAnswer(null); }}>
-                  <span className="airplane-game-icon"><Brain size={22} /></span>
-                  <span className="airplane-game-name">{game.title}</span>
-                  <span className="airplane-game-subtitle">{game.subtitle}</span>
-                  <span className="airplane-game-detail">{game.detail}</span>
-                </button>
-              ))}
-            </div>
+            {!showSnakeVariants ? (
+              <>
+                <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
+                <p className="airplane-section-caption">Por ahora, un juego: elige la serpiente y después su versión.</p>
+                <div className="airplane-game-grid" aria-label="Juegos disponibles">
+                  <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
+                    <span className="airplane-cover">
+                      <svg className="airplane-cover-snake" viewBox="0 0 180 100" role="img" aria-label="Ilustración de una serpiente pixel art">
+                        <path d="M25 67 H58 V48 H91 V66 H119 V42 H145" fill="none" stroke="#55e3a1" strokeWidth="19" strokeLinejoin="round" strokeLinecap="round"/>
+                        <path d="M25 67 H58 V48 H91 V66 H119 V42 H145" fill="none" stroke="#a9ffd0" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round"/>
+                        <rect x="134" y="27" width="28" height="28" rx="5" fill="#62d6a1"/><circle cx="153" cy="36" r="3" fill="#081b17"/><circle cx="144" cy="36" r="3" fill="#081b17"/>
+                        <circle cx="36" cy="20" r="7" fill="#ffcc72"/><circle cx="36" cy="20" r="3" fill="#fff1bc"/>
+                      </svg>
+                      <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
+                    </span>
+                    <span className="airplane-game-name">Snake</span>
+                    <span className="airplane-game-subtitle">4 versiones disponibles</span>
+                    <span className="airplane-game-detail">Explora las cuatro variaciones del juego de la serpiente.</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <button type="button" className="airplane-game-back" style={{ position: "relative", top: "auto", right: "auto", marginTop: 22, marginBottom: 8, width: "fit-content" }} onClick={() => setShowSnakeVariants(false)}><ArrowLeft size={17} /> Todos los juegos</button>
+                <h2 className="airplane-section-heading" style={{ marginTop: 18 }}>Snake <span style={{ color: "#9bdcbd", fontSize: 13, fontWeight: 400 }}>· Elige una versión</span></h2>
+                <p className="airplane-section-caption">Elige una de las cuatro variaciones.</p>
+                <div className="airplane-game-grid" aria-label="Variaciones de Snake">
+                  {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
+                    <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => setSelectedGame(game.id)}>
+                      <span className="airplane-cover" style={{ background: index === 0 ? "radial-gradient(ellipse at 70% 25%,#7255b7,#17162f 65%,#080b18)" : index === 1 ? "radial-gradient(ellipse at 70% 25%,#2b8cc0,#10263d 65%,#080b18)" : index === 2 ? "radial-gradient(ellipse at 70% 25%,#398d78,#102c2b 65%,#080b18)" : "radial-gradient(ellipse at 70% 25%,#b58a42,#352614 65%,#080b18)" }}>
+                        <svg className="airplane-cover-snake" viewBox="0 0 180 100" role="img" aria-label={`Portada ilustrada de ${game.title}`}>
+                          <path d={index === 0 ? "M22 72 H48 V44 H77 V67 H105 V35 H134 V52 H153" : index === 1 ? "M22 38 H52 V64 H81 V38 H111 V64 H139 V38 H155" : index === 2 ? "M22 67 H53 V36 H82 V55 H112 V27 H143 V47 H157" : "M22 45 H48 V68 H78 V44 H108 V68 H138 V43 H155"} fill="none" stroke={index === 0 ? "#c8adff" : index === 1 ? "#83d7ff" : index === 2 ? "#7ff0bd" : "#ffd16b"} strokeWidth="19" strokeLinejoin="round" strokeLinecap="round"/>
+                          <path d={index === 0 ? "M22 72 H48 V44 H77 V67 H105 V35 H134 V52 H153" : index === 1 ? "M22 38 H52 V64 H81 V38 H111 V64 H139 V38 H155" : index === 2 ? "M22 67 H53 V36 H82 V55 H112 V27 H143 V47 H157" : "M22 45 H48 V68 H78 V44 H108 V68 H138 V43 H155"} fill="none" stroke="#f4fff9" strokeOpacity=".8" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"/>
+                          <circle cx="153" cy={index === 1 ? "38" : index === 0 ? "52" : index === 2 ? "47" : "43"} r="10" fill={index === 0 ? "#c8adff" : index === 1 ? "#83d7ff" : index === 2 ? "#7ff0bd" : "#ffd16b"}/>
+                          <circle cx="156" cy={index === 1 ? "35" : index === 0 ? "49" : index === 2 ? "44" : "40"} r="2.5" fill="#101321"/><circle cx="149" cy={index === 1 ? "35" : index === 0 ? "49" : index === 2 ? "44" : "40"} r="2.5" fill="#101321"/>
+                        </svg>
+                        <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
+                      </span>
+                      <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
+                      <span className="airplane-game-subtitle">{game.id === "carry-on" ? "Pixel challenge" : game.subtitle}</span>
+                      <span className="airplane-game-detail">{game.id === "carry-on" ? "Una variación extra con estilo arcade." : game.detail}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <p className="airplane-offline-note"><Volume2 size={15} /> Los juegos se cargan desde la app; el audio puede activarse al empezar.</p>
           </section>
         </>
