@@ -68,7 +68,7 @@ function mapPhotonFeature(feature) {
 
 async function searchPlacesInBrowser(query) {
   // Photon is tried first because it returns GeoJSON and allows browser CORS.
-  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=es`;
+  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=15&lang=es`;
   try {
     const photonResponse = await fetchWithTimeout(photonUrl, {
       headers: { Accept: "application/geo+json, application/json" },
@@ -85,7 +85,7 @@ async function searchPlacesInBrowser(query) {
   }
 
   // Photon can be offline or refuse connections; try Nominatim independently.
-  const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&q=${encodeURIComponent(query)}`;
+  const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&q=${encodeURIComponent(query)}`;
   const nominatimResponse = await fetchWithTimeout(nominatimUrl, {
     headers: { Accept: "application/json" },
   });
