@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { MapPin } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
+import AddToTripDialog from "@/components/AddToTripDialog";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolvePlaceImage } from "@/lib/placeImages";
 
@@ -13,6 +14,7 @@ function formatPopulation(n) {
 
 export default function SubDestinationCard({ dest }) {
   const [img, setImg] = useState(null);
+  const [addToTripOpen, setAddToTripOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -22,12 +24,10 @@ export default function SubDestinationCard({ dest }) {
     return () => { active = false; };
   }, [dest.name, dest.country]);
 
+  const destinationPlace = { id: `destination-${String(dest.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name: dest.name, destination: dest.name, country: dest.country || "", category: dest.type || "destination", image: img || null, latitude: dest.latitude ?? dest.lat ?? null, longitude: dest.longitude ?? dest.lng ?? null };
   return (
-    <Link
-      to={`/explore?destination=${encodeURIComponent(dest.name)}`}
-      className="group relative block rounded-3xl overflow-hidden h-44 cover-img"
-      style={{ backgroundImage: `url(${img || PLACEHOLDER_IMG})` }}
-    >
+    <div className="group relative rounded-3xl overflow-hidden h-44 cover-img" style={{ backgroundImage: `url(${img || PLACEHOLDER_IMG})` }}>
+      <Link to={`/explore?destination=${encodeURIComponent(dest.name)}`} className="absolute inset-0 z-0">
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent group-hover:from-black/80 transition" />
       <div className="absolute bottom-3 left-4 right-4 text-white">
         <h3 className="font-display text-xl font-medium">{dest.name}</h3>
@@ -36,6 +36,9 @@ export default function SubDestinationCard({ dest }) {
           {dest.population > 0 && ` · pop. ${formatPopulation(dest.population)}`}
         </p>
       </div>
-    </Link>
+      </Link>
+      <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={`Crear viaje con ${dest.name}`} title="Planificar viaje" className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Plus className="h-4 w-4" /></button>
+      <AddToTripDialog place={destinationPlace} open={addToTripOpen} onOpenChange={setAddToTripOpen} />
+    </div>
   );
 }
