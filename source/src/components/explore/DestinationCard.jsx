@@ -4,6 +4,8 @@ import { Bookmark } from "lucide-react";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import { destinationImage, DESTINATION_TAGLINES, PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveDestinationImage } from "@/lib/placeImages";
+import { useI18n } from "@/lib/I18nContext";
+import { travelLabel } from "@/lib/constants";
 
 const DESTINATION_FALLBACKS = {
   Lisbon: "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=1200&q=85",
@@ -13,7 +15,23 @@ const DESTINATION_FALLBACKS = {
   Rome: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=85",
 };
 
+const SPANISH_TAGLINES = {
+  Lisbon: "Colinas soleadas, fachadas pastel y el sonido del fado en cada esquina.",
+  Paris: "La capital de la luz, el arte y la elegancia.",
+  Tokyo: "Donde las tradiciones antiguas conviven con una energía ultramoderna iluminada por neones.",
+  Bali: "Arrozales esmeralda, templos sagrados y mañanas tranquilas en la isla.",
+  Rome: "Un museo al aire libre donde la Antigüedad se mezcla con la dolce vita.",
+  "New York": "La ciudad que nunca duerme, entre rascacielos y barrios llenos de vida.",
+  Kyoto: "Calles tranquilas, casas machiya de madera y jardines que cambian con las estaciones.",
+  Iceland: "Horizontes abiertos, paisajes volcánicos y cascadas bajo cielos inmensos.",
+  Santorini: "Pueblos blancos, cúpulas azules y atardeceres sobre el mar Egeo.",
+  Marrakech: "Patios escondidos, riads con azulejos y los colores de la medina.",
+  "Cape Town": "Horizontes oceánicos, rutas de montaña y un animado paseo marítimo.",
+  "Swiss Alps": "Lagos alpinos, pueblos de montaña y senderos por encima de las nubes.",
+};
+
 export default function DestinationCard({ name, places, seed }) {
+  const { language } = useI18n();
   const [photo, setPhoto] = useState(null);
   const [failedPrimary, setFailedPrimary] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -57,8 +75,8 @@ export default function DestinationCard({ name, places, seed }) {
         <div className="absolute inset-0" />
       </Link>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-5 pb-4 pt-16 text-white">
-        <h3 className="font-display text-xl font-medium">{name}</h3>
-        {DESTINATION_TAGLINES[name] && <p className="mt-1 text-sm text-white/85">{DESTINATION_TAGLINES[name]}</p>}
+        <h3 className="font-display text-xl font-medium">{travelLabel(name, language)}</h3>
+        {DESTINATION_TAGLINES[name] && <p className="mt-1 text-sm text-white/85">{language === "Spanish" ? (SPANISH_TAGLINES[name] || DESTINATION_TAGLINES[name]) : DESTINATION_TAGLINES[name]}</p>}
       </div>
       <button type="button" onClick={() => setSaveOpen(true)} aria-label={`Guardar ${name}`} title="Guardar destino" className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Bookmark className="h-4 w-4" /></button>
       <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={setSaveOpen} />
