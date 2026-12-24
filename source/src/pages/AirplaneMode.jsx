@@ -114,7 +114,7 @@ export default function AirplaneMode() {
                   <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
                     <span className="airplane-cover">
                       
-                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.png`} alt="Captura real de Snake" />
+                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d.jpeg`} alt="Captura real de Snake" />
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
@@ -138,7 +138,7 @@ export default function AirplaneMode() {
                   {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
                     <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => { setShowPlayingPreview(true); setSelectedGame(game.id); }}>
                       <span className="airplane-cover">
-                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id}.png`} alt={`Captura real de ${game.title}`} />
+                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${game.id}.jpeg`} alt={`Captura real de ${game.title}`} />
                          <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
                       </span>
                       <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
