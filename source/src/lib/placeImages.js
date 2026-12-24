@@ -230,33 +230,49 @@ export { PLACEHOLDER };
 const destinationImageCache = new Map();
 const destinationImageInflight = new Map();
 
+/** Resolve an editorial cover from real destination photography, not a placeholder SVG. */
+const destinationImageCache = new Map();
+const destinationImageInflight = new Map();
+function isPhotographicUrl(value) {
+  return typeof value === "string" && /^https?:\\/\\//i.test(value) && !/^data:/i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+}
+
 export async function resolveDestinationImage(name) {
   const cleanName = String(name || "").trim().slice(0, 120);
   const cacheKey = cleanName.toLocaleLowerCase();
-  if (!cleanName || !isSupabaseConfigured || !supabase) return null;
+  if (!cleanName) return null;
   if (destinationImageCache.has(cacheKey)) return destinationImageCache.get(cacheKey);
   if (destinationImageInflight.has(cacheKey)) return destinationImageInflight.get(cacheKey);
   const request = (async () => {
     try {
-      const { data, error } = await supabase.functions.invoke("resolvePlaceImage", {
-        body: { name: cleanName, destination: cleanName, type: "destination" },
-      });
-      if (error) throw error;
-      const result = data?.image ? data : null;
-      if (result) destinationImageCache.set(cacheKey, result);
-      return result;
-    } catch (error) {
-      console.warn("Unsplash destination image lookup failed; using existing image fallback.", error);
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const { data, error } = await supabase.functions.invoke("resolvePlaceImage", { body: { name: cleanName, destination: cleanName, type: "destination" } });
+          if (!error && isPhotographicUrl(data?.image)) {
+            const result = { ...data, image: data.image };
+            destinationImageCache.set(cacheKey, result);
+            return result;
+          }
+        } catch { /* Continue with Wikimedia public photography. */ }
+      }
+      const article = await resolveWikipediaPhoto(cleanName, cleanName);
+      if (isPhotographicUrl(article?.image)) {
+        destinationImageCache.set(cacheKey, article);
+        return article;
+      }
+      const gallery = await resolvePlaceGallery({ name: cleanName, destination: cleanName });
+      const photo = gallery.find((item) => isPhotographicUrl(item?.url));
+      if (photo) {
+        const result = { image: photo.url, image_source: photo.source || "Wikimedia Commons", wikipedia_url: photo.sourceUrl || null };
+        destinationImageCache.set(cacheKey, result);
+        return result;
+      }
       return null;
-    } finally {
-      destinationImageInflight.delete(cacheKey);
-    }
+    } finally { destinationImageInflight.delete(cacheKey); }
   })();
   destinationImageInflight.set(cacheKey, request);
   return request;
 }
-
-
 // Multi-photo gallery for place detail pages. Wikimedia Commons provides
 // openly licensed photographs; title relevance, destination context, image
 // dimensions and exclusion terms determine ranking. We never use unrelated
