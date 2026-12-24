@@ -169,13 +169,13 @@ export default function Home() {
       </div>
 
       {homeNextActivity && (
-        <Link to={`/trip/${upcomingTrip.id}`} className="group flex w-full items-center gap-4 rounded-3xl border border-border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm sm:p-5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Activity className="h-5 w-5" strokeWidth={1.7} /></span>
-          <span className="min-w-0 flex-1">
+        <Link to={`/trip/${upcomingTrip.id}`} className="group flex w-full items-center gap-4 overflow-hidden rounded-3xl border border-border bg-card p-3 transition hover:border-primary/40 hover:shadow-sm sm:gap-5 sm:p-4">
+          <HomeActivityImage activity={homeNextActivity} trip={upcomingTrip} />
+          <span className="min-w-0 flex-1 py-1">
             <span className="block text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{currentItineraryActivity ? t("home.activityNow") : t("home.nextInItinerary")}</span>
             <span className="mt-1 block truncate font-display text-xl font-medium">{homeNextActivity.title || t("home.scheduledActivity")}</span>
             <span className="mt-1 block text-sm text-muted-foreground">{currentItineraryActivity ? (homeNextActivity.end_time ? t("home.inProgressEndsAt", { time: homeNextActivity.end_time }) : t("home.inProgress")) : t("home.startsAt", { time: homeNextActivity.start_time })}{homeNextActivity.place_name ? ` · ${homeNextActivity.place_name}` : ""}</span>
-            <span className="mt-2 block text-xs text-muted-foreground">{upcomingTrip.destination} · {upcomingTrip.name}</span>
+            <span className="mt-2 block truncate text-xs text-muted-foreground">{upcomingTrip.destination} · {upcomingTrip.name}</span>
           </span>
           <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition group-hover:translate-x-1" />
         </Link>
@@ -382,6 +382,40 @@ export default function Home() {
         </section>
       )}
     </div>
+  );
+}
+
+
+function HomeActivityImage({ activity, trip }) {
+  const fallbackImage = trip?.cover_image || DESTINATION_IMAGES[trip?.destination] || img(trip?.destination || "travel", 600, 500);
+  const [source, setSource] = useState(activity?.place_image || fallbackImage);
+
+  useEffect(() => {
+    let active = true;
+    setSource(activity?.place_image || fallbackImage);
+    if (!activity?.place_image && activity?.place_name) {
+      resolvePlaceImage(activity.place_name, trip?.destination || "")
+        .then((result) => {
+          if (active && result?.image) setSource(result.image);
+        })
+        .catch(() => {});
+    }
+    return () => { active = false; };
+  }, [activity?.id, activity?.place_image, activity?.place_name, trip?.destination, fallbackImage]);
+
+  return (
+    <span className="relative block h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-muted sm:h-28 sm:w-32">
+      <img
+        src={source}
+        alt={activity?.place_name ? `Foto de ${activity.place_name}` : `Foto del itinerario de ${trip?.destination || ""}`}
+        loading="lazy"
+        decoding="async"
+        onError={() => {
+          if (source !== fallbackImage) setSource(fallbackImage);
+        }}
+        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+      />
+    </span>
   );
 }
 
