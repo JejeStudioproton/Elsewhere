@@ -112,7 +112,7 @@ export default function TripFlights({ tripId, currency, trip }) {
       // Prepare the destination experience silently in the backend. Never block
       // saving the flight or show generation UI to the traveler.
       if (shouldPrepareExperience) {
-        void base44.functions.invoke("prepareDestinationExperience", { trip_id: tripId, force: true })
+        void base44.functions.invoke("prepareDestinationExperience", { trip_id: tripId, force: Boolean(editing && shouldPrepareExperience) })
           .catch((error) => console.warn("Background destination preparation failed:", error?.message || "unknown error"));
       }
       await qc.invalidateQueries({ queryKey: ["trip-flights", tripId] });
