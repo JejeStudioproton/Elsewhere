@@ -55,7 +55,7 @@ export default function DestinationCard({ name, places, seed }) {
   const hero = failedPrimary ? (DESTINATION_FALLBACKS[name] || PLACEHOLDER_IMG) : primary;
   const destinationPlace = { id: `destination-${String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name, destination: name, country: "", category: "destination", image: hero, latitude: null, longitude: null };
   return (
-    <div className="group relative block h-60 overflow-hidden rounded-3xl bg-muted">
+    <div className="group relative block h-52 overflow-hidden rounded-3xl bg-muted sm:h-56">
       <img
         src={hero}
         alt=""
@@ -74,9 +74,9 @@ export default function DestinationCard({ name, places, seed }) {
       >
         <div className="absolute inset-0" />
       </Link>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-5 pb-4 pt-16 text-white">
-        <h3 className="font-display text-xl font-medium">{travelLabel(name, language)}</h3>
-        {DESTINATION_TAGLINES[name] && <p className="mt-1 text-sm text-white/85">{language === "Spanish" ? (SPANISH_TAGLINES[name] || DESTINATION_TAGLINES[name]) : DESTINATION_TAGLINES[name]}</p>}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-4 pb-4 pt-12 text-white sm:px-5">
+        <h3 className="font-display text-lg font-medium sm:text-xl">{travelLabel(name, language)}</h3>
+        {DESTINATION_TAGLINES[name] && <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:text-sm">{language === "Spanish" ? (SPANISH_TAGLINES[name] || DESTINATION_TAGLINES[name]) : DESTINATION_TAGLINES[name]}</p>}
       </div>
       <button type="button" onClick={() => setSaveOpen(true)} aria-label={language === "Spanish" ? `Guardar ${travelLabel(name, language)}` : `Save ${name}`} title={language === "Spanish" ? "Guardar destino" : "Save destination"} className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Bookmark className="h-4 w-4" /></button>
       <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={setSaveOpen} />
