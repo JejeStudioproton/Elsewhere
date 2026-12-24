@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles, Menu, Plus, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight } from "lucide-react";
+import { Send, Sparkles, Menu, Plus, MapPin, CalendarDays, Compass, Hotel, Plane, Camera, ExternalLink, Bookmark, Check, Scale, Clock, ArrowRight, X, ImagePlus, FileText, Video, Loader2, Paperclip } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -208,6 +208,14 @@ export default function GroqChat() {
   const [activeId, setActiveId] = useState(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [pickerType, setPickerType] = useState(null);
+  const [pickerItems, setPickerItems] = useState([]);
+  const [pickerLoading, setPickerLoading] = useState(false);
+  const [selectedReferences, setSelectedReferences] = useState([]);
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const mediaInputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [error, setError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -326,30 +334,95 @@ export default function GroqChat() {
     setHistoryOpen(false);
   };
 
+  const loadAttachmentPicker = async (type) => {
+    setPlusOpen(false);
+    setPickerType(type);
+    setPickerItems([]);
+    setPickerLoading(true);
+    try {
+      if (!supabase || !user?.id) throw new Error("Inicia sesión para adjuntar tus viajes o lugares guardados.");
+      const query = type === "trips"
+        ? supabase.from("trips").select("id,name,destination,start_date,end_date,budget,cover_image").eq("created_by_id", user.id).order("updated_at", { ascending: false }).limit(50)
+        : supabase.from("saved_places").select("id,place_id,place_name,place_destination,place_category,place_image").eq("created_by_id", user.id).order("updated_at", { ascending: false }).limit(100);
+      const { data, error: queryError } = await query;
+      if (queryError) throw queryError;
+      setPickerItems((data || []).map((item) => type === "trips"
+        ? ({ id: item.id, type: "trip", title: item.name || item.destination || "Viaje", detail: [item.destination, item.start_date && item.end_date ? item.start_date + " — " + item.end_date : null, item.budget ? "Presupuesto: " + item.budget : null].filter(Boolean).join(" · "), image: item.cover_image })
+        : ({ id: item.id, type: "place", title: item.place_name || "Lugar guardado", detail: [item.place_destination, item.place_category].filter(Boolean).join(" · "), image: item.place_image, place_id: item.place_id })));
+    } catch (e) {
+      setError(e?.message || "No se pudieron cargar los elementos.");
+      setPickerType(null);
+    } finally { setPickerLoading(false); }
+  };
+
+  const toggleReference = (item) => {
+    setSelectedReferences((current) => current.some((entry) => entry.type === item.type && entry.id === item.id)
+      ? current.filter((entry) => !(entry.type === item.type && entry.id === item.id))
+      : [...current, item]);
+  };
+
+  const handleFiles = (event) => {
+    const incoming = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!incoming.length) return;
+    const valid = incoming.filter((file) => file.size <= 25 * 1024 * 1024 && (
+      /^(image\\/(jpeg|png|webp|gif|heic)|video\\/(mp4|quicktime|webm))$/.test(file.type) ||
+      /^(application\\/(pdf|msword|vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document|vnd\\.ms-excel|vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet)|text\\/(plain|csv))$/.test(file.type)
+    ));
+    if (valid.length !== incoming.length) setError("Algunos archivos no son compatibles o superan los 25 MB.");
+    setPendingFiles((current) => [...current, ...valid].slice(0, 6));
+    setPlusOpen(false);
+  };
+
   const send = async (value = input) => {
     const text = value.trim();
-    if (!text || sending) return;
+    if ((!text && !pendingFiles.length && !selectedReferences.length) || sending) return;
+    if (!supabase || !user?.id) { setError("Inicia sesión para adjuntar archivos."); return; }
     const conversationId = activeId || makeId();
-    const next = [...(activeConversation?.messages || []), { role: "user", content: text, id: makeId() }];
-    setActiveId(conversationId);
-    updateActiveMessages(conversationId, next);
-    setInput("");
     setSending(true);
     setError("");
     try {
-      const history = next.slice(-20).map(({ role, content }) => ({ role, content }));
-      if (!supabase) throw new Error("La conexión con el servidor no está configurada.");
+      const uploaded = await Promise.all(pendingFiles.map(async (file) => {
+        const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100) || "archivo";
+        const path = user.id + "/" + conversationId + "/" + makeId() + "-" + safeName;
+        const { error: uploadError } = await supabase.storage.from("elsewhere-ai-attachments").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+        if (uploadError) throw new Error("No se pudo subir " + file.name + ": " + uploadError.message);
+        const { data: signed, error: signedError } = await supabase.storage.from("elsewhere-ai-attachments").createSignedUrl(path, 3600);
+        if (signedError || !signed?.signedUrl) throw new Error("No se pudo preparar el archivo " + file.name + " para la conversación.");
+        return { name: file.name, type: file.type || "application/octet-stream", path, url: signed.signedUrl };
+      }));
+      const referenceText = selectedReferences.length ? "\\n\\nElementos de Elsewhere adjuntos:\\n" + selectedReferences.map((item) => "- " + (item.type === "trip" ? "Viaje" : "Lugar guardado") + ": " + item.title + (item.detail ? " (" + item.detail + ")" : "") + (item.type === "place" && item.place_id ? " [ID: " + item.place_id + "]" : "")).join("\\n") : "";
+      const fileText = uploaded.length ? "\\n\\nArchivos adjuntos (enlaces privados temporales):\\n" + uploaded.map((file) => "- " + file.name + " (" + file.type + ")").join("\\n") : "";
+      const prompt = (text || "Revisa los elementos adjuntos y ayúdame con ellos.") + referenceText + fileText;
+      const next = [...(activeConversation?.messages || []), { role: "user", content: prompt, attachments: uploaded, references: selectedReferences, id: makeId() }];
+      setActiveId(conversationId);
+      updateActiveMessages(conversationId, next);
+      setInput("");
+      setPendingFiles([]);
+      setSelectedReferences([]);
+      setPickerType(null);
+      setPlusOpen(false);
+      const history = await Promise.all(next.slice(-20).map(async (message) => {
+        if (message.role !== "user" || !Array.isArray(message.attachments) || !message.attachments.length) return { role: message.role, content: message.content };
+        const attachments = await Promise.all(message.attachments.map(async (file) => {
+          if (!file.path) return file;
+          const { data: signed } = await supabase.storage.from("elsewhere-ai-attachments").createSignedUrl(file.path, 3600);
+          return signed?.signedUrl ? { ...file, url: signed.signedUrl } : file;
+        }));
+        const parts = [{ type: "text", text: message.content }];
+        attachments.filter((file) => file.type?.startsWith("image/") && file.url).slice(0, 4).forEach((file) => parts.push({ type: "image_url", image_url: { url: file.url } }));
+        return { role: message.role, content: parts };
+      }));
       const { data, error: invokeError } = await supabase.functions.invoke("groqChat", { body: { messages: history } });
       if (invokeError) {
-        const details = invokeError.context && typeof invokeError.context.json === "function"
-          ? await invokeError.context.json().catch(() => null) : null;
+        const details = invokeError.context && typeof invokeError.context.json === "function" ? await invokeError.context.json().catch(() => null) : null;
         throw new Error(details?.error || invokeError.message || "No se pudo conectar con la IA de Elsewhere.");
       }
       if (data?.error) throw new Error(data.error);
       if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("La IA de Elsewhere no devolvió una respuesta válida. Inténtalo otra vez.");
       updateActiveMessages(conversationId, [...next, { role: "assistant", content: data.reply, recommendations: Array.isArray(data.recommendations) ? data.recommendations : [], id: makeId() }]);
     } catch (e) {
-      setError(e?.message || "No se pudo conectar con la IA de Elsewhere. Inténtalo de nuevo.");
+      setError(e?.message || "No se pudo completar el envío. Inténtalo de nuevo.");
     } finally { setSending(false); }
   };
 
@@ -387,7 +460,7 @@ export default function GroqChat() {
         <div className="flex items-center justify-end px-3 pt-3 md:hidden">
           <button type="button" onClick={newConversation} disabled={sending} aria-label="Nueva conversación" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted disabled:opacity-40"><Plus className="h-5 w-5" /></button>
         </div>
-        <div className="flex-1 space-y-8 overflow-y-auto px-1 py-4 sm:px-5 sm:py-7 lg:px-8">
+        <div className="flex-1 space-y-8 overflow-y-auto px-1 py-4 pb-44 sm:px-5 sm:py-7 sm:pb-48 lg:px-8">
           {!messages.length && <div className="mx-auto w-full max-w-5xl px-1 pb-8 pt-5 sm:pt-10">
             <div className="relative overflow-hidden rounded-[30px] border border-[#d8c7a6]/45 bg-[#183b35] text-[#f7f4ee] shadow-[0_24px_70px_rgba(24,59,53,0.15)]">
               <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(circle at 78% 12%, #d8c7a6 0, transparent 26%), radial-gradient(circle at 12% 100%, #47786c 0, transparent 34%)" }} />
@@ -453,12 +526,35 @@ export default function GroqChat() {
           {error && <div role="alert" className="ml-9 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
           <div ref={bottomRef} />
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 z-20 border-t border-border/40 bg-background/95 px-1 pb-3 pt-4 backdrop-blur-xl sm:px-10 sm:pb-4 lg:px-16">
-          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-[28px] border border-border bg-card px-3 py-2 shadow-[0_4px_24px_rgba(0,0,0,0.06)] transition focus-within:border-primary/40 focus-within:shadow-md">
-            <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Busca hoteles, vuelos, actividades o mejora tu itinerario…" aria-label="Mensaje para la IA de Elsewhere" className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm outline-none placeholder:text-muted-foreground" />
-            <button type="submit" disabled={!input.trim() || sending} aria-label="Enviar mensaje" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"><Send className="h-4 w-4" /></button>
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className={`fixed bottom-0 z-30 left-0 right-0 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:px-6 md:left-[280px] ${sidebarCollapsed ? "md:left-[56px]" : "md:left-[280px]"}`}>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/95 to-transparent"></div>
+          <div className="relative mx-auto max-w-3xl">
+            {pickerType && <div className="mb-3 max-h-[min(55vh,420px)] overflow-hidden rounded-2xl border border-border bg-card shadow-[0_16px_50px_rgba(0,0,0,0.14)]">
+              <div className="flex items-center justify-between border-b border-border/70 px-4 py-3"><div><p className="text-sm font-semibold">{pickerType === "trips" ? "Adjuntar un viaje" : "Adjuntar lugares guardados"}</p><p className="text-xs text-muted-foreground">Se compartirá solo con esta conversación.</p></div><button type="button" onClick={() => setPickerType(null)} aria-label="Cerrar selector" className="rounded-full p-2 hover:bg-muted"><X className="h-4 w-4"/></button></div>
+              <div className="max-h-[min(45vh,350px)] overflow-y-auto p-2">
+                {pickerLoading ? <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin"/> Cargando…</div> : pickerItems.length ? pickerItems.map((item) => { const selected = selectedReferences.some((entry) => entry.type === item.type && entry.id === item.id); return <button type="button" key={item.type + item.id} onClick={() => toggleReference(item)} className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-muted ${selected ? "bg-primary/10 ring-1 ring-primary/25" : ""}`}>{item.image ? <img src={item.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover"/> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-secondary">{item.type === "trip" ? <Plane className="h-5 w-5"/> : <MapPin className="h-5 w-5"/>}</span>}<span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{item.title}</span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.detail || "Sin detalles adicionales"}</span></span><span className={`flex h-5 w-5 items-center justify-center rounded-full border ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{selected && <Check className="h-3 w-3"/>}</span></button>; }) : <p className="p-6 text-center text-sm text-muted-foreground">{pickerType === "trips" ? "No tienes viajes guardados." : "No tienes lugares guardados."}</p>}
+              </div>
+              {selectedReferences.length > 0 && <div className="flex items-center justify-between border-t border-border/70 px-4 py-3"><span className="text-xs text-muted-foreground">{selectedReferences.length} elemento(s) seleccionado(s)</span><button type="button" onClick={() => setPickerType(null)} className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">Añadir a mensaje</button></div>}
+            </div>}
+            {plusOpen && <div className="absolute bottom-full left-0 mb-3 w-[min(88vw,340px)] overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-[0_16px_50px_rgba(0,0,0,0.16)]">
+              <button type="button" onClick={() => mediaInputRef.current?.click()} className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-muted"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><ImagePlus className="h-5 w-5"/></span><span><span className="block text-sm font-medium">Fotos y vídeos</span><span className="block text-xs text-muted-foreground">Adjunta imágenes o clips</span></span></button>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-muted"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary"><FileText className="h-5 w-5"/></span><span><span className="block text-sm font-medium">Archivos</span><span className="block text-xs text-muted-foreground">PDF, documentos y hojas de cálculo</span></span></button>
+              <button type="button" onClick={() => loadAttachmentPicker("trips")} className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-muted"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary"><Plane className="h-5 w-5"/></span><span><span className="block text-sm font-medium">Mis viajes</span><span className="block text-xs text-muted-foreground">Comparte contexto de un viaje</span></span></button>
+              <button type="button" onClick={() => loadAttachmentPicker("places")} className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-muted"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary"><Bookmark className="h-5 w-5"/></span><span><span className="block text-sm font-medium">Lugares guardados</span><span className="block text-xs text-muted-foreground">Añade sitios a tu consulta</span></span></button>
+            </div>}
+            <input ref={mediaInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,video/mp4,video/quicktime,video/webm" multiple className="hidden" onChange={handleFiles}/>
+            <input ref={fileInputRef} type="file" accept=".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx" multiple className="hidden" onChange={handleFiles}/>
+            {(pendingFiles.length > 0 || selectedReferences.length > 0) && <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+              {pendingFiles.map((file,index) => <div key={file.name + file.lastModified + index} className="flex max-w-[220px] shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-sm">{file.type.startsWith("image/") ? <ImagePlus className="h-4 w-4 shrink-0 text-primary"/> : file.type.startsWith("video/") ? <Video className="h-4 w-4 shrink-0 text-primary"/> : <FileText className="h-4 w-4 shrink-0 text-primary"/>}<span className="max-w-[150px] truncate">{file.name}</span><button type="button" onClick={() => setPendingFiles((current) => current.filter((_,i) => i !== index))} aria-label={"Quitar " + file.name} className="rounded-full p-1 hover:bg-muted"><X className="h-3 w-3"/></button></div>)}
+              {selectedReferences.map((item) => <div key={item.type + item.id} className="flex max-w-[220px] shrink-0 items-center gap-2 rounded-xl border border-primary/20 bg-card px-3 py-2 text-xs shadow-sm"><Paperclip className="h-4 w-4 shrink-0 text-primary"/><span className="max-w-[150px] truncate">{item.title}</span><button type="button" onClick={() => toggleReference(item)} aria-label={"Quitar " + item.title} className="rounded-full p-1 hover:bg-muted"><X className="h-3 w-3"/></button></div>)}
+            </div>}
+            <div className="flex items-end gap-2 rounded-[28px] border border-border/80 bg-card/95 px-2.5 py-2 shadow-[0_10px_40px_rgba(24,59,53,0.15)] backdrop-blur-2xl transition focus-within:border-primary/40 focus-within:shadow-[0_12px_44px_rgba(24,59,53,0.2)]">
+              <button type="button" onClick={() => { setPlusOpen((open) => !open); setPickerType(null); }} aria-label="Adjuntar contenido" aria-expanded={plusOpen} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${plusOpen ? "rotate-45 bg-secondary text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}><Plus className="h-5 w-5"/></button>
+              <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} maxLength={4000} placeholder="Pregunta lo que quieras o adjunta contenido…" aria-label="Mensaje para la IA de Elsewhere" className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm outline-none placeholder:text-muted-foreground"/>
+              <button type="submit" disabled={(!input.trim() && !pendingFiles.length && !selectedReferences.length) || sending} aria-label="Enviar mensaje" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40">{sending ? <Loader2 className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4"/>}</button>
+            </div>
+            <p className="mt-2 px-2 text-center text-[10px] text-muted-foreground">Fotos y archivos privados · Hasta 25 MB por archivo · Elsewhere puede cometer errores.</p>
           </div>
-          <p className="mx-auto mt-2 max-w-3xl px-2 text-center text-[11px] text-muted-foreground">Elsewhere puede cometer errores. Comprueba los precios y las condiciones antes de reservar.</p>
         </form>
       </section>
     </main>
