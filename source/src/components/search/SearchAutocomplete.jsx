@@ -243,26 +243,6 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
               </ul>
             )}
           </div>
-          {!loading && query.trim().length >= 2 && (
-            <button
-              type="button"
-              onClick={() => {
-                const destination = query.trim().slice(0, 120);
-                setOpen(false);
-                setResults([]);
-                setQuery("");
-                navigate(`/explore?destination=${encodeURIComponent(destination)}`);
-              }}
-              className="w-full flex items-center gap-3 px-4 py-3 border-t border-border/70 bg-primary/[0.04] text-left hover:bg-primary/[0.08] transition-colors"
-            >
-              <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><Compass className="w-4 h-4" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-foreground">Investigar destino en tiempo real</span>
-                <span className="block text-xs text-muted-foreground mt-0.5 truncate">Buscar lugares, puntos de interés y sitios cercanos para «{query.trim()}»</span>
-              </span>
-              <ArrowUpRight className="w-4 h-4 shrink-0 text-primary" />
-            </button>
-          )}
           {!loading && results.length > 0 && <div className="px-4 py-2 border-t border-border/60 bg-secondary/15"><p className="text-[10px] text-muted-foreground">{t("search.selectHint")}</p></div>}
         </div>
       )}
