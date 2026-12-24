@@ -224,13 +224,9 @@ export async function batchResolvePlaceImages(items) {
 
 export { PLACEHOLDER };
 /**
- * Resolve an editorial destination cover through the Unsplash API.
- * The API key remains on the Supabase Edge Function; static imagery is the fallback.
+ * Resolve an editorial destination cover through the image service and Wikimedia.
+ * The API key remains on the Supabase Edge Function.
  */
-const destinationImageCache = new Map();
-const destinationImageInflight = new Map();
-
-/** Resolve an editorial cover from real destination photography, not a placeholder SVG. */
 const destinationImageCache = new Map();
 const destinationImageInflight = new Map();
 function isPhotographicUrl(value) {
