@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Bookmark, MapPin, Clock, ArrowUpRight, Plus } from "lucide-react";
 import { priceDots } from "@/lib/constants";
 import { PLACEHOLDER_IMG } from "@/lib/travelImages";
-import { resolveImageForPlace } from "@/lib/placeImages";
+import { resolveImageForPlace, resolvePlaceGallery } from "@/lib/placeImages";
 import { isExternalPlace } from "@/lib/placeSource";
 import { useI18n } from "@/lib/I18nContext";
 import AddToTripDialog from "@/components/AddToTripDialog";
@@ -17,24 +17,44 @@ export default function PlaceCard({ place, saved, onSave }) {
   const [addToTripOpen, setAddToTripOpen] = useState(false);
 
   useEffect(() => {
-    setFallbackAttempted(false);
-    if (place.image) {
-      setImg(place.image);
-      setImageLoading(true);
-      return undefined;
-    }
     let active = true;
-    setImg(null);
-    setImageLoading(true);
-    resolveImageForPlace(place).then((result) => {
-      if (!active) return;
-      if (result?.image) setImg(result.image);
-      setImageLoading(false);
-    }).catch(() => {
-      if (active) setImageLoading(false);
-    });
+    setFallbackAttempted(false);
+    // Keep the catalogue photo visible immediately, but do not assume it is
+    // the best one. Re-rank against place-specific, high-resolution sources.
+    setImg(place.image || null);
+    setImageLoading(!place.image);
+    const lookupPlace = { ...place, image: null, description: "" };
+    resolveImageForPlace(lookupPlace)
+      .then(async (result) => {
+        if (!active) return;
+        if (result?.image && result.image !== place.image) {
+          setImg(result.image);
+          setImageLoading(false);
+          return;
+        }
+        // A curated Wikimedia gallery is the next-best option for places whose
+        // existing catalogue photo is weak or missing. It filters by name and
+        // destination rather than substituting an unrelated travel image.
+        const gallery = await resolvePlaceGallery(place, place.image || null);
+        if (!active) return;
+        const best = gallery.find((item) => item?.url);
+        if (best?.url) setImg(best.url);
+        setImageLoading(false);
+      })
+      .catch(async () => {
+        try {
+          const gallery = await resolvePlaceGallery(place, place.image || null);
+          if (!active) return;
+          const best = gallery.find((item) => item?.url);
+          if (best?.url) setImg(best.url);
+        } catch {
+          // Keep the existing photo or branded placeholder if no verified
+          // alternative can be found.
+        }
+        if (active) setImageLoading(false);
+      });
     return () => { active = false; };
-  }, [place.id, place.image]);
+  }, [place.id, place.name, place.destination, place.country, place.image, place.latitude, place.longitude, place.lat, place.lng, place.category]);
 
   // Keep essential external-place data in the URL as well as router state.
   // This lets the detail page survive refreshes, copied links, and new tabs.
