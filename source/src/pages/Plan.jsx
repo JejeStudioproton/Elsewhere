@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -14,6 +14,8 @@ import { bulkCreateTripDays } from "@/lib/tripWrites";
 import { resolvePlaceImage } from "@/lib/placeImages";
 import { Check, ArrowRight, ArrowLeft, Plus, Minus, Sparkles, MapPin } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
+import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/lib/AuthContext";
 
 // Plan a trip — trip-specific questions only.
 // Account/profile info (name, general interests, language, currency) is
@@ -26,6 +28,10 @@ export default function Plan() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { preference: pref } = useOutletContext();
+  const { user } = useAuth();
+  const [friends, setFriends] = useState([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [selectedFriendIds, setSelectedFriendIds] = useState([]);
   const [step, setStep] = useState(0);
   const [quickMode, setQuickMode] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,6 +47,8 @@ export default function Plan() {
     destination_bbox: null, destination_place_id: "",
     start_date: "", end_date: "",
     adults: 2, children: 0, children_ages: [],
+    travelers: [{ name: "", pays: true }, { name: "", pays: true }],
+    transport_to_destination: "", local_transport: "", already_planned: "",
     total_budget: 0,
     currency: pref?.currency || "EUR",
     budget: pref?.budget || "",
@@ -53,6 +61,26 @@ export default function Plan() {
     cover_image: "",
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    const total = Math.min(20, Math.max(1, (Number(form.adults) || 0) + (Number(form.children) || 0)));
+    setForm((current) => {
+      const currentTravelers = Array.isArray(current.travelers) ? current.travelers : [];
+      if (currentTravelers.length === total) return current;
+      return { ...current, travelers: Array.from({ length: total }, (_, i) => currentTravelers[i] || { name: "", pays: true }) };
+    });
+  }, [form.adults, form.children]);
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase || !user?.id) return undefined;
+    setFriendsLoading(true);
+    supabase.rpc("elsewhere_list_friends").then(({ data, error }) => {
+      if (!active) return;
+      if (!error) setFriends(data || []);
+    }).finally(() => { if (active) setFriendsLoading(false); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   // When a destination is selected from search, store the FULL geographic
   // metadata — not just a string. This is what ensures the itinerary
@@ -117,7 +145,13 @@ export default function Plan() {
     setSaving(true); setError("");
     try {
       const cover = form.cover_image || destImage || img(form.destination, 1400, 800);
-      const trip = await base44.entities.Trip.create({ ...form, cover_image: cover, status: "planning" });
+      const trip = await base44.entities.Trip.create({
+        ...form,
+        travelers: (form.travelers || []).map((person, index) => ({ name: person.name.trim(), pays: Boolean(person.pays), type: index < form.adults ? "adult" : "child" })),
+        invited_friend_ids: selectedFriendIds,
+        cover_image: cover,
+        status: "planning",
+      });
       const days = [];
       // Treat calendar dates as UTC date-only values. Local setDate() can
       // drift around daylight-saving transitions and create a wrong trip day.
@@ -133,6 +167,17 @@ export default function Plan() {
         n++;
       }
       if (days.length) await bulkCreateTripDays(days);
+      if (selectedFriendIds.length && supabase && user?.id) {
+        const snapshot = {
+          source_trip_id: String(trip.id), name: form.name, destination: form.destination,
+          start_date: form.start_date, end_date: form.end_date, cover_image: cover,
+          overview: form.already_planned || null, status: "planning",
+        };
+        const shares = await Promise.allSettled(selectedFriendIds.map((friendId) =>
+          supabase.from("shared_trips").insert({ owner_id: user.id, friend_id: friendId, trip_snapshot: snapshot })
+        ));
+        if (shares.some((result) => result.status === "rejected" || result.value?.error)) console.warn("Some trip shares could not be sent.");
+      }
       qc.invalidateQueries({ queryKey: ["my-trips"] });
       navigate(`/trip/${trip.id}`);
     } catch (err) {
@@ -205,6 +250,20 @@ export default function Plan() {
               <div className="space-y-2"><Label>{t("plan.startDate")}</Label><Input type="date" value={form.start_date} onChange={(e) => { const nextStart = e.target.value; set("start_date", nextStart); if (form.end_date && nextStart && form.end_date < nextStart) set("end_date", nextStart); }} className="h-12" /></div>
               <div className="space-y-2"><Label>{t("plan.endDate")}</Label><Input type="date" min={form.start_date || undefined} value={form.end_date} onChange={(e) => set("end_date", e.target.value)} className="h-12" /></div>
             </div>
+            <div className="space-y-2">
+              <Label>{language === "Spanish" ? "¿Cómo llegaréis al destino?" : "How will you get to the destination?"}</Label>
+              <select value={form.transport_to_destination} onChange={(e) => set("transport_to_destination", e.target.value)} className="h-12 w-full rounded-xl border border-input bg-card px-3 text-sm">
+                <option value="">{language === "Spanish" ? "Aún no lo sabemos" : "Not decided yet"}</option>
+                {(language === "Spanish" ? [["plane","Avión"],["train","Tren"],["car","Coche"],["bus","Autobús"],["ferry","Barco o ferry"],["other","Otro medio"]] : [["plane","Plane"],["train","Train"],["car","Car"],["bus","Bus"],["ferry","Boat or ferry"],["other","Other"]]).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label>{language === "Spanish" ? "¿Cómo os moveréis durante el viaje?" : "How will you get around during the trip?"}</Label>
+              <select value={form.local_transport} onChange={(e) => set("local_transport", e.target.value)} className="h-12 w-full rounded-xl border border-input bg-card px-3 text-sm">
+                <option value="">{language === "Spanish" ? "Aún no lo sabemos" : "Not decided yet"}</option>
+                {(language === "Spanish" ? [["walk","A pie"],["public_transport","Transporte público"],["rental_car","Coche de alquiler"],["taxi","Taxi o VTC"],["bike","Bicicleta"],["mixed","Combinación de varios medios"]] : [["walk","Walking"],["public_transport","Public transport"],["rental_car","Rental car"],["taxi","Taxi or rideshare"],["bike","Bicycle"],["mixed","A mix of options"]]).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
           </div>
         )}
 
@@ -245,6 +304,19 @@ export default function Plan() {
                 </div>
               )}
             </div>
+            <section className="space-y-3 border-t border-border pt-5">
+              <div><h3 className="font-medium">{language === "Spanish" ? "¿Quiénes viajarán?" : "Who is travelling?"}</h3><p className="text-sm text-muted-foreground mt-1">{language === "Spanish" ? "Añade los nombres y marca quién contribuirá a pagar el viaje." : "Add names and mark who will contribute to the trip costs."}</p></div>
+              {(form.travelers || []).map((person, index) => (
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border p-3">
+                  <div className="space-y-1"><Label>{(language === "Spanish" ? "Viajero " : "Traveller ") + (index + 1)}</Label><Input value={person.name} onChange={(e) => set("travelers", form.travelers.map((p, i) => i === index ? { ...p, name: e.target.value } : p))} placeholder={language === "Spanish" ? "Nombre" : "Name"} className="h-10" /></div>
+                  <label className="flex max-w-28 items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={Boolean(person.pays)} onChange={(e) => set("travelers", form.travelers.map((p, i) => i === index ? { ...p, pays: e.target.checked } : p))} className="h-4 w-4 accent-primary" />{language === "Spanish" ? "Contribuye al pago" : "Pays toward costs"}</label>
+                </div>
+              ))}
+            </section>
+            <section className="space-y-3 border-t border-border pt-5">
+              <div><h3 className="font-medium">{language === "Spanish" ? "Invitar amigos de Elsewhere" : "Invite Elsewhere friends"}</h3><p className="text-sm text-muted-foreground mt-1">{language === "Spanish" ? "Selecciona amigos para compartir los detalles del viaje con ellos." : "Select friends to share the trip details with."}</p></div>
+              {!user ? <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Inicia sesión para añadir amigos." : "Sign in to add friends."}</p> : friendsLoading ? <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Cargando amigos…" : "Loading friends…"}</p> : friends.length === 0 ? <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Todavía no tienes amigos añadidos. Puedes encontrarlos en la sección Amigos." : "You have no friends yet. Find people in the Friends section."}</p> : <div className="space-y-2">{friends.map((friend) => { const friendId = friend.id || friend.friend_id || friend.user_id; return <label key={friendId} className="flex items-center gap-3 rounded-xl border border-border p-3"><input type="checkbox" checked={selectedFriendIds.includes(friendId)} onChange={(e) => setSelectedFriendIds((old) => e.target.checked ? [...old, friendId] : old.filter((id) => id !== friendId))} className="h-4 w-4 accent-primary" /><span className="text-sm">{friend.full_name || friend.name || friend.username || (language === "Spanish" ? "Amigo" : "Friend")}</span></label>; })}</div>}
+            </section>
           </div>
         )}
 
@@ -288,6 +360,9 @@ export default function Plan() {
             <div className="space-y-2"><Label>{t("plan.foodPrefs")}</Label><ChipSelect options={FOOD_PREFS} value={form.food_preferences} onChange={(v) => set("food_preferences", v)} multi /></div>
             <div className="space-y-2"><Label>{t("plan.mustSee")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
               <Input value={form.must_see_places.join(", ")} onChange={(e) => set("must_see_places", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder={t("plan.mustSeePlaceholder")} className="h-12" />
+            </div>
+            <div className="space-y-2"><Label>{language === "Spanish" ? "¿Ya tenéis algo organizado?" : "Have you already planned anything?"} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
+              <Textarea value={form.already_planned} onChange={(e) => set("already_planned", e.target.value)} rows={3} placeholder={language === "Spanish" ? "Reservas, vuelos, entradas, visitas o actividades con fecha…" : "Bookings, flights, tickets, visits or dated activities…"} />
             </div>
             <div className="space-y-2"><Label>{t("plan.specialReq")} <span className="text-muted-foreground font-normal">({t("plan.optional")})</span></Label>
               <Textarea value={form.special_requirements} onChange={(e) => set("special_requirements", e.target.value)} rows={2} placeholder={t("plan.specialReqPlaceholder")} />
