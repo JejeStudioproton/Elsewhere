@@ -83,11 +83,15 @@ Deno.serve(async (req: Request) => {
     if (!trip) return json({ error: "Trip not found or not owned by this user" }, 404);
 
     const { data: existing, error: existingError } = await supabase.from("destination_experiences")
-      .select("id,status,progress,stage,generated_at,content")
+      .select("id,status,progress,stage,generated_at,content,updated_at")
       .eq("trip_id", tripId).eq("user_id", authData.user.id).maybeSingle();
     if (existingError) throw existingError;
     if (existing?.status === "ready" && !force) {
       return json({ accepted: true, reused: true, status: "ready", progress: 100, experience_id: existing.id });
+    }
+    const lastUpdate = existing?.updated_at ? Date.parse(existing.updated_at) : 0;
+    if (existing && ["researching", "generating"].includes(existing.status) && Date.now() - lastUpdate < 10 * 60 * 1000) {
+      return json({ accepted: true, reused: true, status: existing.status, progress: existing.progress || 10, experience_id: existing.id });
     }
 
     const { data: flights, error: flightError } = await supabase.from("flights")
@@ -124,7 +128,7 @@ Deno.serve(async (req: Request) => {
       }
       const sources = [...sourceMap.values()].slice(0, 18);
       if (sources.length < 2) throw new Error("Not enough reliable source material was found for this destination");
-      await supabase.from("destination_experiences").update({ status: "generating", stage: "Building the cultural guide", progress: 45, source_manifest: sources.map(({title,url,image_url}) => ({title,url,image_url})) }).eq("id", saved.id).eq("user_id", authData.user.id);
+      await supabase.from("destination_experiences").update({ status: "generating", stage: "Building the cultural guide", progress: 45, updated_at: new Date().toISOString(), source_manifest: sources.map(({title,url,image_url}) => ({title,url,image_url})) }).eq("id", saved.id).eq("user_id", authData.user.id);
 
       const prompt = {
         task: "Create a useful, engaging destination discovery pack for an offline travel experience. The user will explore it during a flight.",
