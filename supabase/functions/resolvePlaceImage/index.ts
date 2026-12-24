@@ -153,7 +153,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
               if (!Number.isFinite(candidateLat) || !Number.isFinite(candidateLng)) return false;
               return distanceKm(lat, lng, candidateLat, candidateLng) <= 1.5;
             });
-            const photo = Array.isArray(candidate?.photos) ? candidate.photos.find((item: any) => item?.prefix && item?.suffix) : null;
+            let photos = Array.isArray(candidate?.photos) ? candidate.photos : [];
+            // Foursquare search results do not consistently embed photos; query the
+            // dedicated venue-photo endpoint when the search result omits them.
+            if (candidate?.fsq_id && photos.length === 0) {
+              const photoResponse = await fetch(`https://api.foursquare.com/v3/places/${encodeURIComponent(candidate.fsq_id)}/photos?limit=5`, {
+                headers: { Accept: 'application/json', Authorization: apiKey },
+                signal: AbortSignal.timeout(5000),
+              }).catch(() => null);
+              if (photoResponse?.ok) {
+                const photoData = await photoResponse.json().catch(() => []);
+                photos = Array.isArray(photoData) ? photoData : [];
+              }
+            }
+            const photo = photos.find((item: any) => item?.prefix && item?.suffix);
             if (candidate && photo) {
               const point = candidate.geocodes?.main || candidate.geocodes?.roof || {};
               return json({
