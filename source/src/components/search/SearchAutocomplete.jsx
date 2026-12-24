@@ -10,7 +10,7 @@ import { resolveImageForPlace } from "@/lib/placeImages";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 
-export default function SearchAutocomplete({ placeholder, autoFocus = false, onSelect, dataTour }) {
+export default function SearchAutocomplete({ placeholder, autoFocus = false, onSelect, dataTour, tutorialDemoQuery }) {
   const { t, language } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -29,6 +29,13 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const cleanQuery = query.trim();
+    if (tutorialDemoQuery !== undefined && tutorialDemoQuery) {
+      setResults([]);
+      setLoading(false);
+      setOpen(false);
+      setSearchError("");
+      return;
+    }
     // Invalidate in-flight requests on every query change, including when
     // the user clears the input or returns to a one-character query.
     const requestId = ++requestRef.current;
@@ -70,7 +77,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
       }
     }, 300);
     return () => debounceRef.current && clearTimeout(debounceRef.current);
-  }, [query]);
+  }, [query, tutorialDemoQuery]);
 
   useEffect(() => {
     const handler = (e) => {
