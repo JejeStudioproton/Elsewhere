@@ -29,7 +29,7 @@ export default function PlaceCard({ place, saved, onSave }) {
     resolveImageForPlace(lookupPlace)
       .then(async (result) => {
         if (!active) return;
-        if (result?.image && result.image !== place.image) {
+        if (result?.image && isPhoto(result.image) && result.image !== place.image) {
           setImg(result.image);
           setImageLoading(false);
           return;
@@ -59,8 +59,7 @@ export default function PlaceCard({ place, saved, onSave }) {
             if (active && isPhoto(destinationPhoto?.image)) setImg(destinationPhoto.image);
           }
         } catch {
-          // Keep the existing photo or branded placeholder if no verified
-          // alternative can be found.
+          // Keep the card free of fake SVG or random placeholder imagery if no photo is found.
         }
         if (active) setImageLoading(false);
       });
