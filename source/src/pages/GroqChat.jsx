@@ -456,7 +456,7 @@ export default function GroqChat() {
         </div>
       </aside>
 
-      <section className="flex min-h-[100dvh] flex-1 flex-col overflow-hidden bg-background">
+      <section className="flex min-h-[100dvh] flex-1 flex-col bg-background">
         <div className="flex items-center justify-end px-3 pt-3 md:hidden">
           <button type="button" onClick={newConversation} disabled={sending} aria-label="Nueva conversación" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted disabled:opacity-40"><Plus className="h-5 w-5" /></button>
         </div>
@@ -526,7 +526,7 @@ export default function GroqChat() {
           {error && <div role="alert" className="ml-9 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
           <div ref={bottomRef} />
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className={`fixed bottom-0 z-30 left-0 right-0 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:px-6 ${sidebarCollapsed ? "md:left-[56px]" : "md:left-[280px]"}`}>
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="relative z-30 mt-auto w-full shrink-0 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:px-6">
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/95 to-transparent"></div>
           <div className="relative mx-auto max-w-3xl">
             {pickerType && <div className="mb-3 max-h-[min(55vh,420px)] overflow-hidden rounded-2xl border border-border bg-card shadow-[0_16px_50px_rgba(0,0,0,0.14)]">
