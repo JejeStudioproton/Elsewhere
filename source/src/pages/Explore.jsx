@@ -733,27 +733,27 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
   const descriptions = Object.fromEntries(Object.entries(DESTINATION_DESCRIPTIONS).map(([name, description]) => [normalizeDestination(name), description]));
   const description = descriptions[normalized] || "";
   return (
-    <section className="space-y-4">
-      <div className="rounded-3xl border border-border bg-card p-5 md:p-6">
+    <section className="space-y-3">
+      <div className="rounded-3xl border border-border bg-card p-4 md:p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{t("explore.destinationGuide")}</p>
         <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
         {description && <p className="text-sm leading-6 text-muted-foreground mt-2">{description}</p>}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <a href={"https://www.google.com/search?q=" + encodeURIComponent("site:exteriores.gob.es recomendaciones de viaje " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">{t("explore.officialAdviceTitle")}</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.officialAdviceDesc")}</span>
-          <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkAdvice")} ↗</span>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <a href={"https://www.google.com/search?q=" + encodeURIComponent("site:exteriores.gob.es recomendaciones de viaje " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border bg-card p-3 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="block text-xs font-semibold leading-4">{t("explore.officialAdviceTitle")}</span>
+          <span className="block text-[11px] leading-4 text-muted-foreground mt-1">{t("explore.officialAdviceDesc")}</span>
+          <span className="block text-[10px] font-medium text-primary mt-2">{t("explore.checkAdvice")} ↗</span>
         </a>
-        <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">{t("explore.mapDirectionsTitle")}</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.mapDirectionsDesc")}</span>
-          <span className="block text-xs font-medium text-primary mt-3">{t("explore.openMap")} ↗</span>
+        <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(destination)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border bg-card p-3 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="block text-xs font-semibold leading-4">{t("explore.mapDirectionsTitle")}</span>
+          <span className="block text-[11px] leading-4 text-muted-foreground mt-1">{t("explore.mapDirectionsDesc")}</span>
+          <span className="block text-[10px] font-medium text-primary mt-2">{t("explore.openMap")} ↗</span>
         </a>
-        <a href={"https://www.google.com/search?q=" + encodeURIComponent("tiempo y previsión meteorológica " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="block text-sm font-medium">{t("explore.weatherTitle")}</span>
-          <span className="block text-xs leading-5 text-muted-foreground mt-1">{t("explore.weatherDesc")}</span>
-          <span className="block text-xs font-medium text-primary mt-3">{t("explore.checkWeather")} ↗</span>
+        <a href={"https://www.google.com/search?q=" + encodeURIComponent("tiempo y previsión meteorológica " + destination)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border bg-card p-3 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="block text-xs font-semibold leading-4">{t("explore.weatherTitle")}</span>
+          <span className="block text-[11px] leading-4 text-muted-foreground mt-1">{t("explore.weatherDesc")}</span>
+          <span className="block text-[10px] font-medium text-primary mt-2">{t("explore.checkWeather")} ↗</span>
         </a>
       </div>
     </section>
