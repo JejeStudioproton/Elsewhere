@@ -202,7 +202,7 @@ export default function Plan() {
         <Button type="button" variant={quickMode ? "secondary" : "outline"} onClick={() => { setQuickMode((value) => !value); setStep(0); setError(""); }} className="shrink-0">{quickMode ? (language === "Spanish" ? "Modo completo" : "Full setup") : (language === "Spanish" ? "Crear rápido" : "Quick setup")}</Button>
       </div>
       {/* Stepper */}
-      <div className="mb-8 flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-hide" aria-label={language === "Spanish" ? "Progreso de creación del viaje" : "Trip setup progress"}>
+      <div data-tour="plan-stepper" className="mb-8 flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-hide" aria-label={language === "Spanish" ? "Progreso de creación del viaje" : "Trip setup progress"}>
         {STEPS.map((s, i) => ({ s, i })).filter(({ i }) => !quickMode || [0, 1, 2, 4].includes(i)).map(({ s, i }, visibleIndex, visibleSteps) => (
           <div key={s} className="flex shrink-0 items-center gap-1.5">
             <span className={"flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium " + (i <= step ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground")}>
