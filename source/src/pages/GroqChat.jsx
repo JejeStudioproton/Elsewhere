@@ -366,8 +366,8 @@ export default function GroqChat() {
     event.target.value = "";
     if (!incoming.length) return;
     const valid = incoming.filter((file) => file.size <= 25 * 1024 * 1024 && (
-      /^(image\\/(jpeg|png|webp|gif|heic)|video\\/(mp4|quicktime|webm))$/.test(file.type) ||
-      /^(application\\/(pdf|msword|vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document|vnd\\.ms-excel|vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet)|text\\/(plain|csv))$/.test(file.type)
+      /^(image\/(jpeg|png|webp|gif|heic)|video\/(mp4|quicktime|webm))$/.test(file.type) ||
+      /^(application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)|text\/(plain|csv))$/.test(file.type)
     ));
     if (valid.length !== incoming.length) setError("Algunos archivos no son compatibles o superan los 25 MB.");
     setPendingFiles((current) => [...current, ...valid].slice(0, 6));
