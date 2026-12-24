@@ -221,7 +221,7 @@ export default function Profile() {
       </div>
 
       {/* Preferences live on a separate screen to keep this profile concise. */}
-      <Link to="/preferences" className="rounded-2xl bg-card border border-border p-5 flex items-center gap-4 hover:border-primary/40 transition">
+      <Link to="/preferences" data-tour="profile-preferences" className="rounded-2xl bg-card border border-border p-5 flex items-center gap-4 hover:border-primary/40 transition">
         <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center"><Settings className="w-5 h-5 text-primary" /></div>
         <div className="flex-1 min-w-0"><p className="font-medium">{t("profile.travelPrefs")}</p><p className="text-sm text-muted-foreground mt-1">{t("profile.travelPrefsDesc")}</p></div>
         <ChevronRight className="w-5 h-5 text-muted-foreground" />
