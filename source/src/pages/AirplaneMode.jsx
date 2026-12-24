@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Brain, Gamepad2, Plane, Volume2 } from "lucide-react";
+import { ArrowLeft, Brain, Gamepad2, Plane, Volume2, BookOpen, MapPin, Globe2, Languages, Lightbulb } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
 
 const GAMES = [
   { id: "carry-on", title: "Carry On", subtitle: "Equipaje en pista", detail: "Recoge las maletas y guía el tren de equipaje hasta el avión.", tone: "gold" },
@@ -23,6 +24,45 @@ export default function AirplaneMode() {
   const [showSnakeVariants, setShowSnakeVariants] = useState(false);
   const [selectedMental, setSelectedMental] = useState(null);
   const [mentalAnswer, setMentalAnswer] = useState(null);
+  const [destinationExperience, setDestinationExperience] = useState(null);
+  const [showDestinationExperience, setShowDestinationExperience] = useState(false);
+  const [experienceLoading, setExperienceLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const cacheKey = "elsewhere:destination-experience:latest:v1";
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached?.status === "ready" && cached?.content) setDestinationExperience(cached);
+    } catch {}
+    async function loadExperience() {
+      if (!supabase) { if (active) setExperienceLoading(false); return; }
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData?.user) return;
+        const { data, error } = await supabase.from("destination_experiences")
+          .select("id,destination,status,progress,content,asset_manifest,source_manifest,generated_at,updated_at")
+          .eq("user_id", userData.user.id).eq("status", "ready")
+          .order("generated_at", { ascending: false }).limit(1).maybeSingle();
+        if (error) throw error;
+        if (active && data?.content) {
+          setDestinationExperience(data);
+          try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+          if ("caches" in window && Array.isArray(data.asset_manifest)) {
+            const cache = await caches.open("elsewhere-destination-assets-v1");
+            await Promise.allSettled(data.asset_manifest.filter((asset) => asset?.url && /^https:\/\//i.test(asset.url)).map(async (asset) => {
+              const response = await fetch(asset.url, { mode: "cors" });
+              if (response.ok && response.type !== "opaque") await cache.put(asset.url, response);
+            }));
+          }
+        }
+      } catch (error) {
+        console.warn("Could not load destination experience; keeping offline copy if available.", error?.message || "");
+      } finally { if (active) setExperienceLoading(false); }
+    }
+    loadExperience();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -62,6 +102,27 @@ export default function AirplaneMode() {
         .airplane-mental-options button { min-height:48px; padding:12px; border:1px solid rgba(180,232,208,.2); border-radius:14px; color:#f7f4ee; background:rgba(255,255,255,.04); cursor:pointer; }
         .airplane-mental-options button:disabled { cursor:default; opacity:.9; }
         .airplane-mental-feedback { min-height:24px; margin-top:16px; color:#9bdcbd; font-size:14px; }
+        .airplane-passport-card { display:grid; grid-template-columns:104px minmax(0,1fr) 22px; gap:17px; align-items:center; width:100%; margin-top:26px; padding:14px; border:1px solid rgba(180,232,208,.22); border-radius:22px; background:linear-gradient(115deg,rgba(35,81,66,.94),rgba(14,39,34,.97)); color:#f7f4ee; text-align:left; cursor:pointer; }
+        .airplane-passport-art { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:116px; border-radius:15px; background:radial-gradient(circle at 50% 35%,#6aa68c,#1a473b 65%,#102b25); color:#e4f6e9; }
+        .airplane-passport-art span { font-size:7px; letter-spacing:.12em; font-weight:700; }
+        .airplane-passport-copy { display:flex; flex-direction:column; min-width:0; gap:7px; }
+        .airplane-passport-kicker { display:flex; align-items:center; gap:6px; color:#9bdcbd; font-size:9px; font-weight:700; letter-spacing:.13em; }
+        .airplane-passport-title { font-size:clamp(18px,3vw,25px); font-weight:600; letter-spacing:-.04em; }
+        .airplane-passport-description { display:-webkit-box; overflow:hidden; -webkit-line-clamp:2; -webkit-box-orient:vertical; color:rgba(247,244,238,.67); font-size:12px; line-height:1.5; }
+        .airplane-passport-meta { color:#b8e4ce; font-size:10px; }
+        .airplane-passport-arrow { color:#b8e4ce; font-size:21px; }
+        .airplane-destination-overlay { position:absolute; z-index:11; inset:0; overflow-y:auto; padding:76px 20px 30px; background:radial-gradient(ellipse at top,#23443a,#071d19 65%); }
+        .airplane-destination-inner { width:min(820px,100%); margin:0 auto; }
+        .airplane-destination-intro { max-width:700px; margin:15px 0 25px; color:rgba(247,244,238,.72); line-height:1.7; }
+        .airplane-destination-section { margin:24px 0; }
+        .airplane-destination-section h3 { margin:0 0 12px; color:#b8e4ce; font-size:12px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+        .airplane-destination-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+        .airplane-destination-item { padding:15px; border:1px solid rgba(180,232,208,.15); border-radius:15px; background:rgba(255,255,255,.035); }
+        .airplane-destination-item strong { display:block; margin-bottom:6px; color:#f7f4ee; font-size:14px; }
+        .airplane-destination-item p { margin:0; color:rgba(247,244,238,.68); font-size:12px; line-height:1.6; }
+        .airplane-destination-item img { width:100%; height:130px; margin-bottom:10px; border-radius:10px; object-fit:cover; }
+        .airplane-destination-item a { display:inline-block; margin-top:9px; color:#9bdcbd; font-size:11px; text-decoration:underline; }
+        @media(max-width:560px) { .airplane-passport-card { grid-template-columns:76px minmax(0,1fr) 14px; gap:11px; padding:10px; } .airplane-passport-art { min-height:100px; } .airplane-destination-list { grid-template-columns:1fr; } }
         .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
         .airplane-cover { position:relative; display:block; height:150px; margin:-20px -20px 17px; overflow:hidden; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }\n        .airplane-cover::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8d7ff 1px,transparent 1px); background-size:37px 37px,59px 59px; background-position:4px 7px,19px 25px; opacity:.5; }\n        .airplane-real-game-shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
         .airplane-playing-preview { position:absolute; z-index:7; left:max(14px,env(safe-area-inset-left)); bottom:max(14px,env(safe-area-inset-bottom)); width:clamp(112px,22vw,190px); overflow:hidden; border:1px solid rgba(180,232,208,.42); border-radius:14px; background:#102b25; box-shadow:0 8px 30px rgba(0,0,0,.4); }
@@ -108,6 +169,19 @@ export default function AirplaneMode() {
             <p className="airplane-description">Juegos para desconectar durante el viaje. Elige uno y juega en pantalla completa.</p>
             {!showSnakeVariants ? (
               <>
+                {destinationExperience?.content && (
+                  <button type="button" className="airplane-passport-card" onClick={() => setShowDestinationExperience(true)}>
+                    <span className="airplane-passport-art"><Globe2 size={34} strokeWidth={1.3} /><span>DESTINATION FILE</span></span>
+                    <span className="airplane-passport-copy">
+                      <span className="airplane-passport-kicker"><BookOpen size={13} /> TU PASAPORTE CULTURAL</span>
+                      <span className="airplane-passport-title">{destinationExperience.content.destination || destinationExperience.destination}</span>
+                      <span className="airplane-passport-description">{destinationExperience.content.introduction || "Una guía cultural preparada para explorar durante el viaje."}</span>
+                      <span className="airplane-passport-meta">{destinationExperience.content.quick_facts?.length || 0} curiosidades · {destinationExperience.content.places?.length || 0} lugares · {destinationExperience.content.language?.phrases?.length || 0} frases</span>
+                    </span>
+                    <span className="airplane-passport-arrow">↗</span>
+                  </button>
+                )}
+                {experienceLoading && !destinationExperience && <p className="airplane-offline-note">Buscando tu pasaporte de destino guardado…</p>}
                 <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
                 <p className="airplane-section-caption">Por ahora, un juego: elige la serpiente y después su versión.</p>
                 <div className="airplane-game-grid" aria-label="Juegos disponibles">
@@ -164,6 +238,26 @@ export default function AirplaneMode() {
             <p className="airplane-offline-note"><Volume2 size={15} /> Los juegos se cargan desde la app; el audio puede activarse al empezar.</p>
           </section>
         </>
+      )}
+      {showDestinationExperience && destinationExperience?.content && (
+        <section className="airplane-destination-overlay" aria-label="Pasaporte cultural">
+          <button type="button" className="airplane-exit-button" onClick={() => setShowDestinationExperience(false)} aria-label="Volver al modo avión"><ArrowLeft size={21} /></button>
+          <div className="airplane-destination-inner">
+            <div className="airplane-eyebrow"><Globe2 size={14} /> ELSEWHERE · DESTINATION FILE</div>
+            <h1 className="airplane-title">{destinationExperience.content.destination || destinationExperience.destination}</h1>
+            {destinationExperience.content.country && <p className="airplane-description">{destinationExperience.content.country}</p>}
+            {destinationExperience.content.introduction && <p className="airplane-destination-intro">{destinationExperience.content.introduction}</p>}
+            {destinationExperience.content.quick_facts?.length > 0 && <section className="airplane-destination-section"><h3><Lightbulb size={13} style={{display:"inline",marginRight:6}}/>Curiosidades</h3><div className="airplane-destination-list">{destinationExperience.content.quick_facts.map((item,i)=><article className="airplane-destination-item" key={i}><p>{item.fact}</p>{item.source_urls?.[0] && <a href={item.source_urls[0]} target="_blank" rel="noreferrer">Fuente</a>}</article>)}</div></section>}
+            {destinationExperience.content.culture?.customs?.length > 0 && <section className="airplane-destination-section"><h3>Costumbres</h3><div className="airplane-destination-list">{destinationExperience.content.culture.customs.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.explanation}</p></article>)}</div></section>}
+            {destinationExperience.content.culture?.traditions?.length > 0 && <section className="airplane-destination-section"><h3>Tradiciones</h3><div className="airplane-destination-list">{destinationExperience.content.culture.traditions.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.explanation}</p></article>)}</div></section>}
+            {destinationExperience.content.culture?.food?.length > 0 && <section className="airplane-destination-section"><h3>Gastronomía</h3><div className="airplane-destination-list">{destinationExperience.content.culture.food.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.name}</strong><p>{item.explanation}</p></article>)}</div></section>}
+            {destinationExperience.content.language?.phrases?.length > 0 && <section className="airplane-destination-section"><h3><Languages size={13} style={{display:"inline",marginRight:6}}/>Idioma · {destinationExperience.content.language.name || "Frases útiles"}</h3><div className="airplane-destination-list">{destinationExperience.content.language.phrases.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.local}</strong><p>{item.meaning}{item.pronunciation ? " · "+item.pronunciation : ""}</p>{item.context && <p style={{marginTop:6}}>{item.context}</p>}</article>)}</div></section>}
+            {destinationExperience.content.places?.length > 0 && <section className="airplane-destination-section"><h3><MapPin size={13} style={{display:"inline",marginRight:6}}/>Lugares para descubrir</h3><div className="airplane-destination-list">{destinationExperience.content.places.map((item,i)=><article className="airplane-destination-item" key={i}>{item.image_url && <img loading="lazy" src={item.image_url} alt={item.name} /> }<strong>{item.name}</strong>{item.category && <p>{item.category}</p>}<p style={{marginTop:6}}>{item.why_it_matters}</p>{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}</article>)}</div></section>}
+            {destinationExperience.content["3d_scenes"]?.length > 0 && <section className="airplane-destination-section"><h3>Escenas preparadas para explorar en 3D</h3><div className="airplane-destination-list">{destinationExperience.content["3d_scenes"].map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.scene_brief}</p></article>)}</div><p className="airplane-offline-note">Estas son descripciones de escenas, no modelos 3D interactivos todavía.</p></section>}
+            {destinationExperience.content.challenges?.length > 0 && <section className="airplane-destination-section"><h3>Reto de destino</h3><div className="airplane-destination-list">{destinationExperience.content.challenges.map((item,i)=><article className="airplane-destination-item" key={i}><strong>{item.title}</strong><p>{item.question}</p><p style={{marginTop:8}}>{item.options.join(" · ")}</p><p style={{marginTop:8}}>{item.explanation}</p></article>)}</div></section>}
+            <p className="airplane-offline-note">Guía generada y guardada. Las imágenes pueden necesitar conexión si no se han almacenado en caché.</p>
+          </div>
+        </section>
       )}
       {selectedMental && (
         <section className="airplane-mental-stage" aria-label="Juego mental">
