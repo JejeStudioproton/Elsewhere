@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CURRENCIES } from "@/lib/constants";
+import { CURRENCIES, travelLabel } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
 
 const EXPENSE_CATEGORIES = [
@@ -21,7 +21,8 @@ const EXPENSE_CATEGORIES = [
 
 export default function TripBudget({ tripId, trip }) {
   const qc = useQueryClient();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const spanish = language === "Spanish";
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -60,25 +61,25 @@ export default function TripBudget({ tripId, trip }) {
 
   const save = async () => {
     const amount = Number(form.amount);
-    if (!Number.isFinite(amount) || amount <= 0) { setError("Enter an amount greater than zero."); return; }
-    if (!form.currency) { setError("Select a currency."); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { setError(spanish ? "Introduce un importe mayor que cero." : "Enter an amount greater than zero."); return; }
+    if (!form.currency) { setError(spanish ? "Selecciona una moneda." : "Select a currency."); return; }
     setSaving(true); setError("");
     try {
       await base44.entities.Expense.create({ ...form, amount, trip_id: tripId });
       await qc.invalidateQueries({ queryKey: ["trip-expenses", tripId] });
       setOpen(false);
     } catch (e) {
-      setError(e?.message || "The expense could not be saved. Please try again.");
+      setError(e?.message || (spanish ? "No se pudo guardar el gasto. Inténtalo de nuevo." : "The expense could not be saved. Please try again."));
     } finally { setSaving(false); }
   };
 
   const remove = async (id) => {
-    if (!confirm("Delete this expense? This cannot be undone.")) return;
+    if (!confirm(spanish ? "¿Eliminar este gasto? Esta acción no se puede deshacer." : "Delete this expense? This cannot be undone.")) return;
     setError("");
     try {
       await base44.entities.Expense.delete(id);
       await qc.invalidateQueries({ queryKey: ["trip-expenses", tripId] });
-    } catch (e) { setError(e?.message || "The expense could not be deleted. Please try again."); }
+    } catch (e) { setError(e?.message || (spanish ? "No se pudo eliminar el gasto. Inténtalo de nuevo." : "The expense could not be deleted. Please try again.")); }
   };
 
   const pct = totalBudget > 0 ? Math.min(100, (totalSpent / totalBudget) * 100) : 0;
@@ -86,9 +87,9 @@ export default function TripBudget({ tripId, trip }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl font-medium inline-flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" strokeWidth={1.5} /> Budget</h3>
+        <h3 className="font-display text-xl font-medium inline-flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" strokeWidth={1.5} /> {spanish ? "Presupuesto" : "Budget"}</h3>
         <button onClick={openAdd} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition">
-          <Plus className="w-4 h-4" /> Add expense
+          <Plus className="w-4 h-4" /> {spanish ? "Añadir gasto" : "Add expense"}
         </button>
       </div>
 
@@ -96,12 +97,12 @@ export default function TripBudget({ tripId, trip }) {
       <div className="rounded-3xl bg-card border border-border p-6">
         <div className="flex items-end justify-between mb-4">
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Total spent</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">{spanish ? "Total gastado" : "Total spent"}</p>
             <p className="font-display text-3xl font-medium mt-1">{totalSpent.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
           </div>
           {totalBudget > 0 && (
             <div className="text-right">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">Budget</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">{spanish ? "Presupuesto" : "Budget"}</p>
               <p className="font-display text-xl font-medium mt-1">{totalBudget.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
             </div>
           )}
@@ -112,13 +113,13 @@ export default function TripBudget({ tripId, trip }) {
               <div className={`h-full rounded-full transition-all ${pct >= 100 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${pct}%` }} />
             </div>
             <p className={`text-sm mt-2 ${remaining < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-              {remaining >= 0 ? `${remaining.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency} remaining` : `${Math.abs(remaining).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency} over budget`}
+              {remaining >= 0 ? `${remaining.toLocaleString(spanish ? "es-ES" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency} ${spanish ? "disponibles" : "remaining"}` : `${Math.abs(remaining).toLocaleString(spanish ? "es-ES" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency} ${spanish ? "por encima del presupuesto" : "over budget"}`}
             </p>
           </>
         )}
       </div>
 
-      {Object.keys(otherCurrencyTotals).length > 0 && <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm"><p className="font-medium">Expenses in other currencies are shown separately</p><p className="mt-1 text-muted-foreground">They are excluded from the {currency} budget totals because no exchange rate has been applied.</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(otherCurrencyTotals).map(([code, amount]) => <span key={code} className="rounded-full bg-background px-3 py-1 font-medium">{amount.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {code}</span>)}</div></div>}
+      {Object.keys(otherCurrencyTotals).length > 0 && <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm"><p className="font-medium">{spanish ? "Los gastos en otras monedas se muestran por separado" : "Expenses in other currencies are shown separately"}</p><p className="mt-1 text-muted-foreground">{spanish ? `Se excluyen del presupuesto en ${currency} porque no se ha aplicado ningún tipo de cambio.` : `They are excluded from the ${currency} budget totals because no exchange rate has been applied.`}</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(otherCurrencyTotals).map(([code, amount]) => <span key={code} className="rounded-full bg-background px-3 py-1 font-medium">{amount.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {code}</span>)}</div></div>}
 
       {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
 
@@ -134,10 +135,10 @@ export default function TripBudget({ tripId, trip }) {
 
       {/* Expense list */}
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading expenses…</p>
+        <p className="text-sm text-muted-foreground">{spanish ? "Cargando gastos…" : "Loading expenses…"}</p>
       ) : expenses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No expenses tracked yet. Add your first expense to start managing your budget.
+          {spanish ? "Todavía no hay gastos registrados. Añade el primero para empezar a controlar el presupuesto." : "No expenses tracked yet. Add your first expense to start managing your budget."}
         </div>
       ) : (
         <div className="space-y-2">
@@ -149,13 +150,13 @@ export default function TripBudget({ tripId, trip }) {
                   <TrendingDown className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{e.description || cat?.label || e.category}</p>
+                  <p className="text-sm font-medium truncate">{e.description || (cat ? travelLabel(cat.label, language) : travelLabel(e.category, language))}</p>
                   <p className="text-xs text-muted-foreground">
                     {e.date ? new Date(`${e.date.slice(0, 10)}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : ""}{e.paid_by ? ` · ${e.paid_by}` : ""}
                   </p>
                 </div>
                 <p className="text-sm font-medium">{e.amount} {e.currency}</p>
-                <button onClick={() => remove(e.id)} aria-label={`Delete expense ${e.description || cat?.label || e.category}`} className="p-1.5 rounded-lg hover:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition">
+                <button onClick={() => remove(e.id)} aria-label={spanish ? `Eliminar gasto ${e.description || (cat ? travelLabel(cat.label, language) : e.category)}` : `Delete expense ${e.description || cat?.label || e.category}`} className="p-1.5 rounded-lg hover:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition">
                   <Trash2 className="w-4 h-4 text-destructive" />
                 </button>
               </div>
@@ -166,11 +167,11 @@ export default function TripBudget({ tripId, trip }) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Add an expense</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{spanish ? "Añadir un gasto" : "Add an expense"}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label>{spanish ? "Categoría" : "Category"}</Label>
               <div className="flex flex-wrap gap-2">
                 {EXPENSE_CATEGORIES.map((c) => (
                   <button key={c.value} onClick={() => set("category", c.value)} className={`px-3 py-1.5 rounded-full text-sm border transition ${form.category === c.value ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/40"}`}>
@@ -180,22 +181,22 @@ export default function TripBudget({ tripId, trip }) {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2"><Label>Amount</Label><Input type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} /></div>
-              <div className="space-y-2"><Label>Currency</Label>
+              <div className="space-y-2"><Label>{spanish ? "Importe" : "Amount"}</Label><Input type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} /></div>
+              <div className="space-y-2"><Label>{spanish ? "Moneda" : "Currency"}</Label>
                 <select value={form.currency} onChange={(e) => set("currency", e.target.value)} className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm">
                   {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
             </div>
-            <div className="space-y-2"><Label>Description</Label><Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Dinner at Le Bistrot" /></div>
+            <div className="space-y-2"><Label>{spanish ? "Descripción" : "Description"}</Label><Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder={spanish ? "Cena en un restaurante" : "Dinner at Le Bistrot"} /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2"><Label>Date</Label><Input type="date" value={form.date} onChange={(e) => set("date", e.target.value)} /></div>
-              <div className="space-y-2"><Label>Paid by</Label><Input value={form.paid_by} onChange={(e) => set("paid_by", e.target.value)} placeholder="Leo" /></div>
+              <div className="space-y-2"><Label>{spanish ? "Fecha" : "Date"}</Label><Input type="date" value={form.date} onChange={(e) => set("date", e.target.value)} /></div>
+              <div className="space-y-2"><Label>{spanish ? "Pagado por" : "Paid by"}</Label><Input value={form.paid_by} onChange={(e) => set("paid_by", e.target.value)} placeholder={spanish ? "Nombre" : "Name"} /></div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancel</Button>
-            <Button disabled={saving} onClick={save}>{saving ? "Saving…" : "Add expense"}</Button>
+            <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>{spanish ? "Cancelar" : "Cancel"}</Button>
+            <Button disabled={saving} onClick={save}>{saving ? (spanish ? "Guardando…" : "Saving…") : (spanish ? "Añadir gasto" : "Add expense")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
