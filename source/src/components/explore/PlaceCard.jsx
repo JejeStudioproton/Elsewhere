@@ -6,6 +6,7 @@ import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveImageForPlace } from "@/lib/placeImages";
 import { isExternalPlace } from "@/lib/placeSource";
 import { useI18n } from "@/lib/I18nContext";
+import AddToTripDialog from "@/components/AddToTripDialog";
 
 export default function PlaceCard({ place, saved, onSave }) {
   const { t } = useI18n();
@@ -13,6 +14,7 @@ export default function PlaceCard({ place, saved, onSave }) {
   const [img, setImg] = useState(place.image || null);
   const [imageLoading, setImageLoading] = useState(true);
   const [fallbackAttempted, setFallbackAttempted] = useState(false);
+  const [addToTripOpen, setAddToTripOpen] = useState(false);
 
   useEffect(() => {
     setFallbackAttempted(false);
@@ -103,6 +105,9 @@ export default function PlaceCard({ place, saved, onSave }) {
         >
           <Bookmark className={`h-[18px] w-[18px] ${saved ? "fill-[#183B35]" : ""}`} aria-hidden="true" />
         </button>
+        <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={`Crear viaje o añadir ${place.name} a un viaje`} title="Planificar viaje" className="absolute bottom-3.5 left-3.5 z-20 inline-flex h-10 items-center gap-2 rounded-full border border-white/80 bg-white/95 px-4 text-xs font-semibold text-[#183B35] shadow-sm backdrop-blur transition hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Planificar viaje
+        </button>
       </div>
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
@@ -133,6 +138,7 @@ export default function PlaceCard({ place, saved, onSave }) {
           </div>
         )}
       </div>
+      <AddToTripDialog place={{ ...place, image: img || place.image || null }} open={addToTripOpen} onOpenChange={setAddToTripOpen} />
     </article>
   );
 }
