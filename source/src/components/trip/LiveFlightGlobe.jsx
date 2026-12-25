@@ -30,8 +30,9 @@ export default function LiveFlightGlobe() {
       setAircraft(data.aircraft);
       setVerifiedRoutes(Array.isArray(data.routes) ? data.routes : []);
       setUpdatedAt(data.generatedAt || new Date().toISOString());
-      setStatus(data.sourceStatus === "live" ? "live" : "limited");
-      setError(data.sourceStatus === "live" ? "" : (data.message || "El proveedor no ha devuelto posiciones ahora mismo."));
+      const regionalOnly = String(data.source || "").startsWith("ADSB.lol");
+      setStatus(data.sourceStatus === "live" && !regionalOnly ? "live" : "limited");
+      setError(data.sourceStatus === "live" && !regionalOnly ? "" : (data.message || "El proveedor no ha devuelto posiciones ahora mismo."));
     } catch (e) {
       setStatus("error");
       setError(e?.message || "No se pudo conectar con los proveedores de posiciones ADS-B.");
@@ -65,26 +66,16 @@ export default function LiveFlightGlobe() {
   const loadAirports = useCallback(async () => {
     if (!supabase) return;
     try {
-      const pageSize = 8000;
-      const first = await supabase.functions.invoke(SERVICE, { body: { mode: "airports", query: "", offset: 0, limit: pageSize } });
-      if (first.error) throw first.error;
-      if (!Array.isArray(first.data?.airports)) throw new Error(first.data?.error || "Catálogo de aeropuertos no válido");
-      const collected = [...first.data.airports];
-      const total = Number(first.data.total) || collected.length;
-      const offsets = [];
-      for (let offset = pageSize; offset < total; offset += pageSize) offsets.push(offset);
-      for (let i = 0; i < offsets.length; i += 3) {
-        const pages = await Promise.all(offsets.slice(i, i + 3).map((offset) =>
-          supabase.functions.invoke(SERVICE, { body: { mode: "airports", query: "", offset, limit: pageSize } })
-        ));
-        for (const page of pages) {
-          if (page.error) throw page.error;
-          if (!Array.isArray(page.data?.airports)) throw new Error(page.data?.error || "Página de aeropuertos no válida");
-          collected.push(...page.data.airports);
-        }
-      }
+      // Load a global, ranked catalogue of major airports rather than downloading
+      // tens of thousands of tiny airfields into the WebGL scene. This keeps first paint
+      // fast on mobile and older computers while retaining worldwide airport coverage.
+      const page = await supabase.functions.invoke(SERVICE, {
+        body: { mode: "airports", query: "", offset: 0, limit: 10000, majorOnly: true },
+      });
+      if (page.error) throw page.error;
+      if (!Array.isArray(page.data?.airports)) throw new Error(page.data?.error || "Catálogo de aeropuertos no válido");
       const unique = new Map();
-      for (const airport of collected) unique.set(String(airport.id), airport);
+      for (const airport of page.data.airports) unique.set(String(airport.id), airport);
       setAirports([...unique.values()]);
     } catch (e) {
       setError((current) => current || e?.message || "No se pudo cargar el catálogo mundial de aeropuertos.");
@@ -142,7 +133,7 @@ export default function LiveFlightGlobe() {
         headingDeg: Number.isFinite(heading) ? heading : 0,
         altitudeM: altitudeRaw == null || !Number.isFinite(Number(altitudeRaw)) ? undefined : Number(altitudeRaw),
         // El movimiento se actualiza con nuevas posiciones ADS-B, no con simulación por velocidad.
-        timestamp: Date.now(),
+        timestamp: Number.isFinite(Number(item.lastContact)) ? (Number(item.lastContact) < 100000000000 ? Number(item.lastContact) * 1000 : Number(item.lastContact)) : (updatedAt ? new Date(updatedAt).getTime() : Date.now()),
         onGround: Boolean(item.onGround),
       };
     })
