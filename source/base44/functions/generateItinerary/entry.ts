@@ -212,6 +212,9 @@ REASON FOR CHANGE: ${reason}
 REAL PLACES IN ${tripContext.destination.toUpperCase()} (from OpenStreetMap — these are actual places with real coordinates):
 ${placeList || 'No specific places found — suggest well-known real places in ' + tripContext.destination}
 
+SAVED TRAVEL LOGISTICS: ${JSON.stringify(tripContext.travel_logistics)}
+EXISTING ACTIVITIES/RESERVATIONS: ${JSON.stringify(tripContext.existing_commitments)}
+
 EXISTING PLAN TODAY:
 ${existingSummary.filter((s) => s.startsWith(`Day ${targetDay.day_number}:`)).join('\n') || 'No activities yet'}
 
