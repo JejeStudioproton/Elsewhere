@@ -7,7 +7,7 @@ const MODES = [
   { id: "train", label: "Trenes", icon: TrainFront, description: "Trenes regionales y de larga distancia." },
   { id: "bus", label: "Autobuses", icon: Bus, description: "Autobuses interurbanos e internacionales." },
   { id: "car", label: "Coches de alquiler", icon: CarFront, description: "Vehículos para recoger y devolver en tu destino." },
-  { id: "ferry", label: "Ferries", icon: Ship, description: "Conexiones marítimas entre islas y costas." },
+  { id: "ferry", label: "Barcos y ferries", icon: Ship, description: "Barcos de pasajeros, ferries y conexiones marítimas entre islas y costas." },
   { id: "flight", label: "Vuelos", icon: Plane, description: "Vuelos para trayectos de larga distancia." },
   { id: "bike", label: "Bicicletas", icon: Bike, description: "Alquiler de bicicletas y movilidad local." },
 ];
