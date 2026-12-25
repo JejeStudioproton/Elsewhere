@@ -249,7 +249,9 @@ Deno.serve(async (request: Request) => {
     const offset = Math.max(0, Math.floor(Number(body?.offset) || 0));
     const limit = Math.max(100, Math.min(10000, Math.floor(Number(body?.limit) || 8000)));
     const all = await getAirportCatalog();
+    const majorOnly = body?.majorOnly === true;
     const matches = all.filter((airport) => {
+      if (majorOnly && airport.type !== "large_airport" && airport.type !== "medium_airport") return false;
       if (!query) return true;
       const haystack = [airport.iata_code, airport.ident, airport.name, airport.municipality, airport.iso_country]
         .filter(Boolean).join(" ").toLowerCase();
