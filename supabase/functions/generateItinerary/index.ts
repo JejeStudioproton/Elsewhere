@@ -119,8 +119,22 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
     destination_type: trip.destination_type || "place",
     country: trip.destination_country || "",
     dates: { start: trip.start_date, end: trip.end_date },
-    travelers: { adults: trip.adults || 1, children: trip.children || 0, children_ages: trip.children_ages || [] },
+    travelers: {
+      adults: trip.adults || 1,
+      children: trip.children || 0,
+      children_ages: trip.children_ages || [],
+      traveler_details: Array.isArray(trip.travelers) ? trip.travelers.map((person: any, index: number) => ({
+        name: String(person?.name || "").trim() || (index < (trip.adults || 1) ? "Adult traveler" : "Child traveler"),
+        type: person?.type || (index < (trip.adults || 1) ? "adult" : "child"),
+        contributes_to_costs: person?.pays !== false,
+      })) : [],
+    },
     budget: { level: trip.budget || "unspecified", total: trip.total_budget || null, currency: trip.currency || "EUR" },
+    transport: {
+      to_destination: trip.transport_to_destination || trip.transportation || "undecided",
+      around_destination: trip.local_transport || trip.transportation || "undecided",
+    },
+    already_planned: trip.already_planned || "",
     preferences: {
       interests: trip.interests || [],
       pace: trip.pace || "balanced",
@@ -147,7 +161,14 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
       "Make the sequence realistic for the destination and stated interests. Do not invent opening hours, prices, bookings, transit durations, or current conditions.",
       "Each activity must have title, place_name, start_time (HH:MM), end_time (HH:MM), duration, notes, order.",
       "Keep activity times within the daily window and leave time for meals and moving between stops.",
-      "Use concise, practical notes. Respect the traveler's budget, pace, age mix, food preferences and special requirements.",
+      "Use concise, practical notes.",
+      "Respect every supplied answer: transport to the destination, local transport, traveler count and ages, traveler names and who contributes to costs, total budget and currency, budget level, pace, accommodation, interests, food preferences, must-see places, already-planned arrangements and special requirements.",
+      "Treat already_planned as existing commitments: preserve them, avoid scheduling conflicting duplicate activities, and build the rest of the itinerary around them where dates or times are supplied. If dates/times are unclear, mention that they need to be placed manually rather than pretending they are confirmed.",
+      "Choose practical routes compatible with the selected local transport. Do not assume a rental car if the user selected walking or public transport. If transport is undecided, avoid depending on a specific vehicle.",
+      "Use the total budget and currency to guide the overall cost level and prioritize free or lower-cost options when the budget is tight. Never invent exact prices.",
+      "Consider who pays when describing budget implications; do not assume every traveler contributes equally.",
+      "Consider the accommodation preference when shaping daily routes, but never invent the accommodation's address.",
+      "Use the traveler's interests and food preferences to shape activities and meal suggestions; do not recommend incompatible food as the main option when a preference is explicit.",
       "If a must-see name is not in the supplied places, mention it in overview as unverified rather than inventing a matching venue."
     ],
   };
