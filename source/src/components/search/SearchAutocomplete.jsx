@@ -5,10 +5,54 @@ import {
   Compass, ArrowUpRight, Mic, MicOff, Bookmark, Plus,
 } from "lucide-react";
 import { searchPlaces } from "@/lib/placesSearch";
+import { discoverPlaces } from "@/lib/discoverPlaces";
 import { useI18n } from "@/lib/I18nContext";
 import { resolveImageForPlace } from "@/lib/placeImages";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
+
+
+const CATEGORY_SEARCH = [
+  { keys: ["restaurante", "restaurantes", "restaurant", "restaurants"], phase: "amenities", categories: ["restaurant", "cafe"], label: "Restaurantes" },
+  { keys: ["cafeteria", "cafeterías", "cafetería", "cafes", "cafés", "coffee shop"], phase: "amenities", categories: ["cafe"], label: "Cafeterías" },
+  { keys: ["hotel", "hoteles", "hostal", "hostales", "alojamiento", "alojamientos", "accommodation"], phase: "amenities", categories: ["accommodation"], label: "Alojamientos" },
+  { keys: ["museo", "museos", "museum", "museums", "galería", "galerias", "galerías"], phase: "landmarks", categories: ["museum", "landmark"], label: "Museos y galerías" },
+  { keys: ["bar", "bares", "pub", "pubs", "discoteca", "discotecas", "vida nocturna"], phase: "amenities", categories: ["nightlife"], label: "Bares y ocio nocturno" },
+  { keys: ["tienda", "tiendas", "mercado", "mercados", "shopping", "shops", "centro comercial"], phase: "amenities", categories: ["shopping"], label: "Tiendas y mercados" },
+  { keys: ["atracciones", "atraccion", "atracción", "monumentos", "monumento", "lugares turísticos", "attractions", "sights"], phase: "landmarks", categories: ["landmark", "museum", "nature", "park", "experience"], label: "Atracciones" },
+  { keys: ["parque", "parques", "jardines", "jardín", "parks"], phase: "landmarks", categories: ["park", "nature"], label: "Parques y naturaleza" },
+  { keys: ["actividades", "actividad", "experiencias", "experiencia", "activities", "things to do"], phase: "landmarks", categories: ["experience", "landmark", "nature", "park"], label: "Actividades y experiencias" },
+];
+const normalizeSearchText = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function parseCategorySearch(value) {
+  const normalized = normalizeSearchText(value);
+  for (const item of CATEGORY_SEARCH) {
+    for (const key of item.keys) {
+      const normalizedKey = normalizeSearchText(key);
+      const index = normalized.indexOf(normalizedKey);
+      if (index < 0) continue;
+      const before = normalized.slice(0, index).trim();
+      const after = normalized.slice(index + normalizedKey.length).trim();
+      if (before && !/^(en|in|de|del|la|los|las|the|near|cerca de)$/.test(before.split(/\s+/).pop())) continue;
+      if (after && !/^(en|in|de|del|la|los|las|the|near|cerca de)\s+/.test(after) && !/^(en|in|de|del|la|los|las|the|near|cerca de)$/.test(after)) continue;
+      const destination = [before.replace(/\b(en|in|de|del|la|los|las|the|near|cerca de)\b/g, ""), after.replace(/^(en|in|de|del|la|los|las|the|near|cerca de)\s+/, "")].join(" ").trim();
+      if (destination.length >= 2) return { ...item, destination };
+    }
+  }
+  return null;
+}
+function categoryMatches(place, categories) {
+  const value = normalizeSearchText([place?.category, place?.type, place?.kind, place?.amenity, place?.tourism].filter(Boolean).join(" "));
+  const aliases = {
+    restaurant: ["restaurant", "restaurante", "fast food", "food"], cafe: ["cafe", "cafeteria", "coffee"],
+    accommodation: ["accommodation", "hotel", "hostel", "guest house", "resort", "motel", "alojamiento"],
+    museum: ["museum", "museo", "gallery", "galeria", "aquarium", "zoo"], landmark: ["landmark", "monument", "monumento", "attraction", "historic", "castle", "sight"],
+    nightlife: ["nightlife", "bar", "pub", "nightclub", "discoteca"], shopping: ["shopping", "shop", "store", "market", "tienda", "mercado", "mall"],
+    park: ["park", "parque", "garden", "jardin"], nature: ["nature", "natural", "beach", "waterfall", "mountain", "naturaleza"],
+    experience: ["experience", "theatre", "cinema", "activity", "experiencia"],
+  };
+  return categories.some((category) => (aliases[category] || [category]).some((word) => value.includes(normalizeSearchText(word))));
+}
 
 export default function SearchAutocomplete({ placeholder, autoFocus = false, onSelect, dataTour, tutorialDemoQuery }) {
   const { t, language } = useI18n();
@@ -50,7 +94,20 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
       try {
-        const found = await searchPlaces(cleanQuery);
+        let found;
+        const categorySearch = parseCategorySearch(cleanQuery);
+        if (categorySearch) {
+          try {
+            const discovery = await discoverPlaces(categorySearch.destination, 100, categorySearch.phase);
+            const discovered = Array.isArray(discovery?.places) ? discovery.places : [];
+            const filtered = discovered.filter((place) => categoryMatches(place, categorySearch.categories));
+            found = filtered.length ? filtered : await searchPlaces(cleanQuery);
+          } catch {
+            found = await searchPlaces(cleanQuery);
+          }
+        } else {
+          found = await searchPlaces(cleanQuery);
+        }
         if (requestId !== requestRef.current) return;
         // De-duplicate providers that return the same geographic feature.
         const seen = new Set();
@@ -184,7 +241,7 @@ export default function SearchAutocomplete({ placeholder, autoFocus = false, onS
           onKeyDown={onKeyDown}
           autoFocus={autoFocus}
           data-tour={dataTour || undefined}
-          placeholder={placeholder || t("search.placeholder")}
+          placeholder={placeholder || "Busca destinos, restaurantes, hoteles, museos…"}
           aria-label={t("search.aria")}
           aria-expanded={open && query.trim().length >= 2}
           aria-controls="destination-search-results"
