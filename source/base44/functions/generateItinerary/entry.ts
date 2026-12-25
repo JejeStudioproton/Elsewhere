@@ -145,6 +145,8 @@ export default async function(req) {
       accommodation_preference: trip.accommodation_preference || 'any',
       must_see_places: trip.must_see_places || [],
       special_requirements: trip.special_requirements || '',
+      travel_logistics: summarizeTravelLogistics(trip),
+      existing_commitments: summarizeExistingActivities(existingActivities, sortedDays),
     };
 
     // Format real places for the prompt — include coordinates so the LLM
