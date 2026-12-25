@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Clock3, RefreshCw } from "lucide-react";
 import { ElsewhereFlightGlobe } from "@/components/ElsewhereFlightGlobeV2/elsewhere-globe";
 import { supabase } from "@/lib/supabaseClient";
@@ -15,6 +15,7 @@ export default function LiveFlightGlobe() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const requestInFlight = useRef(false);
 
   const loadLive = useCallback(async (quiet = false) => {
     if (!supabase) {
@@ -22,6 +23,8 @@ export default function LiveFlightGlobe() {
       setError("El servicio de vuelos no está configurado.");
       return;
     }
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     if (!quiet) setRefreshing(true);
     try {
       const { data, error: requestError } = await supabase.functions.invoke(SERVICE, { body: { mode: "live" } });
@@ -37,6 +40,7 @@ export default function LiveFlightGlobe() {
       setStatus("error");
       setError(e?.message || "No se pudo conectar con los proveedores de posiciones ADS-B.");
     } finally {
+      requestInFlight.current = false;
       setRefreshing(false);
     }
   }, []);
