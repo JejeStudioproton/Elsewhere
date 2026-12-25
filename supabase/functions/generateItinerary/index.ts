@@ -302,7 +302,6 @@ Deno.serve(async (req: Request) => {
       recent_trip_patterns: historyResult.data || [],
       existingActivities: [],
     };
-    userContext.existingActivities = existingActivities || [];
     const requestedLanguage = typeof body.language === "string" ? body.language.trim() : "";
     const outputLanguage = requestedLanguage || userContext.explicit_preferences.language || "Spanish";
 
@@ -312,6 +311,7 @@ Deno.serve(async (req: Request) => {
     ]);
     if (daysError) throw daysError;
     if (activitiesError) throw activitiesError;
+    userContext.existingActivities = existingActivities || [];
     if (!days?.length) return json({ error: "This trip has no days yet. Add trip dates and save the trip first." }, 400);
 
     const { data: dbPlaces, error: placeError } = await supabase
