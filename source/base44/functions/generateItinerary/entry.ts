@@ -130,6 +130,14 @@ export default async function(req) {
       interests: trip.interests || [],
       pace: trip.pace || 'balanced',
       transportation: trip.transportation || 'public_transit',
+      transport_to_destination: trip.transport_to_destination || trip.transportation || 'undecided',
+      local_transport: trip.local_transport || trip.transportation || 'undecided',
+      traveler_details: Array.isArray(trip.travelers) ? trip.travelers.map((person, index) => ({
+        name: String(person?.name || '').trim() || (index < (trip.adults || 1) ? 'Adult traveler' : 'Child traveler'),
+        type: person?.type || (index < (trip.adults || 1) ? 'adult' : 'child'),
+        contributes_to_costs: person?.pays !== false,
+      })) : [],
+      already_planned: trip.already_planned || '',
       walking: trip.walking || 'moderate',
       daily_start: trip.daily_start || '09:00',
       daily_end: trip.daily_end || '22:00',
@@ -190,7 +198,7 @@ TRIP CONTEXT:
 - Budget: ${tripContext.budget || 'moderate'}
 - Interests: ${tripContext.interests.join(', ') || 'general'}
 - Pace: ${tripContext.pace}
-- Transportation: ${tripContext.transportation}
+- Transport to destination: ${tripContext.transport_to_destination}\n- Local transport: ${tripContext.local_transport}\n- Traveler details and cost contributors: ${JSON.stringify(tripContext.traveler_details)}\n- Already planned (preserve these commitments and avoid conflicting duplicates): ${tripContext.already_planned || 'none'}
 - Walking tolerance: ${tripContext.walking}
 - Daily schedule: ${tripContext.daily_start} to ${tripContext.daily_end}
 - Food preferences: ${tripContext.food_preferences.join(', ') || 'none specific'}
@@ -240,10 +248,10 @@ TRIP CONTEXT:
 - Trip name: ${tripContext.trip_name}
 - Dates: ${tripContext.start_date} to ${tripContext.end_date} (${tripContext.num_days} days)
 - Travelers: ${tripContext.adults} adults, ${tripContext.children} children${tripContext.children_ages.length ? ` (ages ${tripContext.children_ages.join(', ')})` : ''}
-- Budget level: ${tripContext.budget || 'moderate'}${tripContext.total_budget ? ` (${tripContext.total_budget} ${tripContext.currency})` : ''}
+- Budget level: ${tripContext.budget || 'moderate'}${tripContext.total_budget ? ` (${tripContext.total_budget} ${tripContext.currency})` : ''}\n- Total budget must guide overall cost choices; do not invent prices.
 - Interests: ${tripContext.interests.join(', ') || 'general sightseeing'}
 - Pace: ${tripContext.pace} (relaxed = fewer activities, balanced = moderate, packed = many)
-- Transportation: ${tripContext.transportation}
+- Transport to destination: ${tripContext.transport_to_destination}\n- Local transport: ${tripContext.local_transport}\n- Traveler details and cost contributors: ${JSON.stringify(tripContext.traveler_details)}\n- Already planned (preserve these commitments and avoid conflicting duplicates): ${tripContext.already_planned || 'none'}
 - Walking tolerance: ${tripContext.walking}
 - Daily schedule: ${tripContext.daily_start} to ${tripContext.daily_end}
 - Food preferences: ${tripContext.food_preferences.join(', ') || 'none specific'}
@@ -257,7 +265,7 @@ ${placeList || 'No specific places found — suggest well-known real places in '
 EXISTING ACTIVITIES (if any):
 ${existingSummary.join('\n') || 'None yet'}
 
-Create a ${tripContext.pace} itinerary for ${tripContext.num_days} days. For each day, suggest 3-6 activities using the REAL places listed above. Consider:
+Respect every supplied answer: traveler ages and cost contributors, transport to the destination and local transport, total budget/currency, budget level, pace, accommodation, interests, food preferences, must-see places, already-planned arrangements and special requirements. Preserve existing commitments and avoid duplicate or conflicting activities. Choose routes compatible with the selected local transport; if undecided, do not assume a specific vehicle.\n\nCreate a ${tripContext.pace} itinerary for ${tripContext.num_days} days. For each day, suggest 3-6 activities using the REAL places listed above. Consider:
 - Geographic proximity: use the coordinates to group nearby places on the same day. Places that are close together should be on the same day to minimize travel time.
 - Opening hours (museums typically 10:00-18:00, restaurants for lunch and dinner)
 - Meal breaks (lunch ~13:00, dinner ~20:00)
