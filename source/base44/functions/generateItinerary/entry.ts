@@ -201,6 +201,8 @@ TRIP CONTEXT:
 - Interests: ${tripContext.interests.join(', ') || 'general'}
 - Pace: ${tripContext.pace}
 - Transport to destination: ${tripContext.transport_to_destination}\n- Local transport: ${tripContext.local_transport}\n- Traveler details and cost contributors: ${JSON.stringify(tripContext.traveler_details)}\n- Already planned (preserve these commitments and avoid conflicting duplicates): ${tripContext.already_planned || 'none'}
+- Saved travel logistics (flights, trains, ferries, transfers, lodging and tickets): ${JSON.stringify(tripContext.travel_logistics)}
+- Existing activities and reservations with dates/times/status: ${JSON.stringify(tripContext.existing_commitments)}
 - Walking tolerance: ${tripContext.walking}
 - Daily schedule: ${tripContext.daily_start} to ${tripContext.daily_end}
 - Food preferences: ${tripContext.food_preferences.join(', ') || 'none specific'}
@@ -213,7 +215,7 @@ ${placeList || 'No specific places found — suggest well-known real places in '
 EXISTING PLAN TODAY:
 ${existingSummary.filter((s) => s.startsWith(`Day ${targetDay.day_number}:`)).join('\n') || 'No activities yet'}
 
-Suggest 3-5 realistic alternative activities for today that address the reason "${reason}". Use the REAL places listed above — reference them by their actual names. Assign realistic start and end times within the ${tripContext.daily_start}-${tripContext.daily_end} window. Include brief, practical notes for each activity.
+Suggest 3-5 realistic alternative activities for today that address the reason "${reason}". Use the REAL places listed above — reference them by their actual names. Assign realistic start and end times within the ${tripContext.daily_start}-${tripContext.daily_end} window. Keep all existing confirmed bookings and transport legs fixed, and schedule around them with realistic buffers. Include brief, practical notes for each activity.
 
 ${scopeGuidance}
 
@@ -254,6 +256,8 @@ TRIP CONTEXT:
 - Interests: ${tripContext.interests.join(', ') || 'general sightseeing'}
 - Pace: ${tripContext.pace} (relaxed = fewer activities, balanced = moderate, packed = many)
 - Transport to destination: ${tripContext.transport_to_destination}\n- Local transport: ${tripContext.local_transport}\n- Traveler details and cost contributors: ${JSON.stringify(tripContext.traveler_details)}\n- Already planned (preserve these commitments and avoid conflicting duplicates): ${tripContext.already_planned || 'none'}
+- Saved travel logistics (flights, trains, ferries, transfers, lodging and tickets): ${JSON.stringify(tripContext.travel_logistics)}
+- Existing activities and reservations with dates/times/status: ${JSON.stringify(tripContext.existing_commitments)}
 - Walking tolerance: ${tripContext.walking}
 - Daily schedule: ${tripContext.daily_start} to ${tripContext.daily_end}
 - Food preferences: ${tripContext.food_preferences.join(', ') || 'none specific'}
@@ -267,7 +271,7 @@ ${placeList || 'No specific places found — suggest well-known real places in '
 EXISTING ACTIVITIES (if any):
 ${existingSummary.join('\n') || 'None yet'}
 
-Respect every supplied answer: traveler ages and cost contributors, transport to the destination and local transport, total budget/currency, budget level, pace, accommodation, interests, food preferences, must-see places, already-planned arrangements and special requirements. Preserve existing commitments and avoid duplicate or conflicting activities. Choose routes compatible with the selected local transport; if undecided, do not assume a specific vehicle.\n\nCreate a ${tripContext.pace} itinerary for ${tripContext.num_days} days. For each day, suggest 3-6 activities using the REAL places listed above. Consider:
+Respect every supplied answer: traveler ages and cost contributors, transport to the destination and local transport, total budget/currency, budget level, pace, accommodation, interests, food preferences, must-see places, already-planned arrangements and special requirements. Preserve every confirmed flight, ferry, train, transfer, accommodation check-in/check-out, ticketed activity and reservation at its recorded date and time. Never schedule an activity over a travel leg or reservation. Account for airport/station arrival buffers, security/boarding, baggage, check-in, transfers, and realistic travel time between places; if exact durations or times are unavailable, leave a conservative buffer and flag it for confirmation instead of inventing facts. Include explicit transition/travel blocks or estimated travel buffers in notes, and label estimates clearly. Preserve existing commitments and avoid duplicate or conflicting activities. Choose routes compatible with the selected local transport; if undecided, do not assume a specific vehicle.\n\nCreate a ${tripContext.pace} itinerary for ${tripContext.num_days} days. For each day, suggest 3-6 activities using the REAL places listed above. Consider:
 - Geographic proximity: use the coordinates to group nearby places on the same day. Places that are close together should be on the same day to minimize travel time.
 - Opening hours (museums typically 10:00-18:00, restaurants for lunch and dinner)
 - Meal breaks (lunch ~13:00, dinner ~20:00)
