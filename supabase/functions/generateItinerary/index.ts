@@ -26,6 +26,35 @@ function coordinate(value: unknown, max: number) {
   return Number.isFinite(number) && Math.abs(number) <= max ? number : null;
 }
 
+
+function summarizeTravelLogistics(trip: any) {
+  const pattern = /(flight|airline|airport|boarding|departure|arrival|train|rail|ferry|ship|boat|bus|transfer|transport|booking|reservation|check.?in|check.?out|hotel|accommodation|ticket|confirmation|terminal|gate)/i;
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(trip || {})) {
+    if (!pattern.test(key) || value == null || value === "") continue;
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") result[key] = String(value).slice(0, 500);
+    else if (Array.isArray(value)) result[key] = value.slice(0, 20).map((item) => typeof item === "object" && item ? Object.fromEntries(Object.entries(item).filter(([k,v]) => pattern.test(k) || /date|time|from|to|origin|destination|status|name|title|address|lat|lng/i.test(k)).slice(0, 20)) : item);
+    else if (typeof value === "object") result[key] = Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([k,v]) => v != null && (pattern.test(k) || /date|time|from|to|origin|destination|status|name|title|address|lat|lng/i.test(k))).slice(0, 30));
+  }
+  return result;
+}
+function summarizeExistingActivities(activities: any[], days: any[]) {
+  return (activities || []).map((activity) => {
+    const day = days.find((item) => item.id === (activity.trip_day_id || activity.day_id));
+    return {
+      day_number: day?.day_number ?? activity.day_number ?? null,
+      date: day?.date ?? activity.date ?? null,
+      title: activity.title || activity.name || "Existing activity",
+      place_name: activity.place_name || activity.location || activity.address || "",
+      start_time: activity.start_time || activity.start || "",
+      end_time: activity.end_time || activity.end || "",
+      status: activity.booking_status || activity.reservation_status || activity.status || "",
+      is_reserved: Boolean(activity.is_reserved || activity.booked || activity.booking_id || activity.reservation_id || /booked|reserved|confirmed|ticketed/i.test(String(activity.booking_status || activity.status || ""))),
+      notes: String(activity.notes || activity.description || "").slice(0, 300),
+    };
+  });
+}
+
 function cleanPlace(place: any, source: string) {
   return {
     name: String(place.name || "").trim(),
@@ -135,6 +164,8 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
       around_destination: trip.local_transport || trip.transportation || "undecided",
     },
     already_planned: trip.already_planned || "",
+    travel_logistics: summarizeTravelLogistics(trip),
+    existing_commitments: summarizeExistingActivities(userContext.existingActivities || [], days),
     preferences: {
       interests: trip.interests || [],
       pace: trip.pace || "balanced",
@@ -160,9 +191,10 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
       "Use geographic coordinates to group close places on the same day. Avoid zig-zagging between distant parts of the destination.",
       "Make the sequence realistic for the destination and stated interests. Do not invent opening hours, prices, bookings, transit durations, or current conditions.",
       "Each activity must have title, place_name, start_time (HH:MM), end_time (HH:MM), duration, notes, order.",
-      "Keep activity times within the daily window and leave time for meals and moving between stops.",
+      "Keep activity times within the daily window and leave time for meals and moving between stops. Treat transitions as real schedule blocks: do not place activities back-to-back when a journey is needed; add explicit travel/transfer blocks or state the estimated buffer in notes, clearly marking estimates as estimates.",
       "Use concise, practical notes.",
       "Respect every supplied answer: transport to the destination, local transport, traveler count and ages, traveler names and who contributes to costs, total budget and currency, budget level, pace, accommodation, interests, food preferences, must-see places, already-planned arrangements and special requirements.",
+      "Use travel_logistics and existing_commitments as source-of-truth data. Preserve every confirmed flight, ferry, train, transfer, accommodation check-in/check-out, ticketed activity and reservation at its recorded date and time. Never schedule an activity over a travel leg or reservation. Account for airport/station arrival buffers, security/boarding, baggage, check-in, transfers, and realistic travel time between places; if exact durations or times are unavailable, leave a conservative buffer and flag it for confirmation instead of inventing facts.",
       "Treat already_planned as existing commitments: preserve them, avoid scheduling conflicting duplicate activities, and build the rest of the itinerary around them where dates or times are supplied. If dates/times are unclear, mention that they need to be placed manually rather than pretending they are confirmed.",
       "Choose practical routes compatible with the selected local transport. Do not assume a rental car if the user selected walking or public transport. If transport is undecided, avoid depending on a specific vehicle.",
       "Use the total budget and currency to guide the overall cost level and prioritize free or lower-cost options when the budget is tight. Never invent exact prices.",
@@ -268,7 +300,9 @@ Deno.serve(async (req: Request) => {
       explicit_preferences: profileResult.data?.[0] || {},
       saved_places: (savedResult.data || []).map((p: any) => ({ name: p.place_name, category: p.place_category, destination: p.place_destination })),
       recent_trip_patterns: historyResult.data || [],
+      existingActivities: [],
     };
+    userContext.existingActivities = existingActivities || [];
     const requestedLanguage = typeof body.language === "string" ? body.language.trim() : "";
     const outputLanguage = requestedLanguage || userContext.explicit_preferences.language || "Spanish";
 
