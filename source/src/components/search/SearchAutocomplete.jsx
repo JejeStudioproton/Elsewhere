@@ -27,7 +27,7 @@ const normalizeSearchText = (value) => String(value || "").normalize("NFD").repl
 function parseCategorySearch(value) {
   const normalized = normalizeSearchText(value);
   for (const item of CATEGORY_SEARCH) {
-    for (const key of item.keys) {
+    for (const key of [...item.keys].sort((a, b) => b.length - a.length)) {
       const normalizedKey = normalizeSearchText(key);
       const index = normalized.indexOf(normalizedKey);
       if (index < 0) continue;
