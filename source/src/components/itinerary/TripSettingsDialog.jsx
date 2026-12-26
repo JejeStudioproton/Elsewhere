@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import DestinationPicker from "@/components/itinerary/DestinationPicker";
-import { img } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
 
 export default function TripSettingsDialog({ open, onOpenChange, trip, onSave, onDelete }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const isSpanish = language === "Spanish";
   const [form, setForm] = useState({});
   const [picked, setPicked] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -141,21 +141,21 @@ export default function TripSettingsDialog({ open, onOpenChange, trip, onSave, o
               }
             }} aria-expanded={advancedOpen} className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-secondary/30">
               <span className="min-w-0">
-                <span className="flex items-center gap-2 font-medium"><ImagePlus className="h-4 w-4 text-primary" />{t("form.advancedSettings") || "Configuración avanzada"}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">Personaliza la portada del viaje y otros detalles.</span>
+                <span className="flex items-center gap-2 font-medium"><ImagePlus className="h-4 w-4 text-primary" />{isSpanish ? "Configuración avanzada" : "Advanced settings"}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{isSpanish ? "Personaliza la portada del viaje y otros detalles." : "Customize the trip cover and other details."}</span>
               </span>
               {advancedOpen ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
             </button>
             {advancedOpen && <div className="space-y-4 border-t border-border p-4">
               <div className="space-y-2">
                 <Label>{t("form.coverImage")}</Label>
-                <p className="text-xs text-muted-foreground">Elige otra fotografía relacionada con el destino o pega una URL nueva. La dirección actual no se muestra.</p>
-                {form.cover_image && <div className="overflow-hidden rounded-xl border border-border"><img src={form.cover_image} alt="Vista previa de la portada actual" className="h-32 w-full object-cover" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>}
-                {galleryLoading ? <p className="flex items-center gap-2 py-3 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Buscando fotografías…</p> :
-                  gallery.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((item) => <button key={item.url} type="button" onClick={() => { set("cover_image", item.url); setCustomImageUrl(""); }} className={"overflow-hidden rounded-xl border text-left transition " + (form.cover_image === item.url ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/60")}><img src={item.url} alt={item.title || "Fotografía del destino"} className="h-24 w-full object-cover" loading="lazy" /><span className="block truncate px-2 py-1.5 text-xs">{item.title || "Fotografía"}</span>{form.cover_image === item.url && <span className="block px-2 pb-2 text-xs font-medium text-primary">Seleccionada</span>}</button>)}</div> :
-                  <p className="text-sm text-muted-foreground">No se encontraron más fotografías automáticamente. Puedes pegar una URL.</p>}
+                <p className="text-xs text-muted-foreground">{isSpanish ? "Elige otra fotografía relacionada con el destino o pega una URL nueva. La dirección actual no se muestra." : "Choose another photo related to the destination or paste a new URL. The current address is not displayed."}</p>
+                {form.cover_image && <div className="overflow-hidden rounded-xl border border-border"><img src={form.cover_image} alt={isSpanish ? "Vista previa de la portada actual" : "Current cover preview"} className="h-32 w-full object-cover" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>}
+                {galleryLoading ? <p className="flex items-center gap-2 py-3 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />{isSpanish ? "Buscando fotografías…" : "Searching photographs…"}</p> :
+                  gallery.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((item) => <button key={item.url} type="button" onClick={() => { set("cover_image", item.url); setCustomImageUrl(""); }} className={"overflow-hidden rounded-xl border text-left transition " + (form.cover_image === item.url ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/60")}><img src={item.url} alt={item.title || (isSpanish ? "Fotografía del destino" : "Destination photo")} className="h-24 w-full object-cover" loading="lazy" /><span className="block truncate px-2 py-1.5 text-xs">{item.title || (isSpanish ? "Fotografía" : "Photo")}</span>{form.cover_image === item.url && <span className="block px-2 pb-2 text-xs font-medium text-primary">{isSpanish ? "Seleccionada" : "Selected"}</span>}</button>)}</div> :
+                  <p className="text-sm text-muted-foreground">{isSpanish ? "No se encontraron más fotografías automáticamente. Puedes pegar una URL." : "No additional photos were found automatically. You can paste a URL."}</p>}
                 <div className="space-y-2 pt-2">
-                  <Label>Usar una URL nueva</Label>
+                  <Label>{isSpanish ? "Usar una URL nueva" : "Use a new URL"}</Label>
                   <Input value={customImageUrl} onChange={(e) => setCustomImageUrl(e.target.value)} placeholder="https://…" type="url" autoComplete="off" />
                   <Button type="button" variant="outline" className="w-full" onClick={() => {
                     const value = customImageUrl.trim();
@@ -165,8 +165,8 @@ export default function TripSettingsDialog({ open, onOpenChange, trip, onSave, o
                       set("cover_image", value);
                       setCustomImageUrl("");
                       setError("");
-                    } catch { setError("Introduce una URL válida de una fotografía (http o https), no un SVG."); }
-                  }}>Aplicar URL</Button>
+                    } catch { setError(isSpanish ? "Introduce una URL válida de una fotografía (http o https), no un SVG." : "Enter a valid photo URL (http or https), not an SVG."); }
+                  }}>{isSpanish ? "Aplicar URL" : "Apply URL"}</Button>
                 </div>
               </div>
             </div>}
