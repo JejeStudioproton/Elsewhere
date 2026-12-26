@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark } from "lucide-react";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
-import { destinationImage, DESTINATION_TAGLINES, PLACEHOLDER_IMG } from "@/lib/travelImages";
+import { destinationImage, DESTINATION_TAGLINES } from "@/lib/travelImages";
 import { resolveDestinationImage } from "@/lib/placeImages";
 import { useI18n } from "@/lib/I18nContext";
 import { travelLabel } from "@/lib/constants";
@@ -51,22 +51,25 @@ export default function DestinationCard({ name, places, seed }) {
   }, [name]);
 
   const existingPhoto = destinationImage(name);
-  const primary = existingPhoto || photo?.image || PLACEHOLDER_IMG;
-  const hero = failedPrimary ? (DESTINATION_FALLBACKS[name] || PLACEHOLDER_IMG) : primary;
-  const destinationPlace = { id: `destination-${String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name, destination: name, country: "", category: "destination", image: hero, latitude: null, longitude: null };
+  const primary = existingPhoto || photo?.image || "";
+  const hero = failedPrimary ? (DESTINATION_FALLBACKS[name] || "") : primary;
+  const destinationPlace = { id: `destination-${String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name, destination: name, country: "", category: "destination", image: hero || null, latitude: null, longitude: null };
   return (
     <div className="group relative block h-52 overflow-hidden rounded-3xl bg-muted sm:h-56">
-      <img
-        src={hero}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        onError={() => {
-          if (!failedPrimary) setFailedPrimary(true);
-        }}
-        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
-      />
+      {hero ? (
+        <img
+          src={hero}
+          alt={`${name} — fotografía del destino`}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (!failedPrimary) setFailedPrimary(true);
+          }}
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+        />
+      ) : (
+        <div aria-label={language === "Spanish" ? "Fotografía del destino no disponible" : "Destination photo unavailable"} className="absolute inset-0 bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />
+      )
       <Link
         to={`/explore?destination=${encodeURIComponent(name)}`}
         aria-label={language === "Spanish" ? `Explorar ${travelLabel(name, language)}` : `Explore ${name}`}
