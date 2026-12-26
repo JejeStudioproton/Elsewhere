@@ -163,6 +163,8 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       setReady(false);
       markerRefs.current.forEach((marker) => marker.remove());
       markerRefs.current = [];
+      poiMarkerRefs.current.forEach((marker) => marker.remove());
+      poiMarkerRefs.current = [];
       routeMarkerRef.current?.remove();
       locationMarkerRef.current?.remove();
       map?.remove();
@@ -388,6 +390,16 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         {query && <button type="button" className="ew-map-icon-button ew-map-clear" onClick={() => { setQuery(""); setSearchError(""); }} aria-label="Borrar búsqueda"><X size={16} /></button>}
         <button type="submit" disabled={searching} aria-label="Buscar" title="Buscar"><Search size={17} /></button>
       </form>
+      <div className="ew-map-categories" role="group" aria-label="Filtrar lugares del mapa">
+        {[
+          { id: "all", label: "Todo", icon: CircleEllipsis },
+          { id: "food", label: "Restaurantes", icon: Utensils },
+          { id: "hotel", label: "Hoteles", icon: BedDouble },
+          { id: "culture", label: "Museos", icon: Landmark },
+          { id: "shopping", label: "Tiendas", icon: ShoppingBag },
+          { id: "nature", label: "Parques", icon: Trees },
+        ].map((item) => { const Icon = item.icon; return <button key={item.id} type="button" aria-pressed={poiCategory === item.id} onClick={() => setPoiCategory(item.id)}><Icon size={14} /><span>{item.label}</span></button>; })}
+      </div>
       <div className="ew-map-tools">
         <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Rotate3D size={17} /><span>{tilted ? "3D" : "2D"}</span></button>
         <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
@@ -395,6 +407,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <button type="button" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /></button>
       </div>
       {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
+      {ready && <div className="ew-map-poi-status" role="status">{poiLoading ? "Buscando lugares cercanos…" : poiPlaces.length + " lugares encontrados"}</div>}
       {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
       <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
       {markers.length === 0 && ready && <div className="ew-map-empty"><MapPin size={16} /> No hay lugares con coordenadas en esta vista.</div>}
