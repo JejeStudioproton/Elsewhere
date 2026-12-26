@@ -19,6 +19,25 @@ import { geocodeDestination, queryLandmarks, queryAmenities } from '../../shared
 // realistic time slots and activity titles based on real places found in
 // the destination area, plus the trip's dates, travelers, budget, and pace.
 
+function summarizeTravelLogistics(trip: any, flights: any[] = [], reservations: any[] = [], accommodations: any[] = []) {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(trip || {})) {
+    if (value == null || value === '' || !/(flight|airline|airport|departure|arrival|train|ferry|ship|boat|bus|transport|booking|reservation|check.?in|check.?out|hotel|accommodation|ticket|confirmation|terminal|gate)/i.test(key)) continue;
+    result[key] = value;
+  }
+  result.saved_flights = flights.map((f) => ({ type: f.type, airline: f.airline, flight_number: f.flight_number, departure_airport: f.departure_airport, arrival_airport: f.arrival_airport, departure_time: f.departure_time, arrival_time: f.arrival_time, terminal: f.terminal, gate: f.gate, confirmation: f.confirmation, notes: f.notes }));
+  result.saved_reservations = reservations.map((r) => ({ type: r.type, name: r.name, date: r.date, time: r.time, location: r.location, confirmation: r.confirmation, notes: r.notes, status: r.status || r.booking_status || '' }));
+  result.saved_accommodations = accommodations.map((a) => ({ name: a.name, address: a.address, type: a.type, check_in: a.check_in, check_out: a.check_out, confirmation: a.confirmation, room: a.room, notes: a.notes }));
+  return result;
+}
+
+function summarizeExistingActivities(activities: any[], days: any[]) {
+  return activities.map((item) => {
+    const itemDate = item.date || item.reservation_date || null;
+    const day = days.find((d) => d.id === (item.trip_day_id || item.day_id)) || days.find((d) => itemDate && String(d.date).slice(0, 10) === String(itemDate).slice(0, 10));
+    return { day_number: day?.day_number ?? item.day_number ?? null, date: itemDate || day?.date || null, title: item.title || item.name || 'Existing commitment', type: item.type || 'activity', place_name: item.place_name || item.location || item.address || '', start_time: item.start_time || item.time || '', end_time: item.end_time || '', status: item.booking_status || item.reservation_status || item.status || '', confirmation: item.confirmation || '', is_reserved: Boolean(item.is_reserved || item.booked || item.confirmation || item.booking_id || item.reservation_id), notes: String(item.notes || item.description || '').slice(0, 300) };
+  });
+}
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -35,7 +54,12 @@ export default async function(req) {
     if (!trip) return Response.json({ error: 'Trip not found' }, { status: 404 });
 
     const days = await base44.entities.TripDay.filter({ trip_id }, 'day_number', 100);
-    const existingActivities = await base44.entities.Activity.filter({ trip_id }, 'order', 500);
+    const [existingActivities, savedFlights, savedReservations, savedAccommodations] = await Promise.all([
+      base44.entities.Activity.filter({ trip_id }, 'order', 500),
+      base44.entities.Flight.filter({ trip_id }, 'departure_time', 100).catch(() => []),
+      base44.entities.Reservation.filter({ trip_id }, 'date', 100).catch(() => []),
+      base44.entities.Accommodation.filter({ trip_id }, 'check_in', 50).catch(() => []),
+    ]);
 
     const sortedDays = [...days].sort((a, b) => a.day_number - b.day_number);
 
@@ -145,7 +169,7 @@ export default async function(req) {
       accommodation_preference: trip.accommodation_preference || 'any',
       must_see_places: trip.must_see_places || [],
       special_requirements: trip.special_requirements || '',
-      travel_logistics: summarizeTravelLogistics(trip),
+      travel_logistics: summarizeTravelLogistics(trip, savedFlights, savedReservations, savedAccommodations),
       existing_commitments: summarizeExistingActivities(existingActivities, sortedDays),
     };
 
