@@ -890,3 +890,39 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .social-comment-composer { box-shadow: 0 3px 12px rgb(24 59 53 / 0.045); }
 .social-comment-composer:focus-within { box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08); }
 .community-fullscreen-post .social-comments-list { padding-top: 2px; }
+
+
+/* Global layout guard: the document itself scrolls vertically only. */
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+body {
+  overflow-x: hidden; /* fallback for browsers without overflow: clip */
+}
+#root, #root * {
+  min-width: 0;
+}
+#root img, #root video, #root canvas, #root iframe, #root svg {
+  max-width: 100%;
+}
+#root img, #root video, #root canvas {
+  height: auto;
+}
+/* Long labels, URLs and data should wrap instead of widening the whole page. */
+#root :where(h1,h2,h3,h4,p,a,button,label,span,li,td,th) {
+  overflow-wrap: anywhere;
+}
+/* Preserve intentional horizontal scrollers inside components (chips, carousels, maps). */
+#root :where([data-horizontal-scroll="true"], .overflow-x-auto, .overflow-x-scroll) {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
