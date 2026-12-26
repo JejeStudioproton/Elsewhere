@@ -3,13 +3,15 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, MapPin, Compass, Map as MapIcon, LayoutGrid, Loader2, AlertCircle, Bookmark, Plus } from "lucide-react";
-import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, PLACEHOLDER_IMG, DESTINATION_IMAGES } from "@/lib/travelImages";
+import { DESTINATION_TABS, CITY_TABS, COUNTRY_TABS, DESTINATION_IMAGES } from "@/lib/travelImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
 import PlaceCard from "@/components/explore/PlaceCard";
 import DestinationCard from "@/components/explore/DestinationCard";
 import ExploreMap from "@/components/explore/ExploreMap";
 import SubDestinationCard from "@/components/explore/SubDestinationCard";
+
+const isRealPhotoUrl = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import EmptyState from "@/components/EmptyState";
@@ -634,13 +636,13 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
   // Resolve a real destination image via Wikipedia
   const [heroImg, setHeroImg] = useState(() => DESTINATION_IMAGES[destination] || null);
   useEffect(() => {
-    if (destInfo?.image) { setHeroImg(destInfo.image); return; }
+    if (isRealPhotoUrl(destInfo?.image)) { setHeroImg(destInfo.image); return; }
     setHeroImg(DESTINATION_IMAGES[destination] || null);
     // Lazy resolve via the resolvePlaceImage function
     let active = true;
     import("@/lib/placeImages").then(({ resolvePlaceImage }) => {
       resolvePlaceImage(destination, destInfo?.country || "").then((r) => {
-        if (active && r?.image) setHeroImg(r.image);
+        if (active && isRealPhotoUrl(r?.image)) setHeroImg(r.image);
       });
     });
     return () => { active = false; };
@@ -649,11 +651,11 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
   const typeLabel = scope ? t(`explore.type.${scope}`) : "";
   const [saveOpen, setSaveOpen] = useState(false);
   const [addToTripOpen, setAddToTripOpen] = useState(false);
-  const destinationPlace = { id: `destination-${String(destination).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name: destination, destination, country: destInfo?.country, category: "destination", image: heroImg || PLACEHOLDER_IMG, latitude: destInfo?.latitude, longitude: destInfo?.longitude };
+  const destinationPlace = { id: `destination-${String(destination).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name: destination, destination, country: destInfo?.country, category: "destination", image: isRealPhotoUrl(heroImg) ? heroImg : null, latitude: destInfo?.latitude, longitude: destInfo?.longitude };
 
   return (
     <div className="space-y-5">
-      <div className="relative rounded-[2rem] overflow-hidden h-56 md:h-64 cover-img" style={{ backgroundImage: `url(${heroImg || PLACEHOLDER_IMG})` }}>
+      <div className="relative rounded-[2rem] overflow-hidden h-56 md:h-64 cover-img bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" style={isRealPhotoUrl(heroImg) ? { backgroundImage: `url(${heroImg})` } : undefined}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" />
         <button onClick={onBack} className="absolute top-4 left-4 inline-flex items-center gap-1.5 text-sm text-white/90 hover:text-white">
           <ArrowLeft className="w-4 h-4" /> {t("explore.allDestinations")}
