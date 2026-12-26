@@ -122,21 +122,43 @@ function selectPlacesForDay(places: any[], count: number, usedNames: Set<string>
   }
   return selected;
 }
-function buildActivities(places: any[], count: number, start: number, end: number, language = "Spanish") {
+function estimatePlaceDuration(place: any): number {
+  const name = String(place?.name || '').toLowerCase();
+  const category = String(place?.category || place?.type || place?.tags?.tourism || place?.tags?.amenity || place?.tags?.leisure || '').toLowerCase();
+  const text = name + ' ' + category;
+  if (/airport|aeropuerto|station|estación|terminal|ferry|port|puerto/.test(text)) return 45;
+  if (/restaurant|restaurante|cafe|cafetería|bar|food|comida|mercado|market/.test(text)) return 65;
+  if (/museum|museo|gallery|galería|palace|palacio|aquarium|acuario|zoo|zoológico/.test(text)) return 110;
+  if (/hike|sendero|trek|excursión|mountain|montaña|national park|parque nacional/.test(text)) return 150;
+  if (/beach|playa|thermal|termas|spa|water park|parque acuático/.test(text)) return 120;
+  if (/viewpoint|mirador|lookout|panorama|lighthouse|faro/.test(text)) return 30;
+  if (/shop|tienda|shopping|store|boutique/.test(text)) return 45;
+  if (/park|parque|garden|jardín|botanical|botánico/.test(text)) return 60;
+  if (/church|iglesia|cathedral|catedral|temple|templo|monument|monumento|statue|estatua/.test(text)) return 40;
+  if (/theme park|parque temático|amusement|atracciones/.test(text)) return 180;
+  return 50;
+}
+
+function buildActivities(places: any[], count: number, start: number, end: number, language = 'Spanish') {
   const spanish = /^Spanish|^es$/i.test(language);
   if (!places.length) return [];
-  const n = Math.min(count, places.length);
+  const selected = places.slice(0, Math.min(count, places.length));
   const span = Math.max(60, end - start);
-  const step = Math.max(60, Math.floor(span / n));
-  return places.slice(0, n).map((place, index) => {
-    const begins = Math.min(end - 30, start + index * step);
-    const finishes = Math.min(end, begins + Math.min(90, step - 15 > 0 ? step - 15 : 60));
+  const durations = selected.map(estimatePlaceDuration);
+  const total = durations.reduce((sum, duration) => sum + duration, 0);
+  const gap = Math.max(10, Math.min(25, Math.floor((span - Math.min(span, total)) / Math.max(1, selected.length))));
+  let cursor = start;
+  return selected.map((place, index) => {
+    const duration = Math.max(20, Math.min(durations[index], end - cursor));
+    const begins = cursor;
+    const finishes = Math.min(end, begins + duration);
+    cursor = Math.min(end, finishes + gap);
     return {
-      title: spanish ? "Visitar " + place.name : "Visit " + place.name,
+      title: (spanish ? 'Visitar ' : 'Visit ') + place.name,
       start_time: clock(begins),
-      end_time: clock(Math.max(begins + 30, finishes)),
-      duration: spanish ? `${Math.max(30, Math.max(begins + 30, finishes) - begins)} minutos` : `${Math.max(30, Math.max(begins + 30, finishes) - begins)} minutes`,
-      notes: spanish ? "Parada sugerida a partir de un lugar real. Comprueba los horarios, el acceso y el tiempo de desplazamiento antes de ir." : "Suggested stop based on a real place record. Check current opening hours, access and travel time before visiting.",
+      end_time: clock(finishes),
+      duration: (spanish ? String(finishes - begins) + ' minutos' : String(finishes - begins) + ' minutes'),
+      notes: spanish ? 'Duración estimada según el tipo de lugar; ajústala según tus intereses y comprueba horarios y desplazamientos.' : 'Duration estimated from the place type; adjust to your interests and check opening hours and travel times.',
       place_name: place.name,
       order: index + 1,
     };
@@ -205,6 +227,8 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
       "Prioritize each requested must-see place once, on an appropriate day; do not claim a requested place is verified unless its name appears in available_real_places.",
       "Use geographic coordinates to group close places on the same day. Avoid zig-zagging between distant parts of the destination.",
       "Make the sequence realistic for the destination and stated interests. Do not invent opening hours, prices, bookings, transit durations, or current conditions.",
+      "Estimate duration individually from the activity and venue type; never assign every activity a fixed 90 minutes. Rough adjustable estimates: viewpoint/photo stop 15–35 min, monument/church 30–60 min, restaurant meal 60–90 min, park/garden 45–90 min, museum/gallery 90–180 min depending on size, beach 60–180 min, hike 2+ hours depending on route, shopping 30–90 min, theme park several hours. These are estimates, not official facts; account for pace, tickets, opening hours and interests.",
+      "Make duration and end_time consistent: end_time must equal start_time plus the estimated activity duration. Vary duration based on the actual activity, not a universal default.",
       "Each activity must have title, place_name, start_time (HH:MM), end_time (HH:MM), duration, notes, order.",
       "Keep activity times within the daily window and leave time for meals and moving between stops. Treat transitions as real schedule blocks: do not place activities back-to-back when a journey is needed; add explicit travel/transfer blocks or state the estimated buffer in notes, clearly marking estimates as estimates.",
       "Use concise, practical notes.",
