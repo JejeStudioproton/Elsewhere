@@ -27,7 +27,7 @@ const normalizeCategory = (value) => String(value || "")
   .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[_-]+/g, " ").trim();
 
-const isRealPhotoUrl = (value) => typeof value === "string" && /^https?:\/\//i.test(value) && !/^data:/i.test(value) && !/\.svg(?:$|[?#])/i.test(value);
+const isRealPhotoUrl = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
 
 export default function PlaceDetail() {
   const { id } = useParams();
