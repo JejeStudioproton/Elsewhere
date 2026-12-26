@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { ChevronDown, ChevronUp, ImagePlus, LoaderCircle } from "lucide-react";
+import { resolvePlaceGallery } from "@/lib/placeImages";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,9 +17,13 @@ export default function TripSettingsDialog({ open, onOpenChange, trip, onSave, o
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [gallery, setGallery] = useState([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+  const [customImageUrl, setCustomImageUrl] = useState("");
 
   useEffect(() => {
-    if (open && trip) { setForm({ ...trip }); setPicked(null); setError(""); }
+    if (open && trip) { setForm({ ...trip }); setPicked(null); setError(""); setAdvancedOpen(false); setCustomImageUrl(""); setGallery([]); }
   }, [open, trip]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -121,10 +127,50 @@ export default function TripSettingsDialog({ open, onOpenChange, trip, onSave, o
             <Label>{t("form.totalBudget")}</Label>
             <Input type="number" min="0" value={form.total_budget ?? 0} onChange={(e) => set("total_budget", Number(e.target.value) || 0)} />
           </div>
-          <div className="space-y-2">
-            <Label>{t("form.coverImage")}</Label>
-            <Input value={form.cover_image || ""} onChange={(e) => set("cover_image", e.target.value)} placeholder={img(form.destination || "trip", 1200, 800)} />
-          </div>
+          <section className="rounded-xl border border-border overflow-hidden">
+            <button type="button" onClick={async () => {
+              const nextOpen = !advancedOpen;
+              setAdvancedOpen(nextOpen);
+              if (nextOpen && gallery.length === 0 && !galleryLoading) {
+                setGalleryLoading(true);
+                try {
+                  const results = await resolvePlaceGallery({ name: form.destination || trip?.destination || "", destination: form.destination_country || trip?.destination_country || form.destination || "" }, form.cover_image || null);
+                  setGallery((results || []).filter((item) => item?.url && /^https?:\/\//i.test(item.url) && !/\.svg(?:$|[?#])/i.test(item.url)));
+                } catch { setGallery([]); }
+                finally { setGalleryLoading(false); }
+              }
+            }} aria-expanded={advancedOpen} className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-secondary/30">
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 font-medium"><ImagePlus className="h-4 w-4 text-primary" />{t("form.advancedSettings") || "Configuración avanzada"}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">Personaliza la portada del viaje y otros detalles.</span>
+              </span>
+              {advancedOpen ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+            </button>
+            {advancedOpen && <div className="space-y-4 border-t border-border p-4">
+              <div className="space-y-2">
+                <Label>{t("form.coverImage")}</Label>
+                <p className="text-xs text-muted-foreground">Elige otra fotografía relacionada con el destino o pega una URL nueva. La dirección actual no se muestra.</p>
+                {form.cover_image && <div className="overflow-hidden rounded-xl border border-border"><img src={form.cover_image} alt="Vista previa de la portada actual" className="h-32 w-full object-cover" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>}
+                {galleryLoading ? <p className="flex items-center gap-2 py-3 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Buscando fotografías…</p> :
+                  gallery.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((item) => <button key={item.url} type="button" onClick={() => { set("cover_image", item.url); setCustomImageUrl(""); }} className={"overflow-hidden rounded-xl border text-left transition " + (form.cover_image === item.url ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/60")}><img src={item.url} alt={item.title || "Fotografía del destino"} className="h-24 w-full object-cover" loading="lazy" /><span className="block truncate px-2 py-1.5 text-xs">{item.title || "Fotografía"}</span>{form.cover_image === item.url && <span className="block px-2 pb-2 text-xs font-medium text-primary">Seleccionada</span>}</button>)}</div> :
+                  <p className="text-sm text-muted-foreground">No se encontraron más fotografías automáticamente. Puedes pegar una URL.</p>}
+                <div className="space-y-2 pt-2">
+                  <Label>Usar una URL nueva</Label>
+                  <Input value={customImageUrl} onChange={(e) => setCustomImageUrl(e.target.value)} placeholder="https://…" type="url" autoComplete="off" />
+                  <Button type="button" variant="outline" className="w-full" onClick={() => {
+                    const value = customImageUrl.trim();
+                    try {
+                      const parsed = new URL(value);
+                      if (!["http:", "https:"].includes(parsed.protocol) || /\.svg(?:$|[?#])/i.test(parsed.pathname)) throw new Error("invalid");
+                      set("cover_image", value);
+                      setCustomImageUrl("");
+                      setError("");
+                    } catch { setError("Introduce una URL válida de una fotografía (http o https), no un SVG."); }
+                  }}>Aplicar URL</Button>
+                </div>
+              </div>
+            </div>}
+          </section>
           <div className="space-y-2">
             <Label>{t("form.overview")}</Label>
             <Textarea value={form.overview || ""} onChange={(e) => set("overview", e.target.value)} rows={4} placeholder="A short summary of this trip…" />
