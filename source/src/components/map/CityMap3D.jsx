@@ -62,6 +62,8 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   useEffect(() => {
     let cancelled = false;
     let map;
+    let fallbackStyleApplied = false;
+    let initialStyleLoaded = false;
     loadMapLibre().then((maplibregl) => {
       if (cancelled || !containerRef.current) return;
 
@@ -88,6 +90,8 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       map.addControl(new maplibregl.NavigationControl({ showCompass: true, showZoom: false }), "bottom-right");
       map.on("load", () => {
         if (cancelled) return;
+        initialStyleLoaded = true;
+        setLoadError("");
         try {
           const layers = map.getStyle().layers || [];
           const labels = layers.find((layer) => layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
@@ -121,7 +125,31 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         setReady(true);
       });
       map.on("error", (event) => {
-        if (event?.error && !cancelled) setLoadError("El mapa está teniendo problemas de conexión. Comprueba tu conexión e inténtalo de nuevo.");
+        if (cancelled || !event?.error) return;
+        if (!initialStyleLoaded && !fallbackStyleApplied) {
+          fallbackStyleApplied = true;
+          map.setStyle({
+            version: 8,
+            sources: {
+              "osm-raster": {
+                type: "raster",
+                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                attribution: "© OpenStreetMap contributors",
+              },
+            },
+            layers: [{ id: "osm-raster-layer", type: "raster", source: "osm-raster", minzoom: 0, maxzoom: 19 }],
+          });
+          map.once("style.load", () => {
+            if (!cancelled) {
+              initialStyleLoaded = true;
+              setLoadError("");
+              setReady(true);
+            }
+          });
+          return;
+        }
+        setLoadError("No se pudo cargar el mapa. Comprueba la conexión e inténtalo de nuevo.");
       });
     }).catch((error) => {
       if (!cancelled) setLoadError(error?.message || "No se pudo cargar el mapa.");
