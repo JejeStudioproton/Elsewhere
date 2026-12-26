@@ -69,7 +69,7 @@ export default function DestinationCard({ name, places, seed }) {
         />
       ) : (
         <div aria-label={language === "Spanish" ? "Fotografía del destino no disponible" : "Destination photo unavailable"} className="absolute inset-0 bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />
-      )
+      )}
       <Link
         to={`/explore?destination=${encodeURIComponent(name)}`}
         aria-label={language === "Spanish" ? `Explorar ${travelLabel(name, language)}` : `Explore ${name}`}
