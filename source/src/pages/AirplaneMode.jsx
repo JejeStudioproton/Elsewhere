@@ -80,7 +80,7 @@ export default function AirplaneMode() {
   return (
     <main className="airplane-calm-screen" aria-label="Modo avión">
       <style>{`
-        .airplane-calm-screen { position:fixed; inset:0; z-index:9999; overflow:hidden; width:100vw; height:100dvh; background:#071d19; color:#f7f4ee; isolation:isolate; font-family:inherit; }
+        .airplane-calm-screen { position:fixed; inset:0; z-index:9999; overflow:hidden; overflow-x:clip; width:100%; max-width:100%; height:100dvh; box-sizing:border-box; touch-action:pan-y; overscroll-behavior-x:none; background:#071d19; color:#f7f4ee; isolation:isolate; font-family:inherit; }\n        .airplane-calm-screen *, .airplane-calm-screen *::before, .airplane-calm-screen *::after { box-sizing:border-box; min-width:0; }\n        .airplane-content { width:100%; max-width:964px; overflow-x:clip; overscroll-behavior-x:none; touch-action:pan-y; }\n        .airplane-game-grid { width:100%; min-width:0; }\n        .airplane-game-card { max-width:100%; }\n        .airplane-game-stage { position:absolute; inset:0; width:100%; max-width:100%; overflow:hidden; }
         .airplane-waves { position:absolute; inset:0; width:100%; height:100%; opacity:.65; pointer-events:none; }
         .airplane-wave { fill:none; stroke:#5bc99a; stroke-width:1.15; stroke-linecap:round; opacity:.24; animation:airplane-drift 19s ease-in-out infinite alternate; vector-effect:non-scaling-stroke; }
         .airplane-wave:nth-child(2n) { stroke:#b4e8d0; opacity:.14; animation-duration:25s; animation-direction:alternate-reverse; }
@@ -146,7 +146,7 @@ export default function AirplaneMode() {
         .airplane-game-detail { display:block; max-width:360px; margin-top:10px; color:rgba(247,244,238,.65); font-size:12px; line-height:1.5; }
         .airplane-offline-note { display:flex; align-items:center; gap:8px; margin-top:20px; color:rgba(247,244,238,.48); font-size:12px; }
         .airplane-game-stage { position:absolute; z-index:3; inset:0; background:#070914; }
-        .airplane-game-frame { display:block; width:100%; height:100%; border:0; background:#070914; }
+        .airplane-game-frame { display:block; width:100%; max-width:100%; height:100%; border:0; background:#070914; }
         .airplane-exit-overlay { position:absolute; z-index:12; inset:0; display:grid; place-items:center; padding:24px; background:rgba(3,14,12,.76); backdrop-filter:blur(12px); }
         .airplane-exit-dialog { width:min(100%,360px); padding:26px; border:1px solid rgba(180,232,208,.22); border-radius:24px; background:#102b25; color:#f7f4ee; text-align:center; box-shadow:0 20px 70px rgba(0,0,0,.3); }
         .airplane-exit-actions { display:flex; justify-content:center; gap:12px; margin-top:24px; }
