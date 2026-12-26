@@ -278,11 +278,23 @@ export default function AirplaneMode() {
                     <span className="airplane-game-subtitle">4 versiones disponibles</span>
                     <span className="airplane-game-detail">Explora las cuatro variaciones del juego de la serpiente.</span>
                   </button>
-                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("pocket-arcade")}>
-                    <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/pocket-arcade.png`} alt="Portada de Pocket Arcade" /><span className="airplane-cover-label">ELSEWHERE · POCKET ARCADE</span></span>
-                    <span className="airplane-game-name">Pocket Arcade</span>
-                    <span className="airplane-game-subtitle">4 minijuegos sin conexión</span>
-                    <span className="airplane-game-detail">2048, Serpiente, Memoria y Palabra del día en una sola colección.</span>
+                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("mini-2048")}>
+                    <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:48,fontWeight:800,color:"#d8c7a6"}}>2048</span><span className="airplane-cover-label">ELSEWHERE · 2048</span></span>
+                    <span className="airplane-game-name">2048</span>
+                    <span className="airplane-game-subtitle">Números y estrategia</span>
+                    <span className="airplane-game-detail">Combina fichas iguales hasta llegar a 2048. Funciona sin conexión.</span>
+                  </button>
+                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("memory-match")}>
+                    <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:54,color:"#9bdcbd"}}>▦</span><span className="airplane-cover-label">ELSEWHERE · MEMORIA</span></span>
+                    <span className="airplane-game-name">Memoria exprés</span>
+                    <span className="airplane-game-subtitle">Encuentra las parejas</span>
+                    <span className="airplane-game-detail">Descubre las parejas de símbolos y entrena tu memoria sin conexión.</span>
+                  </button>
+                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("word-of-day")}>
+                    <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:48,fontWeight:800,letterSpacing:8,color:"#f7f4ee"}}>WORD</span><span className="airplane-cover-label">ELSEWHERE · PALABRA</span></span>
+                    <span className="airplane-game-name">Palabra del día</span>
+                    <span className="airplane-game-subtitle">Reto de vocabulario</span>
+                    <span className="airplane-game-detail">Adivina la palabra oculta en seis intentos. Un reto breve para cada día.</span>
                   </button>
                   <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("dodge-runner")}>
                     <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/dodge-runner.png`} alt="Portada del juego Dodge Runner" /><span className="airplane-cover-label">ELSEWHERE · DODGE</span></span>
