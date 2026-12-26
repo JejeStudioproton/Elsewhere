@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { Compass, ArrowRight, CalendarDays, MapPin, PlaneTakeoff, Search, X, Clock3, CheckCircle2 } from "lucide-react";
+import { Compass, ArrowRight, CalendarDays, MapPin, PlaneTakeoff, Search, X, Clock3, CheckCircle2, RefreshCw, Sparkles } from "lucide-react";
 import Loader from "@/components/Loader";
 import EmptyState from "@/components/EmptyState";
 import { tripStatus, formatDateRange } from "@/components/trip/TripCard";
@@ -10,7 +10,7 @@ import { img } from "@/lib/constants";
 import { useI18n } from "@/lib/I18nContext";
 
 export default function TravelCenter() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const { data: trips = [], isLoading, isError, refetch, isFetching } = useQuery({
@@ -45,6 +45,14 @@ export default function TravelCenter() {
   }, [orderedTrips, search, statusFilter]);
 
   const nextTrip = orderedTrips.find((trip) => ["ongoing", "upcoming", "planning"].includes(tripStatus(trip)));
+  const dateLocale = ({ English: "en-US", Spanish: "es-ES", French: "fr-FR", German: "de-DE", Italian: "it-IT", Portuguese: "pt-PT", Japanese: "ja-JP", Mandarin: "zh-CN" })[language] || "en-US";
+  const daysUntilNextTrip = nextTrip?.start_date ? Math.ceil((new Date(nextTrip.start_date + "T00:00:00") - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) : null;
+  const summaryCards = [
+    { id: "ongoing", label: t("trip.statusOngoing"), count: counts.ongoing, icon: Compass, hint: language === "Spanish" ? "En curso ahora" : "Currently in progress" },
+    { id: "upcoming", label: t("trip.statusUpcoming"), count: counts.upcoming, icon: CalendarDays, hint: language === "Spanish" ? "Fechas confirmadas" : "Dates approaching" },
+    { id: "planning", label: t("trip.statusPlanning"), count: counts.planning, icon: Sparkles, hint: language === "Spanish" ? "Por preparar" : "Still to prepare" },
+    { id: "completed", label: t("trip.statusCompleted"), count: counts.completed, icon: CheckCircle2, hint: language === "Spanish" ? "En tu historial" : "In your history" },
+  ];
   const filters = [
     { id: "all", label: t("travelCenter.filterAll"), count: counts.all },
     { id: "ongoing", label: t("trip.statusOngoing"), count: counts.ongoing },
@@ -72,6 +80,22 @@ export default function TravelCenter() {
         </Link>
       </section>
 
+      {orderedTrips.length > 0 && (
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label={t("travelCenter.filterTrips")}>
+          {summaryCards.map(({ id, label, count, icon: Icon, hint }) => (
+            <button key={id} type="button" onClick={() => { setStatusFilter(id); setSearch(""); }} aria-pressed={statusFilter === id}
+              className={`group rounded-2xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-sm ${statusFilter === id ? "border-primary/50 bg-primary/[0.06] shadow-sm" : "border-border bg-card hover:border-primary/25"}`}>
+              <span className="flex items-center justify-between gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/60 text-primary"><Icon className="h-4 w-4" /></span>
+                <span className="font-display text-2xl font-medium tabular-nums">{count}</span>
+              </span>
+              <span className="mt-3 block text-sm font-semibold">{label}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
+            </button>
+          ))}
+        </section>
+      )}
+
       {orderedTrips.length === 0 ? (
         <EmptyState icon={PlaneTakeoff} title={t("travelCenter.noTrips")} description={t("travelCenter.noTripsDesc")} actionLabel={t("plan.title")} actionTo="/plan" />
       ) : (
@@ -90,6 +114,12 @@ export default function TravelCenter() {
                   <h2 className="mt-2 font-display text-2xl font-medium md:text-3xl">{nextTrip.name || nextTrip.destination}</h2>
                   <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{nextTrip.destination}</p>
                   <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" />{formatDateRange(nextTrip.start_date, nextTrip.end_date)}</p>
+                  {daysUntilNextTrip !== null && tripStatus(nextTrip) !== "ongoing" && (
+                    <p className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-secondary/70 px-3 py-1.5 text-xs font-medium text-foreground">
+                      <Clock3 className="h-3.5 w-3.5 text-primary" />
+                      {daysUntilNextTrip > 1 ? (language === "Spanish" ? "Faltan " + daysUntilNextTrip + " días" : daysUntilNextTrip + " days to go") : daysUntilNextTrip === 1 ? (language === "Spanish" ? "Empieza mañana" : "Starts tomorrow") : daysUntilNextTrip === 0 ? (language === "Spanish" ? "Empieza hoy" : "Starts today") : (language === "Spanish" ? "Viaje pendiente de actualizar" : "Trip dates may need updating")}
+                    </p>
+                  )}
                   <Link to={`/trip/${nextTrip.id}/companion`} className="mt-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90">
                     {t("travelCenter.open")} <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -108,6 +138,14 @@ export default function TravelCenter() {
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("travelCenter.searchTrips")} aria-label={t("travelCenter.searchTrips")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
                 {search && <button type="button" onClick={() => setSearch("")} aria-label={t("travelCenter.clearTripFilters")} className="rounded-full p-1 text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>}
               </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">{visibleTrips.length} {language === "Spanish" ? (visibleTrips.length === 1 ? "viaje mostrado" : "viajes mostrados") : (visibleTrips.length === 1 ? "trip shown" : "trips shown")}</p>
+              <button type="button" onClick={() => { setSearch(""); setStatusFilter("all"); refetch(); }} disabled={isFetching}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50">
+                <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />{language === "Spanish" ? "Actualizar lista" : "Refresh list"}
+              </button>
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("travelCenter.filterTrips")}>
