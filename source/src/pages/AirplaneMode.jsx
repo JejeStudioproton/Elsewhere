@@ -266,7 +266,7 @@ export default function AirplaneMode() {
                 )}
                 {experienceLoading && !destinationExperience && <p className="airplane-offline-note">Buscando tu pasaporte de destino guardado…</p>}
                 <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
-                <p className="airplane-section-caption">Por ahora, un juego: elige la serpiente y después su versión.</p>
+                <p className="airplane-section-caption">Cada juego es independiente; elige uno para abrirlo a pantalla completa.</p>
                 <div className="airplane-game-grid" aria-label="Juegos disponibles">
                   <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
                     <span className="airplane-cover">
@@ -275,8 +275,8 @@ export default function AirplaneMode() {
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
-                    <span className="airplane-game-subtitle">4 versiones disponibles</span>
-                    <span className="airplane-game-detail">Explora las cuatro variaciones del juego de la serpiente.</span>
+                    <span className="airplane-game-subtitle">Una versión disponible</span>
+                    <span className="airplane-game-detail">La serpiente con el tren de equipaje.</span>
                   </button>
                   <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("mini-2048")}>
                     <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:48,fontWeight:800,color:"#d8c7a6"}}>2048</span><span className="airplane-cover-label">ELSEWHERE · 2048</span></span>
@@ -386,7 +386,7 @@ export default function AirplaneMode() {
           <iframe
             key={selectedGame}
             className="airplane-game-frame"
-            title={selectedGame === "offline-logic" ? "Lógica de viaje" : selectedGame === "pocket-arcade" ? "Pocket Arcade" : selectedGame === "dodge-runner" ? "Dodge Runner" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
+            title={selectedGame === "offline-logic" ? "Lógica de viaje" : selectedGame === "pocket-arcade" ? "Pocket Arcade" : selectedGame === "mini-2048" ? "2048" : selectedGame === "memory-match" ? "Memoria exprés" : selectedGame === "word-of-day" ? "Palabra del día" : selectedGame === "dodge-runner" ? "Dodge Runner" : GAMES.find((game) => game.id === selectedGame)?.title || "Juego"}
             src={`${import.meta.env.BASE_URL}airplane-games/${selectedGame}/index.html`}
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
