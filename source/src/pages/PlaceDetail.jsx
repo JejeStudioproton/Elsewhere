@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, Clock, Bookmark, BookmarkCheck, Plus, Compass, Utensils, BedDouble, Landmark, Sparkles, ShoppingBag, Star, Globe, Phone, Search, Share2, Copy, Check } from "lucide-react";
 import { priceDots } from "@/lib/constants";
-import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolveImageForPlace, resolvePlaceGallery } from "@/lib/placeImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import { trackPlaceView } from "@/lib/recentlyViewed";
@@ -27,6 +26,8 @@ const NEARBY = [
 const normalizeCategory = (value) => String(value || "")
   .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[_-]+/g, " ").trim();
+
+const isRealPhotoUrl = (value) => typeof value === "string" && /^https?:\/\//i.test(value) && !/^data:/i.test(value) && !/\.svg(?:$|[?#])/i.test(value);
 
 export default function PlaceDetail() {
   const { id } = useParams();
@@ -189,12 +190,12 @@ export default function PlaceDetail() {
   useEffect(() => {
     let active = true;
     setGalleryIndex(0);
-    setGalleryImages(place?.image ? [{ url: place.image, title: place.name, source: "Imagen del lugar" }] : []);
+    setGalleryImages(isRealPhotoUrl(place?.image) ? [{ url: place.image, title: place.name, source: "Imagen del lugar" }] : []);
     if (!place) return () => { active = false; };
-    const primary = place.image || resolved?.image || null;
+    const primary = isRealPhotoUrl(place.image) ? place.image : (isRealPhotoUrl(resolved?.image) ? resolved.image : null);
     resolvePlaceGallery(place, primary).then((images) => {
       if (!active) return;
-      const unique = (images || []).filter((image) => image && typeof image.url === "string" && /^https?:\/\//i.test(image.url)).filter((image, index, list) => list.findIndex((other) => other.url === image.url) === index);
+      const unique = (images || []).filter((image) => image && isRealPhotoUrl(image.url)).filter((image, index, list) => list.findIndex((other) => other.url === image.url) === index);
       setGalleryImages(unique);
       setGalleryIndex(0);
     }).catch(() => {
@@ -255,7 +256,7 @@ export default function PlaceDetail() {
   if (!place) return <div className="py-20 text-center text-muted-foreground">{t("place.notFound")} <Link to="/explore" className="underline">{t("place.backToExplore")}</Link></div>;
 
   const currentGalleryImage = galleryImages[galleryIndex];
-  const heroImg = currentGalleryImage?.url || place.image || resolved?.image || PLACEHOLDER_IMG;
+  const heroImg = [currentGalleryImage?.url, place.image, resolved?.image].find(isRealPhotoUrl) || null;
   const aboutText = place.description || resolved?.description || buildPlaceDescription(place);
   const hasPracticalInfo = Boolean(place.address || resolved?.address || place.category || place.estimated_duration || place.price_level > 0 || place.tags?.opening_hours || place.tags?.fee || place.website || resolved?.website || place.phone || resolved?.phone);
   const latitude = place.latitude ?? place.lat ?? resolved?.latitude;
@@ -326,7 +327,7 @@ export default function PlaceDetail() {
               className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${index === galleryIndex ? "opacity-100" : "opacity-0"}`}
               loading={index === 0 ? "eager" : "lazy"} decoding="async" />
           ))}
-          {galleryImages.length === 0 && <img src={heroImg} alt={place.name} className="h-full w-full object-cover" loading="eager" />}
+          {galleryImages.length === 0 && (heroImg ? <img src={heroImg} alt={place.name} className="h-full w-full object-cover" loading="eager" /> : <div aria-label="Fotografía no disponible" className="absolute inset-0 bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />)}
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none" />
           {place.category && <span className="absolute bottom-4 left-4 sm:bottom-5 sm:left-5 rounded-full border border-white/30 bg-black/25 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">{place.category}</span>}
           {currentGalleryImage?.source === "Wikimedia Commons" && currentGalleryImage.sourceUrl && <a href={currentGalleryImage.sourceUrl} target="_blank" rel="noopener noreferrer" className="absolute top-4 left-4 sm:top-5 sm:left-5 max-w-[55%] truncate rounded-full bg-black/35 px-2.5 py-1.5 text-[10px] text-white/90 backdrop-blur-md" title={`Foto: ${currentGalleryImage.artist || "Wikimedia Commons"} · ${currentGalleryImage.license || "licencia abierta"}`}>Foto: {currentGalleryImage.artist || "Wikimedia Commons"} · {currentGalleryImage.license || "licencia abierta"}</a>}
@@ -523,25 +524,25 @@ function InfoRow({ label, value }) {
 }
 
 function NearbyPlaceCard({ place }) {
-  const [image, setImage] = useState(place.image || null);
+  const [image, setImage] = useState(isRealPhotoUrl(place.image) ? place.image : null);
   // Use the same source classifier as Explore cards so external provider
   // results always carry their place payload into the detail route.
   const external = isExternalPlace(place);
   useEffect(() => {
-    if (image) return;
+    if (isRealPhotoUrl(image)) return;
     let active = true;
     resolveImageForPlace(place).then((result) => {
-      if (active && result?.image) setImage(result.image);
+      if (active && isRealPhotoUrl(result?.image)) setImage(result.image);
     });
     return () => { active = false; };
   }, [place.id, place.name, place.image, place.destination]);
   return (
     <Link
       to={`/place/${place.id}`}
-      state={external ? { externalPlace: { ...place, image: image || place.image || null } } : {}}
+      state={external ? { externalPlace: { ...place, image: image || (isRealPhotoUrl(place.image) ? place.image : null) } } : {}}
       className="shrink-0 w-44 group rounded-2xl overflow-hidden bg-card border border-border hover:shadow-md transition"
     >
-      <div className="h-32 cover-img bg-secondary/30" style={{ backgroundImage: `url(${image || PLACEHOLDER_IMG})` }} />
+      <div className="h-32 cover-img bg-secondary/30" style={image ? { backgroundImage: `url(${image})` } : { backgroundImage: "linear-gradient(135deg, #183B35, #46685D, #D8C7A6)" }} />
       <div className="p-3">
         <p className="text-sm font-medium truncate">{place.name}</p>
         <p className="text-xs text-muted-foreground truncate">{place.category || "Place"}{place.distance_km != null ? ` · ${place.distance_km.toFixed(1)} km` : ""}</p>
