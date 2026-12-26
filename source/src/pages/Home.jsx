@@ -420,7 +420,7 @@ function HomeActivityImage({ activity, trip }) {
 }
 
 function SavedPlaceImage({ item }) {
-  const isPhoto = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  const isPhoto = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
   const [source, setSource] = useState(isPhoto(item?.place_image) ? item.place_image : null);
   const [failed, setFailed] = useState(false);
 
@@ -455,7 +455,7 @@ function SavedPlaceImage({ item }) {
 }
 
 function RecentPlaceImage({ place }) {
-  const isPhoto = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  const isPhoto = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
   const [source, setSource] = useState(isPhoto(place?.image) ? place.image : null);
   const [retried, setRetried] = useState(false);
 
