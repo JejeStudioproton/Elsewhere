@@ -91,3 +91,5 @@
   .ew-map-message { top: 122px; left: 10px; width: calc(100% - 20px); }
   .ew-map-empty { font-size: 11px; }
 }
+/* When embedded directly in the Map page, fill its single host instead of keeping a second fixed-height frame. */
+.map-page-3d > .ew-map-shell { height: 100%; min-height: 0; max-height: none; border: 0; border-radius: inherit; }
