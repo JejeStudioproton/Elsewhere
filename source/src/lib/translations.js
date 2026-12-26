@@ -2301,24 +2301,41 @@ export async function preloadLanguage(langName, onProgress) {
     onProgress?.();
     const source = translations.en || {};
     const missing = Object.entries(source).filter(([key]) => !translations[code]?.[key] && !cached[key]);
-    for (let i = 0; i < missing.length; i += 6) {
-      const batch = missing.slice(i, i + 6);
+    // Translate the complete static UI catalogue in bounded concurrent batches.
+    // Retry transient failures once, keep reviewed translations authoritative, and
+    // persist each batch so progress survives refreshes and language changes.
+    const batchSize = 12;
+    for (let i = 0; i < missing.length; i += batchSize) {
+      const batch = missing.slice(i, i + batchSize);
       const results = await Promise.all(batch.map(async ([key, value]) => {
-        try {
-          const url = new URL("https://translate.googleapis.com/translate_a/single");
-          url.searchParams.set("client", "gtx");
-          url.searchParams.set("sl", "en");
-          url.searchParams.set("tl", code);
-          url.searchParams.set("dt", "t");
-          url.searchParams.set("q", value);
-          const response = await fetch(url.toString());
-          if (!response.ok) return null;
-          const data = await response.json();
-          const translated = Array.isArray(data?.[0]) ? data[0].map(part => part?.[0] || "").join("") : "";
-          return translated ? [key, translated] : null;
-        } catch { return null; }
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const url = new URL("https://translate.googleapis.com/translate_a/single");
+            url.searchParams.set("client", "gtx");
+            url.searchParams.set("sl", "en");
+            url.searchParams.set("tl", code);
+            url.searchParams.set("dt", "t");
+            url.searchParams.set("q", value);
+            const response = await fetch(url.toString(), { signal: AbortSignal.timeout(12000) });
+            if (!response.ok) {
+              if (attempt === 0 && response.status >= 500) continue;
+              return null;
+            }
+            const data = await response.json();
+            const translated = Array.isArray(data?.[0]) ? data[0].map(part => part?.[0] || "").join("") : "";
+            if (translated && translated.trim()) return [key, translated];
+          } catch {
+            if (attempt === 1) return null;
+          }
+        }
+        return null;
       }));
-      for (const item of results) if (item) { cached[item[0]] = item[1]; runtimeTranslations[code][item[0]] = item[1]; }
+      for (const item of results) {
+        if (item) {
+          cached[item[0]] = item[1];
+          runtimeTranslations[code][item[0]] = item[1];
+        }
+      }
       cache[code] = cached;
       saveRuntimeCache(cache);
       onProgress?.();
