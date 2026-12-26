@@ -298,6 +298,8 @@ ${placeList || 'No specific places found — suggest well-known real places in '
 EXISTING ACTIVITIES (if any):
 ${existingSummary.join('\n') || 'None yet'}
 
+Assign a realistic individual duration to each activity based on the activity itself, venue type, traveler's pace and any ticketed time. Do not give every activity 90 minutes or reuse one default. Rough adjustable estimates: viewpoint/photo stop 15–35 minutes; monument/church 30–60; restaurant meal 60–90; park/garden 45–90; museum/gallery 90–180 depending on size; beach 60–180; hike 2+ hours depending on route; shopping 30–90; theme park several hours. These are estimates, not official facts. Keep duration consistent with start_time and end_time, and leave realistic travel buffers between places.
+
 Respect every supplied answer: traveler ages and cost contributors, transport to the destination and local transport, total budget/currency, budget level, pace, accommodation, interests, food preferences, must-see places, already-planned arrangements and special requirements. Preserve every confirmed flight, ferry, train, transfer, accommodation check-in/check-out, ticketed activity and reservation at its recorded date and time. Never schedule an activity over a travel leg or reservation. Account for airport/station arrival buffers, security/boarding, baggage, check-in, transfers, and realistic travel time between places; if exact durations or times are unavailable, leave a conservative buffer and flag it for confirmation instead of inventing facts. Include explicit transition/travel blocks or estimated travel buffers in notes, and label estimates clearly. Preserve existing commitments and avoid duplicate or conflicting activities. Choose routes compatible with the selected local transport; if undecided, do not assume a specific vehicle.\n\nCreate a ${tripContext.pace} itinerary for ${tripContext.num_days} days. For each day, suggest 3-6 activities using the REAL places listed above. Consider:
 - Geographic proximity: use the coordinates to group nearby places on the same day. Places that are close together should be on the same day to minimize travel time.
 - Opening hours (museums typically 10:00-18:00, restaurants for lunch and dinner)
@@ -330,7 +332,7 @@ IMPORTANT: Do NOT invent fake restaurant names or fabricated places. Use the rea
                       title: { type: 'string' },
                       start_time: { type: 'string', description: 'HH:MM format' },
                       end_time: { type: 'string', description: 'HH:MM format' },
-                      duration: { type: 'string', description: 'e.g. "2 hours"' },
+                      duration: { type: 'string', description: 'Realistic activity-specific duration; never use a universal 90-minute default. Must match end_time minus start_time.' },
                       notes: { type: 'string', description: 'Brief practical suggestion' },
                       place_name: { type: 'string', description: 'Real place name from the list, or empty' },
                     },
