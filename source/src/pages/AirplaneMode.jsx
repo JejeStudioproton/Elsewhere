@@ -391,6 +391,13 @@ export default function AirplaneMode() {
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
           />
+          {selectedGame === "carry-on" && showPlayingPreview && (
+            <aside className="airplane-playing-preview" aria-label="Captura real de Snake Pixel Run">
+              <img src={`${import.meta.env.BASE_URL}airplane-games/previews/cloud-snake_juego4_(Snake_pixel_run).jpeg`} alt="Captura real de Snake Pixel Run" />
+              <div className="airplane-playing-preview-caption">SNAKE PIXEL RUN · CAPTURA DEL JUEGO</div>
+              <button type="button" className="airplane-playing-preview-close" aria-label="Ocultar captura" onClick={() => setShowPlayingPreview(false)}>×</button>
+            </aside>
+          )}
           <button type="button" className="airplane-game-back" onClick={() => { setSelectedGame(null); setShowPlayingPreview(true); }}><ArrowLeft size={17} /> Volver a juegos</button>
         </section>
       )}
