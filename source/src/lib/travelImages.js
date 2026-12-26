@@ -83,15 +83,13 @@ export const PLACEHOLDER_IMG = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F7F4EE"/><stop offset="100%" stop-color="#E3D7BF"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><g fill="none" stroke="#183B35" stroke-opacity="0.28" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="660" cy="350" r="22"/><path d="M520 460 L580 390 L620 430 L670 375 L740 460 Z"/></g></svg>`
 )}`;
 
-// Resolve the best available image for a place, preferring its own stored
-// photo, then a neutral placeholder. Individual places NEVER fall back to
-// the destination hero — that would show a Paris skyline for a Paris café.
-// The real photo is resolved lazily via resolvePlaceImage (Wikipedia).
-// Destination-only objects (no name) DO use the hero — they represent the
-// destination itself, not a place within it.
+// Return only actual photo URLs. A missing photo stays empty so the UI can
+// show its branded CSS background instead of storing an SVG illustration as
+// though it were a destination photograph.
+const isPhotoUrl = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
 export const placeImage = (place) => {
   if (!place) return HOME_HERO;
-  if (place.image) return place.image;
-  if (!place.name && place.destination) return DESTINATION_IMAGES[place.destination] || PLACEHOLDER_IMG;
-  return PLACEHOLDER_IMG;
+  if (isPhotoUrl(place.image)) return place.image;
+  if (!place.name && place.destination) return DESTINATION_IMAGES[place.destination] || "";
+  return "";
 };
