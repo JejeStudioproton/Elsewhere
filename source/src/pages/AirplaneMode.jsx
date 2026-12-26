@@ -268,10 +268,10 @@ export default function AirplaneMode() {
                 <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
                 <p className="airplane-section-caption">Cada juego es independiente; elige uno para abrirlo a pantalla completa.</p>
                 <div className="airplane-game-grid" aria-label="Juegos disponibles">
-                  <button type="button" className="airplane-game-card" onClick={() => setShowSnakeVariants(true)}>
+                  <button type="button" className="airplane-game-card" onClick={() => { setShowPlayingPreview(true); setSelectedGame("carry-on"); }}>
                     <span className="airplane-cover">
                       
-                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/sky-snake-3d_juego2.jpeg`} alt="Captura real de Snake" />
+                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/cloud-snake_juego4_(Snake_pixel_run).jpeg`} alt="Portada de Snake Pixel Run" />
                       <span className="airplane-cover-label">ELSEWHERE ARCADE</span>
                     </span>
                     <span className="airplane-game-name">Snake</span>
@@ -279,19 +279,19 @@ export default function AirplaneMode() {
                     <span className="airplane-game-detail">La serpiente con el tren de equipaje.</span>
                   </button>
                   <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("mini-2048")}>
-                    <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:48,fontWeight:800,color:"#d8c7a6"}}>2048</span><span className="airplane-cover-label">ELSEWHERE · 2048</span></span>
+                    <span className="airplane-cover" style={{background:"radial-gradient(ellipse at 50% 20%,#f2d89a,#b77e45 45%,#292b35 100%)"}}><span style={{position:"absolute",inset:0,display:"grid",gridTemplateColumns:"repeat(4,38px)",gridTemplateRows:"repeat(2,38px)",gap:6,placeContent:"center",transform:"rotate(-8deg)"}}>{[2,4,8,16,32,64,128,2048].map((n,i)=><span key={n} style={{display:"grid",placeItems:"center",borderRadius:8,background:["#eee4da","#ede0c8","#f2b179","#f59563","#f67c5f","#f65e3b","#edcf72","#183b35"][i],color:i>3?"#fff":"#66594d",fontWeight:850,fontSize:n===2048?10:13,boxShadow:"0 4px 10px #0003"}}>{n}</span>)}</span><span className="airplane-cover-label">ELSEWHERE · 2048</span></span>
                     <span className="airplane-game-name">2048</span>
                     <span className="airplane-game-subtitle">Números y estrategia</span>
                     <span className="airplane-game-detail">Combina fichas iguales hasta llegar a 2048. Funciona sin conexión.</span>
                   </button>
                   <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("memory-match")}>
-                    <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:54,color:"#9bdcbd"}}>▦</span><span className="airplane-cover-label">ELSEWHERE · MEMORIA</span></span>
+                    <span className="airplane-cover" style={{background:"radial-gradient(ellipse at 70% 15%,#4d8c86,#172b3b 72%)"}}><span style={{position:"absolute",inset:0,display:"grid",gridTemplateColumns:"repeat(4,38px)",gridTemplateRows:"repeat(2,44px)",gap:7,placeContent:"center",transform:"rotate(7deg)"}}>{["✦","◈","✦","●","●","△","◈","△"].map((s,i)=><span key={i} style={{display:"grid",placeItems:"center",border:"1px solid #b6e9d477",borderRadius:8,background:i%3===0?"#d8c7a6":"#204d4a",color:i%3===0?"#183b35":"#c7f5df",fontSize:22,boxShadow:"0 5px 12px #0004"}}>{s}</span>)}</span><span className="airplane-cover-label">ELSEWHERE · MEMORIA</span></span>
                     <span className="airplane-game-name">Memoria exprés</span>
                     <span className="airplane-game-subtitle">Encuentra las parejas</span>
                     <span className="airplane-game-detail">Descubre las parejas de símbolos y entrena tu memoria sin conexión.</span>
                   </button>
                   <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("word-of-day")}>
-                    <span className="airplane-cover"><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",fontSize:48,fontWeight:800,letterSpacing:8,color:"#f7f4ee"}}>WORD</span><span className="airplane-cover-label">ELSEWHERE · PALABRA</span></span>
+                    <span className="airplane-cover" style={{background:"radial-gradient(ellipse at 50% 15%,#9c7bc8,#3c315f 60%,#17182d)"}}><span style={{position:"absolute",inset:0,display:"grid",placeItems:"center",gap:7}}><span style={{display:"flex",gap:6}}>{["V","O","C","A","L"].map((s,i)=><span key={s} style={{width:29,height:35,display:"grid",placeItems:"center",borderRadius:5,background:[ "#d8c7a6","#b7e5d0","#f7f4ee","#e2b9ec","#8ed6d1"][i],color:"#27243c",fontWeight:850,fontSize:15,boxShadow:"0 5px 12px #0004"}}>{s}</span>)}</span><span style={{fontSize:9,letterSpacing:4,color:"#f7f4ee",opacity:.8}}>DAILY WORD CHALLENGE</span></span><span className="airplane-cover-label">ELSEWHERE · PALABRA</span></span>
                     <span className="airplane-game-name">Palabra del día</span>
                     <span className="airplane-game-subtitle">Reto de vocabulario</span>
                     <span className="airplane-game-detail">Adivina la palabra oculta en seis intentos. Un reto breve para cada día.</span>
