@@ -122,8 +122,18 @@ export default function AirplaneMode() {
         .airplane-destination-item img { width:100%; height:130px; margin-bottom:10px; border-radius:10px; object-fit:cover; }
         .airplane-destination-item a { display:inline-block; margin-top:9px; color:#9bdcbd; font-size:11px; text-decoration:underline; }
         @media(max-width:560px) { .airplane-passport-card { grid-template-columns:76px minmax(0,1fr) 14px; gap:11px; padding:10px; } .airplane-passport-art { min-height:100px; } .airplane-destination-list { grid-template-columns:1fr; } }
-        .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
-        .airplane-cover { position:relative; display:block; height:150px; margin:-20px -20px 17px; overflow:hidden; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }\n        .airplane-cover::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8d7ff 1px,transparent 1px); background-size:37px 37px,59px 59px; background-position:4px 7px,19px 25px; opacity:.5; }\n        .airplane-real-game-shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+        .airplane-game-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin-top:30px; align-items:stretch; }
+        .airplane-cover { position:relative; display:block; height:clamp(210px,22vw,320px); margin:-22px -22px 18px; overflow:hidden; isolation:isolate; border-radius:20px 20px 12px 12px; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }
+        .airplane-cover::before { content:""; position:absolute; z-index:1; inset:0; background:linear-gradient(180deg,rgba(3,14,12,.04) 30%,rgba(3,14,12,.18) 57%,rgba(3,14,12,.88) 100%); pointer-events:none; }
+        .airplane-real-game-shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .4s ease; }
+        .airplane-game-card:hover .airplane-real-game-shot { transform:scale(1.055); filter:saturate(1.08); }
+        .airplane-cover-label { position:absolute; z-index:2; left:15px; bottom:14px; max-width:calc(100% - 30px); padding:7px 10px; border:1px solid rgba(247,244,238,.32); border-radius:999px; background:rgba(7,29,25,.66); color:#f7f4ee; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; backdrop-filter:blur(8px); }
+        .airplane-game-card { min-width:0; padding:22px; border-radius:24px; text-align:left; overflow:hidden; }
+        .airplane-game-name { font-size:20px; }
+        .airplane-game-detail { max-width:none; font-size:13px; }
+        @media(min-width:1500px) { .airplane-game-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px; } .airplane-cover { height:clamp(280px,20vw,360px); } }
+        @media(min-width:900px) and (max-width:1199px) { .airplane-game-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .airplane-cover { height:clamp(230px,26vw,310px); } }
+        @media(min-width:561px) and (max-width:899px) { .airplane-game-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; } .airplane-cover { height:clamp(190px,28vw,250px); margin:-18px -18px 15px; } .airplane-game-card { padding:18px; } }
         .airplane-game-card:hover,.airplane-game-card:focus-visible { transform:translateY(-2px); border-color:rgba(98,214,161,.65); outline:none; }
         .airplane-game-card:active { transform:scale(.99); }
         .airplane-game-card::after { content:""; position:absolute; width:130px; height:130px; right:-42px; top:-45px; border:1px solid rgba(98,214,161,.18); border-radius:50%; box-shadow:0 0 0 18px rgba(98,214,161,.035),0 0 0 38px rgba(98,214,161,.025); pointer-events:none; }
@@ -144,7 +154,7 @@ export default function AirplaneMode() {
         .airplane-exit-cancel { background:#21483d; color:#f7f4ee; }
         .airplane-exit-confirm { background:#62d6a1; color:#071d19; }
         @keyframes airplane-drift { from { transform:translate3d(-1.5%,-1%,0) scale(1); } to { transform:translate3d(1.5%,1%,0) scale(1.04); } }
-        @media(max-width:560px) { .airplane-cover { height:130px; margin:-16px -16px 14px; } .airplane-variant-card .airplane-cover { height:140px; margin:0 0 13px; } .airplane-content { padding-left:17px; padding-right:17px; } .airplane-game-grid { grid-template-columns:1fr; gap:10px; margin-top:21px; } .airplane-game-card { min-height:142px; padding:16px; } .airplane-game-icon { margin-bottom:12px; } .airplane-game-detail { margin-top:7px; } }
+        @media(max-width:560px) { .airplane-cover { height:190px; margin:-16px -16px 15px; border-radius:18px 18px 10px 10px; } .airplane-variant-card .airplane-cover { height:190px; margin:0 0 13px; } .airplane-content { padding-left:17px; padding-right:17px; } .airplane-game-grid { grid-template-columns:1fr; gap:16px; margin-top:21px; } .airplane-game-card { min-height:142px; padding:16px; border-radius:21px; } .airplane-game-icon { margin-bottom:12px; } .airplane-game-detail { margin-top:7px; } .airplane-cover-label { left:12px; bottom:12px; font-size:9px; } }
         @media(prefers-reduced-motion:reduce) { .airplane-wave { animation:none; } .airplane-game-card { transition:none; } }
 /* Editorial destination passport */
         .airplane-destination-overlay { background:#f7f4ee; color:#202522; padding:0 0 56px; }
