@@ -64,6 +64,16 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
     let map;
     loadMapLibre().then((maplibregl) => {
       if (cancelled || !containerRef.current) return;
+
+      // Keep exactly one MapLibre instance/canvas in this host. A stale canvas
+      // left by a remount can otherwise look like a second misaligned map when
+      // the camera is tilted or the layout changes.
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+      containerRef.current.querySelectorAll(".maplibregl-map").forEach((node) => node.remove());
+
       map = new maplibregl.Map({
         container: containerRef.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
@@ -125,6 +135,8 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       locationMarkerRef.current?.remove();
       map?.remove();
       mapRef.current = null;
+      // Remove only this component's leftover map canvas after teardown.
+      containerRef.current?.querySelectorAll(".maplibregl-map").forEach((node) => node.remove());
     };
     // The map instance is created once; its camera is updated in the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
