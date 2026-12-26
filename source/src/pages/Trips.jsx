@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Luggage, Compass } from "lucide-react";
+import { Luggage, Compass, ArrowRight } from "lucide-react";
 import TripCard, { tripStatus } from "@/components/trip/TripCard";
 import EmptyState from "@/components/EmptyState";
 import Loader from "@/components/Loader";
@@ -23,9 +23,14 @@ export default function Trips() {
 
   return (
     <div className="travel-hub space-y-8 pt-2">
-      <div>
-        <h1 data-tour="trips-title" className="font-display text-3xl md:text-4xl font-medium">{t("trips.myTrips")}</h1>
-        <p className="text-muted-foreground mt-2">{t("trips.allJourneys")}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 data-tour="trips-title" className="font-display text-3xl md:text-4xl font-medium">{t("trips.myTrips")}</h1>
+          <p className="text-muted-foreground mt-2">{t("trips.allJourneys")}</p>
+        </div>
+        <Link to="/travel-center" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+          <Compass className="h-4 w-4" /> {t("travelCenter.title")} <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
 
       <div data-tour="trips-tabs" className="inline-flex p-1 rounded-full bg-secondary/40 border border-border">
@@ -60,18 +65,7 @@ export default function Trips() {
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {list.map((trip) => (
-            <div key={trip.id} className="min-w-0 space-y-2">
-              <TripCard trip={trip} />
-              <Link
-                to={`/trip/${trip.id}/companion`}
-                className="flex items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm font-medium text-primary transition hover:bg-primary/10"
-              >
-                <Compass className="h-4 w-4" />
-                {t("travelCenter.title")}
-              </Link>
-            </div>
-          ))}
+          {list.map((trip) => <TripCard key={trip.id} trip={trip} />)}
         </div>
       )}
     </div>
