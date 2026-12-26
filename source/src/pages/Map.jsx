@@ -61,7 +61,7 @@ export default function MapPage() {
               <span className="hidden sm:inline">{isSpanish ? "Recargar" : "Reload"}</span>
             </button>
             <a
-              href={\`/Elsewhere/maps/?lang=\${mapLanguage}\`}
+              href={`/Elsewhere/maps/?lang=${mapLanguage}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -85,7 +85,7 @@ export default function MapPage() {
 
         <section
           aria-label={mapLanguage === "es" ? "Mapa interactivo" : "Interactive map"}
-          className={\`relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm \${isFullscreen ? "min-h-0 flex-1" : "h-[88dvh] min-h-[760px] md:h-[calc(100dvh-8rem)] md:min-h-[820px]"}\`}
+          className={`relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm ${isFullscreen ? "min-h-0 flex-1" : "h-[88dvh] min-h-[760px] md:h-[calc(100dvh-8rem)] md:min-h-[820px]"}`}
         >
           {isLoading && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-[2px]" role="status" aria-live="polite">
@@ -96,8 +96,8 @@ export default function MapPage() {
             </div>
           )}
           <iframe
-            key={\`\${mapLanguage}-\${reloadKey}\`}
-            src={\`/Elsewhere/maps/?lang=\${mapLanguage}\`}
+            key={`${mapLanguage}-${reloadKey}`}
+            src={`/Elsewhere/maps/?lang=${mapLanguage}`}
             title={mapLanguage === "es" ? "Elsewhere Maps: mapa, lugares e indicaciones" : "Elsewhere Maps: map, places and directions"}
             className="block h-full min-h-[760px] md:min-h-[820px] w-full border-0"
             allow="geolocation"
