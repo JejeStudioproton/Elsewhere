@@ -21,7 +21,7 @@ export default function AirplaneMode() {
   const [confirmExit, setConfirmExit] = useState(false);
   const [selectedGame, setSelectedGame] = useState(null);
   const [showPlayingPreview, setShowPlayingPreview] = useState(true);
-  const [showSnakeVariants, setShowSnakeVariants] = useState(true);
+  const [showSnakeVariants, setShowSnakeVariants] = useState(false);
   const [selectedMental, setSelectedMental] = useState(null);
   const [mentalAnswer, setMentalAnswer] = useState(null);
   const [destinationExperience, setDestinationExperience] = useState(null);
@@ -314,6 +314,7 @@ export default function AirplaneMode() {
                   </button>
                 </div>
               </>
+            )}
             <p className="airplane-offline-note"><Volume2 size={15} /> Los juegos se cargan desde la app; el audio puede activarse al empezar.</p>
           </section>
         </>
