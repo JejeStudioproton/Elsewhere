@@ -20,7 +20,6 @@ export default function AirplaneMode() {
   const navigate = useNavigate();
   const [confirmExit, setConfirmExit] = useState(false);
   const [selectedGame, setSelectedGame] = useState(null);
-  const [showPlayingPreview, setShowPlayingPreview] = useState(true);
   const [showSnakeVariants, setShowSnakeVariants] = useState(false);
   const [selectedMental, setSelectedMental] = useState(null);
   const [mentalAnswer, setMentalAnswer] = useState(null);
@@ -125,10 +124,6 @@ export default function AirplaneMode() {
         @media(max-width:560px) { .airplane-passport-card { grid-template-columns:76px minmax(0,1fr) 14px; gap:11px; padding:10px; } .airplane-passport-art { min-height:100px; } .airplane-destination-list { grid-template-columns:1fr; } }
         .airplane-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:28px; }
         .airplane-cover { position:relative; display:block; height:150px; margin:-20px -20px 17px; overflow:hidden; background:radial-gradient(ellipse at 70% 30%,#356a62,#101e2b 62%,#09121e); }\n        .airplane-cover::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8d7ff 1px,transparent 1px); background-size:37px 37px,59px 59px; background-position:4px 7px,19px 25px; opacity:.5; }\n        .airplane-real-game-shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
-        .airplane-playing-preview { position:absolute; z-index:7; left:max(14px,env(safe-area-inset-left)); bottom:max(14px,env(safe-area-inset-bottom)); width:clamp(112px,22vw,190px); overflow:hidden; border:1px solid rgba(180,232,208,.42); border-radius:14px; background:#102b25; box-shadow:0 8px 30px rgba(0,0,0,.4); }
-        .airplane-playing-preview img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; }
-        .airplane-playing-preview-caption { padding:7px 9px; color:#d5f2e3; font-size:10px; font-weight:600; }
-        .airplane-playing-preview-close { position:absolute; top:5px; right:5px; width:26px; height:26px; border:1px solid rgba(255,255,255,.3); border-radius:50%; color:white; background:rgba(0,0,0,.65); cursor:pointer; font-size:17px; line-height:1; }\n        .airplane-cover-snake { position:absolute; width:145px; height:82px; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-12deg); filter:drop-shadow(0 8px 10px rgba(0,0,0,.4)); }\n        .airplane-cover-label { position:absolute; left:14px; bottom:12px; color:#f7f4ee; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }\n        .airplane-variant-card { padding:0; }\n        .airplane-variant-card .airplane-cover { margin:0 0 15px; height:155px; }\n        .airplane-variant-card .airplane-game-name,.airplane-variant-card .airplane-game-subtitle,.airplane-variant-card .airplane-game-detail { margin-left:17px; margin-right:17px; }\n        .airplane-variant-card .airplane-game-detail { margin-bottom:18px; }\n        .airplane-game-card { position:relative; min-height:170px; padding:20px; overflow:hidden; border:1px solid rgba(180,232,208,.15); border-radius:22px; background:linear-gradient(145deg,rgba(31,71,59,.92),rgba(12,39,33,.94)); color:#f7f4ee; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
         .airplane-game-card:hover,.airplane-game-card:focus-visible { transform:translateY(-2px); border-color:rgba(98,214,161,.65); outline:none; }
         .airplane-game-card:active { transform:scale(.99); }
         .airplane-game-card::after { content:""; position:absolute; width:130px; height:130px; right:-42px; top:-45px; border:1px solid rgba(98,214,161,.18); border-radius:50%; box-shadow:0 0 0 18px rgba(98,214,161,.035),0 0 0 38px rgba(98,214,161,.025); pointer-events:none; }
@@ -268,7 +263,7 @@ export default function AirplaneMode() {
                 <h2 className="airplane-section-heading"><Gamepad2 size={20} /> Arcade</h2>
                 <p className="airplane-section-caption">Cada juego es independiente; elige uno para abrirlo a pantalla completa.</p>
                 <div className="airplane-game-grid" aria-label="Juegos disponibles">
-                  <button type="button" className="airplane-game-card" onClick={() => { setShowPlayingPreview(true); setSelectedGame("carry-on"); }}>
+                  <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("carry-on")}>
                     <span className="airplane-cover">
                       
                       <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/cloud-snake_juego4_(Snake_pixel_run).jpeg`} alt="Portada de Snake Pixel Run" />
@@ -297,13 +292,13 @@ export default function AirplaneMode() {
                     <span className="airplane-game-detail">Adivina la palabra oculta en seis intentos. Un reto breve para cada día.</span>
                   </button>
                   <button type="button" className="airplane-game-card" onClick={() => setSelectedGame("dodge-runner")}>
-                    <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/dodge-runner.png`} alt="Portada del juego Dodge Runner" /><span className="airplane-cover-label">ELSEWHERE · DODGE</span></span>
+                    <span className="airplane-cover" style={{background:"radial-gradient(ellipse at 50% 20%,#f6b85f,#df5d49 42%,#321f45 100%)"}}><span aria-hidden="true" style={{position:"absolute",inset:0,background:"repeating-linear-gradient(110deg,transparent 0 24px,#ffffff12 25px 27px)"}}/><span aria-hidden="true" style={{position:"absolute",left:"18%",top:"20%",width:27,height:27,borderRadius:8,background:"#f7f4ee",transform:"rotate(18deg)",boxShadow:"0 0 25px #fff8"}}/><span aria-hidden="true" style={{position:"absolute",left:"43%",top:"38%",width:38,height:38,borderRadius:10,background:"#202522",border:"2px solid #f7f4ee",transform:"rotate(45deg)",boxShadow:"0 8px 20px #0005"}}/><span aria-hidden="true" style={{position:"absolute",right:"17%",top:"17%",width:23,height:46,borderRadius:7,background:"#d8c7a6",transform:"rotate(-22deg)"}}/><span className="airplane-cover-label">ELSEWHERE · DODGE</span></span>
                     <span className="airplane-game-name">Dodge Runner</span>
                     <span className="airplane-game-subtitle">Reflejos y esquiva</span>
                     <span className="airplane-game-detail">Esquiva los obstáculos y sobrevive el máximo tiempo posible, también sin conexión.</span>
                   </button>
                   <button type="button" className="airplane-game-card airplane-mental-card" onClick={() => setSelectedGame("offline-logic")}>
-                    <span className="airplane-cover"><img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/offline-logic.png`} alt="Captura real del juego de lógica" /><span className="airplane-cover-label">ELSEWHERE · LOGIC</span></span>
+                    <span className="airplane-cover" style={{background:"radial-gradient(ellipse at 50% 15%,#7fc4b0,#285b55 48%,#122e32 100%)"}}><span aria-hidden="true" style={{position:"absolute",inset:0,display:"grid",gridTemplateColumns:"repeat(3,44px)",gridTemplateRows:"repeat(2,44px)",gap:8,placeContent:"center",transform:"rotate(-8deg)"}}>{["△","○","◇","○","◇","△"].map((shape,i)=><span key={i} style={{display:"grid",placeItems:"center",border:"1px solid #e6f4e9aa",borderRadius:10,background:i===5?"#d8c7a6":"#183b35cc",color:i===5?"#183b35":"#f7f4ee",fontSize:25,boxShadow:"0 6px 15px #0004"}}>{shape}</span>)}</span><span className="airplane-cover-label">ELSEWHERE · LOGIC</span></span>
                     <span className="airplane-game-name">Lógica de viaje</span>
                     <span className="airplane-game-subtitle">Juego de lógica</span>
                     <span className="airplane-game-detail">Resuelve retos de razonamiento sin conexión.</span>
@@ -315,7 +310,7 @@ export default function AirplaneMode() {
                 <h2 className="airplane-section-heading" style={{ marginTop: 18 }}>Snake Pixel Run</h2>
                 <p className="airplane-section-caption">La versión de la serpiente con el tren de equipaje.</p>
                 <div className="airplane-game-grid" aria-label="Juego disponible">
-                  <button type="button" className="airplane-game-card airplane-variant-card" data-tone="mint" onClick={() => { setShowPlayingPreview(true); setSelectedGame("carry-on"); }}>
+                  <button type="button" className="airplane-game-card airplane-variant-card" data-tone="mint" onClick={() => setSelectedGame("carry-on")}>
                     <span className="airplane-cover">
                       <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/cloud-snake_juego4_(Snake_pixel_run).jpeg`} alt="Captura de Snake Pixel Run" />
                       <span className="airplane-cover-label">SNAKE PIXEL RUN</span>
@@ -391,14 +386,7 @@ export default function AirplaneMode() {
             allow="autoplay; fullscreen; gamepad"
             allowFullScreen
           />
-          {selectedGame === "carry-on" && showPlayingPreview && (
-            <aside className="airplane-playing-preview" aria-label="Captura real de Snake Pixel Run">
-              <img src={`${import.meta.env.BASE_URL}airplane-games/previews/cloud-snake_juego4_(Snake_pixel_run).jpeg`} alt="Captura real de Snake Pixel Run" />
-              <div className="airplane-playing-preview-caption">SNAKE PIXEL RUN · CAPTURA DEL JUEGO</div>
-              <button type="button" className="airplane-playing-preview-close" aria-label="Ocultar captura" onClick={() => setShowPlayingPreview(false)}>×</button>
-            </aside>
-          )}
-          <button type="button" className="airplane-game-back" onClick={() => { setSelectedGame(null); setShowPlayingPreview(true); }}><ArrowLeft size={17} /> Volver a juegos</button>
+          <button type="button" className="airplane-game-back" onClick={() => setSelectedGame(null)}><ArrowLeft size={17} /> Volver a juegos</button>
         </section>
       )}
       {confirmExit && (
