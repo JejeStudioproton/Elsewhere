@@ -86,7 +86,36 @@ export async function generateDayPlan(tripId, dayDate, reason) {
  * Validate and create the replacement activities before deleting the old
  * ones. A failed/empty generation must never erase the user's existing plan.
  */
+function assertNoOverlappingActivities(generatedDays) {
+  for (const day of generatedDays || []) {
+    const intervals = [];
+    for (const activity of day.activities || []) {
+      if (!activity?.start_time || !activity?.end_time) continue;
+      const parse = (value) => {
+        const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value).trim());
+        if (!match) return null;
+        const hour = Number(match[1]), minute = Number(match[2]);
+        return hour <= 23 && minute <= 59 ? hour * 60 + minute : null;
+      };
+      const start = parse(activity.start_time);
+      const end = parse(activity.end_time);
+      if (start === null || end === null || end <= start) {
+        throw new Error(`El horario de «${activity.title || "una actividad"}» no es válido. No se ha modificado el itinerario existente.`);
+      }
+      intervals.push({ start, end, title: activity.title || "Actividad" });
+    }
+    intervals.sort((a, b) => a.start - b.start);
+    for (let i = 1; i < intervals.length; i++) {
+      if (intervals[i].start < intervals[i - 1].end) {
+        throw new Error(`El itinerario propuesto solapa «${intervals[i - 1].title}» y «${intervals[i].title}». No se ha modificado el itinerario existente.`);
+      }
+    }
+  }
+}
+
 export async function applyGeneratedItinerary(tripId, generatedDays, destination, realPlaces = []) {
+  // Final deterministic guard: never persist an itinerary with overlapping or invalid time ranges.
+  assertNoOverlappingActivities(generatedDays);
   const places = await getPlaceLookup();
   const activities = [];
   for (const day of generatedDays || []) {
