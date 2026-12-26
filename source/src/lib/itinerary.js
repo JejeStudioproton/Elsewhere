@@ -92,9 +92,9 @@ function assertNoOverlappingActivities(generatedDays) {
     for (const activity of day.activities || []) {
       if (!activity?.start_time || !activity?.end_time) continue;
       const parse = (value) => {
-        const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value).trim());
-        if (!match) return null;
-        const hour = Number(match[1]), minute = Number(match[2]);
+        const parts = String(value).trim().split(":");
+        if (parts.length !== 2 || parts[0].length < 1 || parts[0].length > 2 || parts[1].length !== 2 || parts.some((part) => !part.split("").every((char) => char >= "0" && char <= "9"))) return null;
+        const hour = Number(parts[0]), minute = Number(parts[1]);
         return hour <= 23 && minute <= 59 ? hour * 60 + minute : null;
       };
       const start = parse(activity.start_time);
