@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis } from "lucide-react";
+import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis, ArrowUpRight } from "lucide-react";
 import "./CityMap3D.css";
 
 const LIBRE_VERSION = "5.24.1";
@@ -41,7 +41,7 @@ function safeText(value) {
   return String(value ?? "").replace(/[<>]/g, "");
 }
 
-export default function CityMap3D({ markers = [], center, route, currentPosition, navigating, onOpenPlace }) {
+export default function CityMap3D({ markers = [], center, route, currentPosition, navigating, onOpenPlace, showPlacesPanel = true }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRefs = useRef([]);
@@ -58,6 +58,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const [poiCategory, setPoiCategory] = useState("all");
   const [poiPlaces, setPoiPlaces] = useState([]);
   const [poiLoading, setPoiLoading] = useState(false);
+  const [poiImages, setPoiImages] = useState({});
 
   const initialCenter = Array.isArray(center) && center.length === 2
     ? [Number(center[1]), Number(center[0])]
@@ -272,6 +273,26 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   }, [ready]);
 
   useEffect(() => {
+    let cancelled = false;
+    const candidates = poiPlaces.slice(0, 12).filter((place) => !place.tags?.image && !(place.id in poiImages));
+    if (!candidates.length) return undefined;
+    Promise.all(candidates.map(async (place) => {
+      try {
+        const url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(place.name) + "&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=480&format=json&origin=*";
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        const data = await response.json();
+        const page = Object.values(data.query?.pages || {})[0];
+        return page?.thumbnail?.source ? [place.id, page.thumbnail.source] : [place.id, ""];
+      } catch { return [place.id, ""]; }
+    })).then((results) => {
+      if (cancelled) return;
+      setPoiImages((previous) => ({ ...previous, ...Object.fromEntries(results.filter(Boolean)) }));
+    });
+    return () => { cancelled = true; };
+  }, [poiPlaces]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     poiMarkerRefs.current.forEach((marker) => marker.remove()); poiMarkerRefs.current = [];
@@ -381,7 +402,10 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
     );
   }, []);
 
+  const categoryLabels = { food: "Restauración", hotel: "Alojamiento", culture: "Cultura", shopping: "Compras", nature: "Naturaleza", other: "Punto de interés" };
+
   return (
+    <div className={"ew-map-content" + (showPlacesPanel ? "" : " ew-map-content-no-panel")}>
     <section className="ew-map-shell" aria-label="Mapa 3D de Elsewhere">
       <div ref={containerRef} className="ew-map-canvas" />
       <form className="ew-map-search" onSubmit={search}>
@@ -412,5 +436,49 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
       {markers.length === 0 && ready && <div className="ew-map-empty"><MapPin size={16} /> No hay lugares con coordenadas en esta vista.</div>}
     </section>
+    {showPlacesPanel && (
+      <section className="ew-map-discovery" aria-label="Sitios cercanos">
+        <div className="ew-map-discovery-heading">
+          <div>
+            <p className="ew-map-eyebrow">DESCUBRE ALREDEDOR</p>
+            <h2>Explora sitios cercanos</h2>
+            <p>Restaurantes, alojamientos, cultura, tiendas y espacios verdes de la zona visible del mapa.</p>
+          </div>
+          <span className="ew-map-discovery-count">{poiPlaces.length} sitios</span>
+        </div>
+        {poiLoading && poiPlaces.length === 0 ? (
+          <div className="ew-map-discovery-empty">Buscando lugares en esta zona…</div>
+        ) : poiPlaces.length === 0 ? (
+          <div className="ew-map-discovery-empty">No se han encontrado sitios en esta vista. Acerca el mapa o muévelo a otra zona.</div>
+        ) : (
+          <div className="ew-map-place-grid">
+            {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory)).slice(0, 24).map((place) => {
+              const image = place.tags?.image || poiImages[place.id] || "";
+              const website = place.tags?.website;
+              const address = [place.tags?.["addr:street"], place.tags?.["addr:housenumber"], place.tags?.["addr:city"]].filter(Boolean).join(" ");
+              const description = place.tags?.description || place.tags?.cuisine?.split(";").join(", ") || categoryLabels[place.category] || "Lugar cercano";
+              return (
+                <article className="ew-map-place-card" key={place.id}>
+                  <div className="ew-map-place-image">
+                    {image ? <img src={image} alt={place.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <div className={"ew-map-place-placeholder is-" + place.category}><MapPin size={23} /><span>{categoryLabels[place.category] || "Lugar"}</span></div>}
+                    <span className={"ew-map-place-type is-" + place.category}>{categoryLabels[place.category] || "Lugar"}</span>
+                  </div>
+                  <div className="ew-map-place-copy">
+                    <h3>{place.name}</h3>
+                    <p>{description}</p>
+                    {address && <p className="ew-map-place-address">{address}</p>}
+                    <div className="ew-map-place-actions">
+                      <button type="button" onClick={() => { mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 16, pitch: tilted ? 48 : 0, essential: true }); }}><MapPin size={14} /> Ver en mapa</button>
+                      {website && <a href={String(website).startsWith("http") ? website : "https://" + website} target="_blank" rel="noreferrer">Web oficial <ArrowUpRight size={13} /></a>}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    )}
+    </div>
   );
 }
