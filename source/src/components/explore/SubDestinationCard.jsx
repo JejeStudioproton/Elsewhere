@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { MapPin, Plus, Bookmark } from "lucide-react";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import AddToTripDialog from "@/components/AddToTripDialog";
-import { PLACEHOLDER_IMG } from "@/lib/travelImages";
 import { resolvePlaceImage } from "@/lib/placeImages";
 import { useI18n } from "@/lib/I18nContext";
 import { travelLabel } from "@/lib/constants";
@@ -31,7 +30,7 @@ export default function SubDestinationCard({ dest }) {
 
   const destinationPlace = { id: `destination-${String(dest.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name: dest.name, destination: dest.name, country: dest.country || "", category: dest.type || "destination", image: img || null, latitude: dest.latitude ?? dest.lat ?? null, longitude: dest.longitude ?? dest.lng ?? null };
   return (
-    <div className="group relative rounded-3xl overflow-hidden h-44 cover-img" style={{ backgroundImage: `url(${img || PLACEHOLDER_IMG})` }}>
+    <div className="group relative rounded-3xl overflow-hidden h-44 cover-img bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" style={img ? { backgroundImage: `url(${img})` } : undefined}>
       <Link to={`/explore?destination=${encodeURIComponent(dest.name)}`} className="absolute inset-0 z-0">
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent group-hover:from-black/80 transition" />
       <div className="absolute bottom-3 left-4 right-4 text-white">
