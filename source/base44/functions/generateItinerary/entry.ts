@@ -170,7 +170,7 @@ export default async function(req) {
       must_see_places: trip.must_see_places || [],
       special_requirements: trip.special_requirements || '',
       travel_logistics: summarizeTravelLogistics(trip, savedFlights, savedReservations, savedAccommodations),
-      existing_commitments: summarizeExistingActivities(existingActivities, sortedDays),
+      existing_commitments: summarizeExistingActivities([...(existingActivities || []), ...(savedReservations || [])], sortedDays),
     };
 
     // Format real places for the prompt — include coordinates so the LLM
