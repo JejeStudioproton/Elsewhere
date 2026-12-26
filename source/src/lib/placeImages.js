@@ -168,6 +168,22 @@ export async function resolvePlaceImage(name, destination = "") {
  * for landmark-type categories. Returns null when no reliable photo exists.
  */
 export async function resolveImageForPlace(place) {
+  // OpenStreetMap sometimes carries a direct photo URL or a Commons file
+  // reference on the exact POI. Prefer those linked assets before any search.
+  const taggedImage = place?.tags?.image || place?.image_url || place?.photo_url || "";
+  if (typeof taggedImage === "string" && taggedImage.startsWith("https://") && !taggedImage.toLowerCase().includes(".svg")) {
+    return { image: taggedImage, image_source: "Imagen enlazada al lugar" };
+  }
+  let commonsFile = place?.wikimedia_commons || place?.tags?.wikimedia_commons || "";
+  if (typeof commonsFile === "string" && commonsFile.trim()) {
+    commonsFile = commonsFile.trim().replace(/^https?:\/\/commons\.wikimedia\.org\/wiki\/(?:File|Image):/i, "").replace(/^(?:File|Image):/i, "");
+    if (commonsFile && !/\.svg(?:$|[?#])/i.test(commonsFile)) {
+      return {
+        image: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=1200`,
+        image_source: "Wikimedia Commons",
+      };
+    }
+  }
   const source = expectedImageSource(place);
   const wikidata = place.wikidata || place.tags?.wikidata || "";
   const wikipedia = place.wikipedia || place.tags?.wikipedia || "";
