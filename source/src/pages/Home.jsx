@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useOutletContext } from "react-router-dom";
 import { Plus, Compass, Bookmark, ArrowRight, Luggage, MapPin, Sparkles, TrendingUp, Clock, Heart, History, Activity } from "lucide-react";
 import { img } from "@/lib/constants";
-import { HOME_HERO, DESTINATION_IMAGES, DESTINATION_TAGLINES, PLACEHOLDER_IMG, placeImage } from "@/lib/travelImages";
+import { HOME_HERO, DESTINATION_IMAGES, DESTINATION_TAGLINES, placeImage } from "@/lib/travelImages";
 import { resolvePlaceImage } from "@/lib/placeImages";
 import { getRecentlyViewed } from "@/lib/recentlyViewed";
 import TripCard, { tripStatus, formatDateRange } from "@/components/trip/TripCard";
@@ -420,18 +420,18 @@ function HomeActivityImage({ activity, trip }) {
 }
 
 function SavedPlaceImage({ item }) {
-  const [source, setSource] = useState(item?.place_image || null);
+  const isPhoto = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  const [source, setSource] = useState(isPhoto(item?.place_image) ? item.place_image : null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setSource(item?.place_image || null);
+    setSource(isPhoto(item?.place_image) ? item.place_image : null);
     setFailed(false);
-    // If a saved photo is absent, recover a photo for that exact place.
-    if (!item?.place_image && item?.place_name) {
+    if (!isPhoto(item?.place_image) && item?.place_name) {
       resolvePlaceImage(item.place_name, item.place_destination || "")
         .then((result) => {
-          if (active && result?.image) setSource(result.image);
+          if (active && isPhoto(result?.image)) setSource(result.image);
         })
         .catch(() => {});
     }
@@ -439,42 +439,34 @@ function SavedPlaceImage({ item }) {
   }, [item?.id, item?.place_image, item?.place_name, item?.place_destination]);
 
   const recover = () => {
-    if (failed) {
-      setSource(PLACEHOLDER_IMG);
-      return;
-    }
+    if (failed) { setSource(null); return; }
     setFailed(true);
     resolvePlaceImage(item?.place_name, item?.place_destination || "")
-      .then((result) => setSource(result?.image || PLACEHOLDER_IMG))
-      .catch(() => setSource(PLACEHOLDER_IMG));
+      .then((result) => setSource(isPhoto(result?.image) ? result.image : null))
+      .catch(() => setSource(null));
   };
 
   return (
     <div className="h-28 cover-img bg-muted">
-      <img
-        src={source || PLACEHOLDER_IMG}
-        alt={item?.place_name ? `Foto de ${item.place_name}` : ""}
-        loading="lazy"
-        decoding="async"
-        onError={source === PLACEHOLDER_IMG ? undefined : recover}
-        className="h-full w-full object-cover"
-      />
+      {source ? <img src={source} alt={item?.place_name ? `Foto de ${item.place_name}` : ""} loading="lazy" decoding="async" onError={recover} className="h-full w-full object-cover" />
+        : <div aria-label="Fotografía no disponible" className="h-full w-full bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />}
     </div>
   );
 }
 
 function RecentPlaceImage({ place }) {
-  const [source, setSource] = useState(place?.image || null);
+  const isPhoto = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+  const [source, setSource] = useState(isPhoto(place?.image) ? place.image : null);
   const [retried, setRetried] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setSource(place?.image || null);
+    setSource(isPhoto(place?.image) ? place.image : null);
     setRetried(false);
-    if (!place?.image && place?.name) {
+    if (!isPhoto(place?.image) && place?.name) {
       resolvePlaceImage(place.name, place.destination || "")
         .then((result) => {
-          if (active && result?.image) setSource(result.image);
+          if (active && isPhoto(result?.image)) setSource(result.image);
         })
         .catch(() => {});
     }
@@ -482,26 +474,17 @@ function RecentPlaceImage({ place }) {
   }, [place?.id, place?.image, place?.name, place?.destination]);
 
   const recover = () => {
-    if (retried) {
-      setSource(PLACEHOLDER_IMG);
-      return;
-    }
+    if (retried) { setSource(null); return; }
     setRetried(true);
     resolvePlaceImage(place?.name, place?.destination || "")
-      .then((result) => setSource(result?.image || PLACEHOLDER_IMG))
-      .catch(() => setSource(PLACEHOLDER_IMG));
+      .then((result) => setSource(isPhoto(result?.image) ? result.image : null))
+      .catch(() => setSource(null));
   };
 
   return (
     <div className="h-28 cover-img bg-muted">
-      <img
-        src={source || PLACEHOLDER_IMG}
-        alt={place?.name ? `Foto de ${place.name}` : ""}
-        loading="lazy"
-        decoding="async"
-        onError={source === PLACEHOLDER_IMG ? undefined : recover}
-        className="h-full w-full object-cover"
-      />
+      {source ? <img src={source} alt={place?.name ? `Foto de ${place.name}` : ""} loading="lazy" decoding="async" onError={recover} className="h-full w-full object-cover" />
+        : <div aria-label="Fotografía no disponible" className="h-full w-full bg-gradient-to-br from-[#183B35] via-[#46685D] to-[#D8C7A6]" />}
     </div>
   );
 }
