@@ -27,17 +27,32 @@ function coordinate(value: unknown, max: number) {
 }
 
 
-function summarizeTravelLogistics(trip: any) {
+function summarizeTravelLogistics(trip: any, flights: any[] = [], reservations: any[] = [], accommodations: any[] = []) {
   const pattern = /(flight|airline|airport|boarding|departure|arrival|train|rail|ferry|ship|boat|bus|transfer|transport|booking|reservation|check.?in|check.?out|hotel|accommodation|ticket|confirmation|terminal|gate)/i;
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(trip || {})) {
     if (!pattern.test(key) || value == null || value === "") continue;
     if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") result[key] = String(value).slice(0, 500);
-    else if (Array.isArray(value)) result[key] = value.slice(0, 20).map((item) => typeof item === "object" && item ? Object.fromEntries(Object.entries(item).filter(([k,v]) => pattern.test(k) || /date|time|from|to|origin|destination|status|name|title|address|lat|lng/i.test(k)).slice(0, 20)) : item);
-    else if (typeof value === "object") result[key] = Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([k,v]) => v != null && (pattern.test(k) || /date|time|from|to|origin|destination|status|name|title|address|lat|lng/i.test(k))).slice(0, 30));
+    else if (Array.isArray(value)) result[key] = value.slice(0, 20);
+    else if (typeof value === "object") result[key] = value;
   }
+  result.saved_flights = flights.slice(0, 50).map((f) => ({
+    type: f.type, airline: f.airline, flight_number: f.flight_number,
+    departure_airport: f.departure_airport, arrival_airport: f.arrival_airport,
+    departure_time: f.departure_time, arrival_time: f.arrival_time,
+    terminal: f.terminal, gate: f.gate, confirmation: f.confirmation, notes: f.notes,
+  }));
+  result.saved_reservations = reservations.slice(0, 100).map((r) => ({
+    type: r.type, name: r.name, date: r.date, time: r.time, location: r.location,
+    confirmation: r.confirmation, notes: r.notes, status: r.status || r.booking_status || "",
+  }));
+  result.saved_accommodations = accommodations.slice(0, 30).map((a) => ({
+    name: a.name, address: a.address, type: a.type, check_in: a.check_in,
+    check_out: a.check_out, confirmation: a.confirmation, room: a.room, notes: a.notes,
+  }));
   return result;
 }
+
 function summarizeExistingActivities(activities: any[], days: any[]) {
   return (activities || []).map((activity) => {
     const day = days.find((item) => item.id === (activity.trip_day_id || activity.day_id));
@@ -164,8 +179,8 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
       around_destination: trip.local_transport || trip.transportation || "undecided",
     },
     already_planned: trip.already_planned || "",
-    travel_logistics: summarizeTravelLogistics(trip),
-    existing_commitments: summarizeExistingActivities(userContext.existingActivities || [], days),
+    travel_logistics: summarizeTravelLogistics(trip, userContext.savedFlights, userContext.savedReservations, userContext.savedAccommodations),
+    existing_commitments: summarizeExistingActivities([...(userContext.existingActivities || []), ...(userContext.savedReservations || [])], days),
     preferences: {
       interests: trip.interests || [],
       pace: trip.pace || "balanced",
@@ -305,13 +320,28 @@ Deno.serve(async (req: Request) => {
     const requestedLanguage = typeof body.language === "string" ? body.language.trim() : "";
     const outputLanguage = requestedLanguage || userContext.explicit_preferences.language || "Spanish";
 
-    const [{ data: days, error: daysError }, { data: existingActivities, error: activitiesError }] = await Promise.all([
+    const [
+      { data: days, error: daysError },
+      { data: existingActivities, error: activitiesError },
+      { data: savedFlights, error: flightsError },
+      { data: savedReservations, error: reservationsError },
+      { data: savedAccommodations, error: accommodationsError },
+    ] = await Promise.all([
       supabase.from("trip_days").select("*").eq("trip_id", tripId).order("day_number", { ascending: true }),
       supabase.from("activities").select("*").eq("trip_id", tripId).order("order", { ascending: true }),
+      supabase.from("flights").select("*").eq("trip_id", tripId).order("departure_time", { ascending: true }),
+      supabase.from("reservations").select("*").eq("trip_id", tripId).order("date", { ascending: true }),
+      supabase.from("accommodations").select("*").eq("trip_id", tripId).order("check_in", { ascending: true }),
     ]);
     if (daysError) throw daysError;
     if (activitiesError) throw activitiesError;
+    if (flightsError) throw flightsError;
+    if (reservationsError) throw reservationsError;
+    if (accommodationsError) throw accommodationsError;
     userContext.existingActivities = existingActivities || [];
+    userContext.savedFlights = savedFlights || [];
+    userContext.savedReservations = savedReservations || [];
+    userContext.savedAccommodations = savedAccommodations || [];
     if (!days?.length) return json({ error: "This trip has no days yet. Add trip dates and save the trip first." }, 400);
 
     const { data: dbPlaces, error: placeError } = await supabase
