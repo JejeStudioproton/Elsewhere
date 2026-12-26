@@ -86,7 +86,7 @@ export const PLACEHOLDER_IMG = `data:image/svg+xml,${encodeURIComponent(
 // Return only actual photo URLs. A missing photo stays empty so the UI can
 // show its branded CSS background instead of storing an SVG illustration as
 // though it were a destination photograph.
-const isPhotoUrl = (value) => typeof value === "string" && /^https?:\\/\\//i.test(value) && !/\\.svg(?:$|[?#])/i.test(value);
+const isPhotoUrl = (value) => typeof value === "string" && (value.startsWith("https://") || value.startsWith("http://")) && !value.toLowerCase().includes(".svg");
 export const placeImage = (place) => {
   if (!place) return HOME_HERO;
   if (isPhotoUrl(place.image)) return place.image;
