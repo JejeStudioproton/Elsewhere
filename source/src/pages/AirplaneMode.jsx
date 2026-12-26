@@ -80,7 +80,12 @@ export default function AirplaneMode() {
   return (
     <main className="airplane-calm-screen" aria-label="Modo avión">
       <style>{`
-        .airplane-calm-screen { position:fixed; inset:0; z-index:9999; overflow:hidden; overflow-x:clip; width:100%; max-width:100%; height:100dvh; box-sizing:border-box; touch-action:pan-y; overscroll-behavior-x:none; background:#071d19; color:#f7f4ee; isolation:isolate; font-family:inherit; }\n        .airplane-calm-screen *, .airplane-calm-screen *::before, .airplane-calm-screen *::after { box-sizing:border-box; min-width:0; }\n        .airplane-content { width:100%; max-width:964px; overflow-x:clip; overscroll-behavior-x:none; touch-action:pan-y; }\n        .airplane-game-grid { width:100%; min-width:0; }\n        .airplane-game-card { max-width:100%; }\n        .airplane-game-stage { position:absolute; inset:0; width:100%; max-width:100%; overflow:hidden; }
+        .airplane-calm-screen { position:fixed; inset:0; z-index:9999; overflow:hidden; overflow-x:clip; width:100%; max-width:100%; height:100dvh; box-sizing:border-box; touch-action:pan-y; overscroll-behavior-x:none; background:#071d19; color:#f7f4ee; isolation:isolate; font-family:inherit; }
+        .airplane-calm-screen *, .airplane-calm-screen *::before, .airplane-calm-screen *::after { box-sizing:border-box; min-width:0; }
+        .airplane-content { width:100%; max-width:964px; overflow-x:clip; overscroll-behavior-x:none; touch-action:pan-y; }
+        .airplane-game-grid { width:100%; min-width:0; }
+        .airplane-game-card { max-width:100%; }
+        .airplane-game-stage { position:absolute; inset:0; width:100%; max-width:100%; overflow:hidden; }
         .airplane-waves { position:absolute; inset:0; width:100%; height:100%; opacity:.65; pointer-events:none; }
         .airplane-wave { fill:none; stroke:#5bc99a; stroke-width:1.15; stroke-linecap:round; opacity:.24; animation:airplane-drift 19s ease-in-out infinite alternate; vector-effect:non-scaling-stroke; }
         .airplane-wave:nth-child(2n) { stroke:#b4e8d0; opacity:.14; animation-duration:25s; animation-direction:alternate-reverse; }
