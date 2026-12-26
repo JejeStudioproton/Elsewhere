@@ -104,3 +104,10 @@
   min-width: 0;
   min-height: 0;
 }
+
+.ew-map-categories { position: absolute; z-index: 4; top: 76px; left: 14px; right: 14px; display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 7px; scrollbar-width: thin; pointer-events: auto; }
+.ew-map-categories button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid rgb(24 59 53 / .12); border-radius: 999px; background: #fffdfa; color: #35534b; box-shadow: 0 3px 12px rgb(24 59 53 / .1); font-size: 11px; font-weight: 650; white-space: nowrap; }
+.ew-map-categories button[aria-pressed="true"] { background: #183b35; color: #f7f4ee; border-color: #183b35; }
+.ew-map-poi-status { position: absolute; z-index: 3; right: 12px; bottom: 10px; padding: 5px 9px; border-radius: 999px; background: rgb(255 253 250 / .92); color: #52635d; font-size: 10px; box-shadow: 0 2px 8px rgb(24 59 53 / .1); pointer-events: none; }
+.ew-map-poi-pin { width: 23px; height: 23px; }
+@media (max-width: 640px) { .ew-map-categories { top: 116px; left: 10px; right: 10px; } .ew-map-categories button { min-height: 31px; padding: 0 9px; font-size: 10px; } .ew-map-poi-status { bottom: 30px; right: 8px; } }
