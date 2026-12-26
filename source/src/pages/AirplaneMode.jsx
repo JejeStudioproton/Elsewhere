@@ -21,7 +21,7 @@ export default function AirplaneMode() {
   const [confirmExit, setConfirmExit] = useState(false);
   const [selectedGame, setSelectedGame] = useState(null);
   const [showPlayingPreview, setShowPlayingPreview] = useState(true);
-  const [showSnakeVariants, setShowSnakeVariants] = useState(false);
+  const [showSnakeVariants, setShowSnakeVariants] = useState(true);
   const [selectedMental, setSelectedMental] = useState(null);
   const [mentalAnswer, setMentalAnswer] = useState(null);
   const [destinationExperience, setDestinationExperience] = useState(null);
@@ -300,24 +300,20 @@ export default function AirplaneMode() {
               </>
             ) : (
               <>
-                <button type="button" className="airplane-game-back" style={{ position: "relative", top: "auto", right: "auto", marginTop: 22, marginBottom: 8, width: "fit-content" }} onClick={() => setShowSnakeVariants(false)}><ArrowLeft size={17} /> Todos los juegos</button>
-                <h2 className="airplane-section-heading" style={{ marginTop: 18 }}>Snake <span style={{ color: "#9bdcbd", fontSize: 13, fontWeight: 400 }}>· Elige una versión</span></h2>
-                <p className="airplane-section-caption">Elige una de las cuatro variaciones.</p>
-                <div className="airplane-game-grid" aria-label="Variaciones de Snake">
-                  {GAMES.filter((game) => game.id !== "carry-on").concat(GAMES.filter((game) => game.id === "carry-on")).map((game, index) => (
-                    <button key={game.id} type="button" className="airplane-game-card airplane-variant-card" data-tone={game.tone} onClick={() => { setShowPlayingPreview(true); setSelectedGame(game.id); }}>
-                      <span className="airplane-cover">
-                         <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/${({"sky-snake-arcade":"sky-snake-3d_juego2","sky-snake-3d":"sky-snake-arcade_juego1","cloud-snake":"carry-on_juego3_(Cloud_Snake)","carry-on":"cloud-snake_juego4_(Snake_pixel_run)"})[game.id]}.jpeg`} alt={`Captura real de ${game.title}`} />
-                         <span className="airplane-cover-label">SNAKE · VARIANT {index + 1}</span>
-                      </span>
-                      <span className="airplane-game-name">{game.id === "carry-on" ? "Snake Pixel Run" : game.title}</span>
-                      <span className="airplane-game-subtitle">{game.id === "carry-on" ? "Pixel challenge" : game.subtitle}</span>
-                      <span className="airplane-game-detail">{game.id === "carry-on" ? "Una variación extra con estilo arcade." : game.detail}</span>
-                    </button>
-                  ))}
+                <h2 className="airplane-section-heading" style={{ marginTop: 18 }}>Snake Pixel Run</h2>
+                <p className="airplane-section-caption">La versión de la serpiente con el tren de equipaje.</p>
+                <div className="airplane-game-grid" aria-label="Juego disponible">
+                  <button type="button" className="airplane-game-card airplane-variant-card" data-tone="mint" onClick={() => { setShowPlayingPreview(true); setSelectedGame("carry-on"); }}>
+                    <span className="airplane-cover">
+                      <img className="airplane-real-game-shot" src={`${import.meta.env.BASE_URL}airplane-games/previews/cloud-snake_juego4_(Snake_pixel_run).jpeg`} alt="Captura de Snake Pixel Run" />
+                      <span className="airplane-cover-label">SNAKE PIXEL RUN</span>
+                    </span>
+                    <span className="airplane-game-name">Snake Pixel Run</span>
+                    <span className="airplane-game-subtitle">Pixel challenge</span>
+                    <span className="airplane-game-detail">La última variación de Snake, con el tren de equipaje.</span>
+                  </button>
                 </div>
               </>
-            )}
             <p className="airplane-offline-note"><Volume2 size={15} /> Los juegos se cargan desde la app; el audio puede activarse al empezar.</p>
           </section>
         </>
