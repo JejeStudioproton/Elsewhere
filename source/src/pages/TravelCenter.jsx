@@ -132,7 +132,7 @@ export default function TravelCenter() {
                       {daysUntilNextTrip > 1 ? (language === "Spanish" ? "Faltan " + daysUntilNextTrip + " días" : daysUntilNextTrip + " days to go") : daysUntilNextTrip === 1 ? (language === "Spanish" ? "Empieza mañana" : "Starts tomorrow") : daysUntilNextTrip === 0 ? (language === "Spanish" ? "Empieza hoy" : "Starts today") : (language === "Spanish" ? "Viaje pendiente de actualizar" : "Trip dates may need updating")}
                     </p>
                   )}
-                  <Link to={`/trip/${nextTrip.id}`} className="mt-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+                  <Link to={`/trip/${nextTrip.id}/companion`} className="mt-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90">
                     {t("travelCenter.open")} <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
@@ -181,7 +181,7 @@ export default function TravelCenter() {
                 {visibleTrips.map((trip) => {
                   const status = tripStatus(trip);
                   return (
-                    <Link key={trip.id} to={`/trip/${trip.id}`} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition duration-200 hover:-translate-y-0.5 hover:border-secondary-foreground/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link key={trip.id} to={`/trip/${trip.id}/companion`} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition duration-200 hover:-translate-y-0.5 hover:border-secondary-foreground/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <div className="relative h-48 overflow-hidden bg-muted sm:h-52">
                         <img src={trip.cover_image || img(trip.destination || trip.name, 700, 420)} alt={trip.destination || trip.name || t("travelCenter.title")} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
@@ -194,7 +194,7 @@ export default function TravelCenter() {
                         <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{trip.destination}</span></p>
                         <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5 shrink-0" />{formatDateRange(trip.start_date, trip.end_date)}</p>
                         <span className="mt-4 flex items-center justify-between border-t border-border pt-3 text-sm font-medium text-foreground">
-                          {language === "Spanish" ? "Ver viaje" : "View trip"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                          {language === "Spanish" ? "Abrir centro del viaje" : "Open trip center"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                         </span>
                       </div>
                     </Link>
