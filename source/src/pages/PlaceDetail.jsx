@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, Clock, Bookmark, BookmarkCheck, Plus, Compass, Utensils, BedDouble, Landmark, Sparkles, ShoppingBag, Star, Globe, Phone, Search, Share2, Copy, Check } from "lucide-react";
-import { priceDots } from "@/lib/constants";
+import { priceDots, travelLabel } from "@/lib/constants";
 import { resolveImageForPlace, resolvePlaceGallery } from "@/lib/placeImages";
 import { discoverPlaces } from "@/lib/discoverPlaces";
 import { trackPlaceView } from "@/lib/recentlyViewed";
@@ -34,7 +34,7 @@ export default function PlaceDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [addOpen, setAddOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [nearbyFilter, setNearbyFilter] = useState("todo");
@@ -342,7 +342,7 @@ export default function PlaceDetail() {
         </div>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
           <div className="min-w-0">
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-balance">{place.name}</h1>
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-balance">{travelLabel(place.name, language)}</h1>
             <p className="mt-2 inline-flex items-start gap-2 text-sm text-muted-foreground">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>{place.address || [place.destination, place.country].filter(Boolean).join(", ")}</span>
@@ -357,7 +357,7 @@ export default function PlaceDetail() {
           </div>
           <div className="hidden lg:block rounded-2xl border border-border bg-card p-4 shadow-sm">
             <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Planifica tu visita</p>
-            <p className="mt-2 font-display text-xl font-medium">{place.name}</p>
+            <p className="mt-2 font-display text-xl font-medium">{travelLabel(place.name, language)}</p>
             <p className="mt-1 text-sm text-muted-foreground">{place.destination || place.country || "Añádelo a uno de tus viajes"}</p>
             <button onClick={() => setAddOpen(true)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90">
               <Plus className="h-4 w-4" /> Planificar viaje
