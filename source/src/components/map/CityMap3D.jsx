@@ -235,6 +235,64 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
+    let cancelled = false;
+    let timer;
+    const loadPlaces = async () => {
+      const b = map.getBounds();
+      const bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map((n) => Number(n).toFixed(5)).join(",");
+      const query = "[out:json][timeout:18];(node[amenity~\"restaurant|cafe|bar|pub|fast_food\"](" + bbox + ");way[amenity~\"restaurant|cafe|bar|pub|fast_food\"](" + bbox + ");node[tourism~\"hotel|hostel|museum|gallery|attraction\"](" + bbox + ");way[tourism~\"hotel|hostel|museum|gallery|attraction\"](" + bbox + ");node[historic](" + bbox + ");way[historic](" + bbox + ");node[leisure~\"park|garden\"](" + bbox + ");way[leisure~\"park|garden\"](" + bbox + ");node[shop](" + bbox + ");way[shop](" + bbox + "););out center tags 250;";
+      setPoiLoading(true);
+      try {
+        const response = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "data=" + encodeURIComponent(query) });
+        if (!response.ok) throw new Error("Overpass unavailable");
+        const data = await response.json();
+        if (cancelled) return;
+        const places = (data.elements || []).map((item) => {
+          const tags = item.tags || {};
+          const lat = Number(item.lat ?? item.center?.lat);
+          const lng = Number(item.lon ?? item.center?.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+          let category = "other";
+          if (/restaurant|cafe|bar|pub|fast_food/.test(tags.amenity || "")) category = "food";
+          else if (/hotel|hostel/.test(tags.tourism || "")) category = "hotel";
+          else if (/museum|gallery|attraction/.test(tags.tourism || "") || tags.historic) category = "culture";
+          else if (tags.shop) category = "shopping";
+          else if (tags.leisure) category = "nature";
+          return { id: item.type + "-" + item.id, name: tags.name || tags.brand || ({ food: "Restaurante", hotel: "Hotel", culture: "Museo o cultura", shopping: "Tienda", nature: "Parque", other: "Punto de interés" }[category]), category, latitude: lat, longitude: lng, tags };
+        }).filter(Boolean);
+        setPoiPlaces(places);
+      } catch { if (!cancelled) setSearchError("No se pudieron cargar los lugares cercanos. Mueve el mapa para volver a intentarlo."); }
+      finally { if (!cancelled) setPoiLoading(false); }
+    };
+    const schedule = () => { window.clearTimeout(timer); timer = window.setTimeout(loadPlaces, 500); };
+    loadPlaces(); map.on("moveend", schedule);
+    return () => { cancelled = true; window.clearTimeout(timer); map.off("moveend", schedule); };
+  }, [ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    poiMarkerRefs.current.forEach((marker) => marker.remove()); poiMarkerRefs.current = [];
+    const visible = poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory);
+    loadMapLibre().then((libre) => {
+      if (mapRef.current !== map) return;
+      visible.forEach((place) => {
+        const el = document.createElement("button"); el.type = "button"; el.className = "ew-map-pin ew-map-poi-pin";
+        const colors = { food: "#b86b43", hotel: "#567f9c", culture: "#8a6bb2", shopping: "#b58b36", nature: "#4e8667", other: "#61746e" };
+        el.style.setProperty("--pin-color", colors[place.category] || colors.other); el.setAttribute("aria-label", place.name); el.innerHTML = "<span></span>";
+        const popup = new libre.Popup({ offset: 22, closeButton: true, maxWidth: "260px" });
+        const box = document.createElement("div"); box.className = "ew-map-popup";
+        const title = document.createElement("strong"); title.textContent = safeText(place.name); box.appendChild(title);
+        const subtitle = document.createElement("p"); subtitle.textContent = ({ food: "Restaurante y gastronomía", hotel: "Hotel y alojamiento", culture: "Museo y cultura", shopping: "Comercio", nature: "Parque y naturaleza", other: "Punto de interés" })[place.category]; box.appendChild(subtitle);
+        if (place.tags.website) { const a = document.createElement("a"); a.href = String(place.tags.website).startsWith("http") ? place.tags.website : "https://" + place.tags.website; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "Web oficial"; box.appendChild(a); }
+        poiMarkerRefs.current.push(new libre.Marker({ element: el, anchor: "bottom" }).setLngLat([place.longitude, place.latitude]).setPopup(popup.setDOMContent(box)).addTo(map));
+      });
+    });
+  }, [poiPlaces, poiCategory, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
     const source = map.getSource("elsewhere-route");
     if (source) {
       const coordinates = route?.coordinates?.map(([lat, lng]) => [lng, lat]) || [];
