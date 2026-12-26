@@ -278,14 +278,14 @@ async function generateWithGroq(trip: any, days: any[], realPlaces: any[], paceC
         const place = byName.get(String(act.place_name || "").trim().toLocaleLowerCase());
         if (!place) return null;
         const begin = toMinutes(String(act.start_time || ""), start);
-        const finish = toMinutes(String(act.end_time || ""), Math.min(end, begin + 60));
+        const finish = toMinutes(String(act.end_time || ""), Math.min(end, begin + estimatePlaceDuration(place)));
         if (finish <= begin || begin < start || finish > end) return null;
         return {
           title: String(act.title || `Visit ${place.name}`).slice(0, 120),
           place_name: place.name,
           start_time: clock(begin),
           end_time: clock(finish),
-          duration: String(act.duration || `${finish - begin} minutes`).slice(0, 50),
+          duration: `${finish - begin} ${/^Spanish|^es$/i.test(outputLanguage) ? "minutos" : "minutes"}`.slice(0, 50),
           notes: String(act.notes || "Check opening hours and travel time before visiting.").slice(0, 500),
           order: index + 1,
         };
