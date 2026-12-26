@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X } from "lucide-react";
+import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis } from "lucide-react";
 import "./CityMap3D.css";
 
 const LIBRE_VERSION = "5.24.1";
@@ -45,6 +45,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRefs = useRef([]);
+  const poiMarkerRefs = useRef([]);
   const routeMarkerRef = useRef(null);
   const locationMarkerRef = useRef(null);
   const [ready, setReady] = useState(false);
@@ -54,6 +55,9 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const [searchError, setSearchError] = useState("");
   const [tilted, setTilted] = useState(true);
   const [locating, setLocating] = useState(false);
+  const [poiCategory, setPoiCategory] = useState("all");
+  const [poiPlaces, setPoiPlaces] = useState([]);
+  const [poiLoading, setPoiLoading] = useState(false);
 
   const initialCenter = Array.isArray(center) && center.length === 2
     ? [Number(center[1]), Number(center[0])]
