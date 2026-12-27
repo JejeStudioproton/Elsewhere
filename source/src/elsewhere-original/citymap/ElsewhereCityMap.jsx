@@ -266,6 +266,8 @@ export default function ElsewhereCityMap({
   const [buildings, setBuildings] = useState(null);
   const [notice, setNotice] = useState("");
   const [innerId, setInnerId] = useState(null);
+  const [discoveredPlaces, setDiscoveredPlaces] = useState([]);
+  const [placesLoading, setPlacesLoading] = useState(false);
   const [previous, setPrevious] = useState(null);
   const [found, setFound] = useState(null);
   const [location, setLocation] = useState(null);
@@ -285,10 +287,12 @@ export default function ElsewhereCityMap({
   // A place found with the search takes part in the map until the search is closed.
   // The stops of the trip that are not in the list of places can be chosen too.
   const allPlaces = useMemo(() => {
-    const list = places.some((place) => place.id === found?.id) ? places : found ? [found, ...places] : places;
+    const combined = [...places];
+    for (const place of discoveredPlaces) if (!combined.some((item) => item.id === place.id)) combined.push(place);
+    const list = combined.some((place) => place.id === found?.id) ? combined : found ? [found, ...combined] : combined;
     const missing = itinerary.filter((stop) => !list.some((place) => place.id === stop.id));
     return missing.length ? [...list, ...missing] : list;
-  }, [places, found, itinerary]);
+  }, [places, discoveredPlaces, found, itinerary]);
   const selected = useMemo(() => allPlaces.find((place) => place.id === selectedId) ?? null, [allPlaces, selectedId]);
   const nearby = useMemo(() => around(selected, allPlaces), [selected, allPlaces]);
   selectedRef.current = selected;
@@ -360,6 +364,49 @@ export default function ElsewhereCityMap({
     // The map is made once; `attempt` is the way to try again after a failure.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
+
+
+  // Retrieve live points of interest from OpenStreetMap in the visible map bounds.
+  useEffect(() => {
+    if (!ready) return undefined;
+    let cancelled=false, controller, lastBounds="";
+    const loadPlaces=async()=>{
+      const map=mapRef.current;if(!map)return;
+      const b=map.getBounds(), bounds=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(n=>n.toFixed(3)),key=bounds.join(",");
+      if(key===lastBounds)return;lastBounds=key;controller?.abort();controller=new AbortController();setPlacesLoading(true);
+      const query=`[out:json][timeout:18];(nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|food_court|ice_cream|biergarten|nightclub|cinema|theatre|arts_centre|library|marketplace|hotel|hostel|guest_house)$"](${bounds.join(",")});nwr["tourism"~"^(museum|gallery|attraction|viewpoint|aquarium|zoo|artwork)$"](${bounds.join(",")});nwr["historic"](${bounds.join(",")});nwr["shop"](${bounds.join(",")}););out center tags 80;`;
+      try{
+        const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});
+        if(!response.ok)throw new Error("Overpass failed");const data=await response.json();if(cancelled)return;
+        const results=(data.elements||[]).map(item=>{
+          const tags=item.tags||{},lat=item.lat??item.center?.lat,lng=item.lon??item.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lng))return null;
+          const raw=tags.amenity||tags.tourism||tags.shop||tags.historic||"attraction";let category="attraction";
+          if(["restaurant","fast_food","food_court"].includes(raw))category="restaurant";
+          else if(["cafe","ice_cream"].includes(raw))category="cafe";
+          else if(["bar","pub","biergarten","nightclub"].includes(raw))category="bar";
+          else if(["museum","gallery","aquarium","zoo","arts_centre","library","cinema","theatre"].includes(raw))category="museum";
+          else if(raw==="viewpoint")category="viewpoint";else if(["hotel","hostel","guest_house"].includes(raw))category="hotel";else if(tags.shop)category="shop";
+          const name=tags.name||tags["name:es"]||tags["name:en"];if(!name)return null;
+          return{id:`osm-${item.type}-${item.id}`,name,lat,lng,category,address:[tags["addr:street"],tags["addr:housenumber"],tags["addr:city"]].filter(Boolean).join(" "),description:tags.description||tags.cuisine||"",image:tags.image||null,website:tags.website||tags["contact:website"]||null,phone:tags.phone||null,openingHours:tags.opening_hours||null,source:"OpenStreetMap"};
+        }).filter(Boolean);
+        setDiscoveredPlaces(current=>{const merged=new Map(current.map(p=>[p.id,p]));for(const p of results)merged.set(p.id,{...merged.get(p.id),...p});return [...merged.values()].filter(p=>{const currentBounds=mapRef.current?.getBounds();return currentBounds&&currentBounds.contains([p.lng,p.lat]);}).slice(-400);});
+      }catch(error){if(error?.name!=="AbortError"&&!cancelled)setNotice(current=>current||(language==="en"?"Nearby places could not be loaded. Move the map or try again.":"No se han podido cargar los lugares cercanos. Mueve el mapa o inténtalo de nuevo."));}
+      finally{if(!cancelled)setPlacesLoading(false);}
+    };
+    const moved=()=>loadPlaces();mapRef.current?.on("moveend",moved);loadPlaces();
+    return()=>{cancelled=true;controller?.abort();mapRef.current?.off("moveend",moved);};
+  },[ready,language]);
+
+  // Fetch real thumbnails from Wikimedia Commons for places without an OSM photo.
+  useEffect(()=>{
+    const candidates=discoveredPlaces.filter(p=>!p.image).slice(0,8);if(!candidates.length)return undefined;
+    let cancelled=false;const controller=new AbortController();
+    Promise.all(candidates.map(async p=>{try{
+      const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent("filetype:bitmap "+p.name)+"&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*";
+      const response=await fetch(url,{signal:controller.signal});if(!response.ok)return null;const data=await response.json(),page=Object.values(data.query?.pages||{})[0],image=page?.imageinfo?.[0]?.thumburl||page?.imageinfo?.[0]?.url;return image?[p.id,image]:null;
+    }catch{return null;}})).then(entries=>{if(cancelled)return;const images=new Map(entries.filter(Boolean));if(images.size)setDiscoveredPlaces(current=>current.map(p=>images.has(p.id)&&!p.image?{...p,image:images.get(p.id)}:p));});
+    return()=>{cancelled=true;controller.abort();};
+  },[discoveredPlaces.map(p=>p.id+":"+(p.image?"1":"0")).join("|")]);
 
   // ── What the map shows ───────────────────────────────────────────────────────
 
@@ -635,9 +682,9 @@ export default function ElsewhereCityMap({
 
   const counts = useMemo(() => {
     const result = {};
-    for (const place of places) result[place.category] = (result[place.category] ?? 0) + 1;
+    for (const place of allPlaces) result[place.category] = (result[place.category] ?? 0) + 1;
     return result;
-  }, [places]);
+  }, [allPlaces]);
   const open = focused && query.trim().length >= 2;
   const credit = selected?.photoCredit;
   const distance = route.meters > 0 ? `${(route.meters / 1000).toFixed(1).replace(".", ",")} km` : "";
@@ -774,15 +821,15 @@ export default function ElsewhereCityMap({
       {area && <p className="ecm-area">{area}</p>}
 
       {/* Categories */}
-      {places.length > 0 && (
+      {(allPlaces.length > 0 || ready) && (
         <div className="ecm-chips" role="group" aria-label={t("categories")}>
-          {CATEGORIES.filter((category) => counts[category.id]).map((category) => {
+          {CATEGORIES.filter((category) => !["saved", "trip"].includes(category.id)).map((category) => {
             const on = shown.has(category.id);
             return (
               <button key={category.id} type="button" className={`ecm-chip${on ? " is-on" : ""}`} aria-pressed={on} style={{ "--c": category.color }} onClick={() => toggleCategory(category.id)}>
                 <span className="ecm-chip__icon" dangerouslySetInnerHTML={{ __html: ICONS[category.icon] ?? "" }} />
                 {t(`category.${category.id}`)}
-                <span className="ecm-chip__count">{counts[category.id]}</span>
+                <span className="ecm-chip__count">{counts[category.id] ?? 0}</span>
               </button>
             );
           })}
@@ -817,6 +864,15 @@ export default function ElsewhereCityMap({
       )}
       {buildings === false && !selected && <p className="ecm-note">{t("noBuildings")}</p>}
 
+
+      {!selected && <aside className="ecm-discover" aria-label={language==="en"?"Nearby places":"Lugares cercanos"}>
+        <div className="ecm-discover__head"><div><p className="ecm-discover__eyebrow">{language==="en"?"EXPLORE THE AREA":"DESCUBRE LA ZONA"}</p><h2>{language==="en"?"Places nearby":"Lugares cercanos"}</h2><p>{placesLoading?(language==="en"?"Finding restaurants, museums, bars and more…":"Buscando restaurantes, museos, bares y más…"):(language==="en"?allPlaces.length+" places found in this view":allPlaces.length+" lugares en esta zona")}</p></div><span className="ecm-discover__live">{placesLoading?"…":"OSM"}</span></div>
+        <div className="ecm-discover__list">{allPlaces.filter(p=>!["saved","trip"].includes(p.category)).slice(0,18).map(place=><button key={place.id} type="button" className="ecm-discover__item" onClick={()=>select(place.id)}>
+          {place.image?<img src={place.image} alt="" loading="lazy"/>:<span className={"ecm-discover__placeholder ecm-discover__placeholder--"+place.category}><span>{t("category."+place.category)}</span></span>}
+          <span className="ecm-discover__item-copy"><strong>{place.name}</strong><span>{t("category."+place.category)}</span>{place.description&&<small>{place.description}</small>}</span><ChevronRight aria-hidden="true"/>
+        </button>)}{!placesLoading&&allPlaces.length===0&&<p className="ecm-discover__empty">{language==="en"?"Move or zoom the map to discover local restaurants, museums, bars, cafés, hotels and attractions.":"Mueve o acerca el mapa para descubrir restaurantes, museos, bares, cafeterías, hoteles y atracciones de la zona."}</p>}</div>
+        <p className="ecm-discover__source">© OpenStreetMap contributors · Fotos de Wikimedia Commons cuando están disponibles</p>
+      </aside>}
       {/* The selected place */}
       {selected && (
         <aside className="ecm-panel" role="dialog" aria-label={selected.name}>
@@ -833,7 +889,7 @@ export default function ElsewhereCityMap({
           </p>
           <h2 className="ecm-panel__name">{selected.name}</h2>
           {selected.address && <p className="ecm-panel__address">{selected.address}</p>}
-          {selected.description && <p className="ecm-panel__text">{selected.description}</p>}
+          {selected.description && <p className="ecm-panel__text">{selected.description}</p>}{selected.openingHours&&<p className="ecm-panel__text"><strong>{language==="en"?"Opening hours: ":"Horario: "}</strong>{selected.openingHours}</p>}{selected.phone&&<p className="ecm-panel__text">{selected.phone}</p>}{selected.website&&<p className="ecm-panel__text"><a href={selected.website} target="_blank" rel="noreferrer">{language==="en"?"Website":"Sitio web"}</a></p>}
           {credit && <p className="ecm-panel__credit">{t("credit", { credit: [credit.author, credit.license, credit.source].filter(Boolean).join(" · ") })}</p>}
 
           <div className="ecm-panel__actions">
