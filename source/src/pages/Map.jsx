@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Maximize2, Minimize2, RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
-import CityMap3D from "@/components/map/CityMap3D";
+import ElsewhereCityMap from "@/elsewhere-original/citymap/ElsewhereCityMap";
 
 export default function MapPage() {
   const { t, language } = useI18n();
@@ -36,7 +36,7 @@ export default function MapPage() {
               <p className="text-xs text-muted-foreground">{isSpanish ? "Pulsa Esc para salir de pantalla completa" : "Press Esc to exit full screen"}</p>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{isSpanish ? "Explora el mapa interactivo y activa la vista 3D." : "Explore the interactive map and enable 3D view."}</p>
+            <p className="text-sm text-muted-foreground">{isSpanish ? "Mapa 3D original con búsqueda, lugares, fotos y rutas." : "Original 3D map with search, places, photos and routes."}</p>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <button data-tour="map-reload" type="button" onClick={() => setReloadKey((key) => key + 1)}
@@ -57,8 +57,8 @@ export default function MapPage() {
           </div>
         </div>
         <section aria-label={isSpanish ? "Mapa interactivo" : "Interactive map"}
-          className={"map-page-3d relative rounded-3xl border border-border bg-card shadow-sm " + (isFullscreen ? "min-h-0 flex-1 overflow-hidden" : "min-h-0")}>
-          <CityMap3D key={reloadKey} showPlacesPanel={!isFullscreen} />
+          className={"map-page-3d relative rounded-3xl border border-border bg-card shadow-sm overflow-hidden " + (isFullscreen ? "min-h-0 flex-1" : "min-h-[640px]")}>
+          <ElsewhereCityMap key={reloadKey} className={isFullscreen ? "ecm--fullscreen" : ""} />
         </section>
       </div>
     </main>

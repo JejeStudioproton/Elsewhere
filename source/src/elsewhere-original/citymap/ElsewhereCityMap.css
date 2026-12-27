@@ -1,0 +1,853 @@
+/*
+ * ElsewhereCityMap. Every rule is scoped to the root of the component (`.ecm`),
+ * so embedding the map changes nothing else in the application. The colours and
+ * the typefaces are the ones of Elsewhere.
+ */
+.ecm {
+  --ecm-ivory: #f7f4ee;
+  --ecm-card: #fefdfb;
+  --ecm-sand: #d8c7a6;
+  --ecm-green: #183b35;
+  --ecm-ink: #202522;
+  --ecm-muted: #5c706b;
+  --ecm-line: 40 18% 90%;
+  --ecm-shadow: 0 2px 10px rgb(24 59 53 / 0.12), 0 1px 2px rgb(24 59 53 / 0.08);
+  --ecm-shadow-lg: 0 14px 40px rgb(24 59 53 / 0.18);
+  --ecm-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ecm-display: "Fraunces", ui-serif, Georgia, serif;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  background: var(--ecm-ivory);
+  color: var(--ecm-ink);
+  font-family: var(--ecm-font);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.ecm *,
+.ecm *::before,
+.ecm *::after {
+  box-sizing: border-box;
+}
+
+.ecm button,
+.ecm input {
+  font: inherit;
+  color: inherit;
+}
+
+.ecm button {
+  cursor: pointer;
+}
+
+.ecm :focus-visible {
+  outline: 2px solid var(--ecm-green);
+  outline-offset: 2px;
+}
+
+.ecm__map {
+  position: absolute;
+  inset: 0;
+}
+
+.ecm .maplibregl-canvas:focus {
+  outline: none;
+}
+
+/* ── While the map loads, or when it cannot ───────────────────────────────── */
+
+.ecm__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  gap: 12px;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  background: rgb(247 244 238 / 0.94);
+  text-align: center;
+}
+
+.ecm__veil-icon {
+  width: 26px;
+  height: 26px;
+  color: #b8553f;
+}
+
+.ecm__veil-text {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--ecm-muted);
+  font-size: 0.9375rem;
+}
+
+.ecm__bar {
+  width: 160px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(24 59 53 / 0.1);
+}
+
+.ecm__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ecm-green);
+  transition: width 300ms ease;
+}
+
+.ecm__spin {
+  width: 22px;
+  height: 22px;
+  color: var(--ecm-green);
+  animation: ecm-spin 900ms linear infinite;
+}
+
+@keyframes ecm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────────── */
+
+.ecm-round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.ecm-round:hover {
+  background: #f1eee6;
+}
+
+.ecm-round:active {
+  transform: scale(0.95);
+}
+
+.ecm-round svg {
+  width: 19px;
+  height: 19px;
+}
+
+.ecm-round--small {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.ecm-round--small svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ecm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid hsl(var(--ecm-line));
+  border-radius: 999px;
+  background: var(--ecm-card);
+  color: var(--ecm-green);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ecm-btn:hover {
+  background: hsl(170 42% 16% / 0.06);
+}
+
+.ecm-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ecm-btn--primary {
+  border-color: transparent;
+  background: var(--ecm-green);
+  color: var(--ecm-ivory);
+}
+
+.ecm-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow);
+  color: var(--ecm-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.ecm-tool:hover {
+  background: #f1eee6;
+}
+
+.ecm-tool[aria-pressed="true"] {
+  background: var(--ecm-green);
+  color: var(--ecm-ivory);
+}
+
+.ecm-tool svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ── Search ───────────────────────────────────────────────────────────────── */
+
+.ecm-search {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  width: min(380px, calc(100% - 140px));
+}
+
+.ecm-search__icon {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--ecm-muted);
+  pointer-events: none;
+}
+
+.ecm-search__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 42px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow);
+  font-size: 0.9375rem;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ecm-search__input::-webkit-search-cancel-button,
+.ecm-search__input::-webkit-search-decoration {
+  display: none;
+}
+
+.ecm-search__input:focus {
+  border-color: var(--ecm-green);
+  box-shadow: 0 0 0 4px hsl(170 42% 16% / 0.12);
+}
+
+.ecm-search__input::placeholder {
+  color: var(--ecm-muted);
+}
+
+.ecm-search > .ecm-round {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.ecm-search__list {
+  margin: 6px 0 0;
+  padding: 6px 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow-lg);
+  list-style: none;
+}
+
+.ecm-search__item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.ecm-search__item:hover {
+  background: #f1eee6;
+}
+
+.ecm-search__name {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ecm-search__address {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--ecm-muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ecm-search__note {
+  display: grid;
+  place-items: center;
+  padding: 10px 16px;
+  color: var(--ecm-muted);
+  font-size: 0.875rem;
+}
+
+/* ── Tools, area, categories, trip ────────────────────────────────────────── */
+
+.ecm-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ecm-area {
+  position: absolute;
+  top: 66px;
+  left: 18px;
+  z-index: 10;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(254 253 251 / 0.86);
+  color: var(--ecm-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+
+.ecm-chips {
+  position: absolute;
+  bottom: 34px;
+  left: 12px;
+  z-index: 15;
+  display: flex;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 4px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ecm-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.ecm-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 5px;
+  border: 1px solid hsl(var(--ecm-line));
+  border-radius: 999px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow);
+  color: var(--ecm-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.ecm-chip:hover {
+  background: #f1eee6;
+}
+
+.ecm-chip.is-on {
+  background: var(--ecm-green);
+  border-color: var(--ecm-green);
+  color: var(--ecm-ivory);
+}
+
+.ecm-chip__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 16%, white);
+  color: var(--c);
+}
+
+.ecm-chip.is-on .chip__icon,
+.ecm-chip.is-on .ecm-chip__icon {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+.ecm-chip__icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ecm-chip__count {
+  color: var(--ecm-muted);
+  font-size: 0.75rem;
+}
+
+.ecm-chip.is-on .ecm-chip__count {
+  color: rgb(247 244 238 / 0.75);
+}
+
+.ecm-trip {
+  position: absolute;
+  bottom: 84px;
+  left: 12px;
+  z-index: 15;
+  width: min(280px, calc(100% - 24px));
+  padding: 12px 14px;
+  border: 1px solid hsl(var(--ecm-line));
+  border-radius: 18px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow-lg);
+}
+
+.ecm-trip__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ecm-trip__title svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ecm-green);
+}
+
+.ecm-trip__stops {
+  margin-left: auto;
+  color: var(--ecm-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ecm-trip__how {
+  margin: 4px 0 10px;
+  color: var(--ecm-muted);
+  font-size: 0.75rem;
+}
+
+.ecm-trip .ecm-btn {
+  min-height: 34px;
+  font-size: 0.8125rem;
+}
+
+/* ── Notices ──────────────────────────────────────────────────────────────── */
+
+.ecm-notice {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 8px 8px 14px;
+  border-radius: 16px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow-lg);
+  font-size: 0.8125rem;
+  transform: translateX(-50%);
+}
+
+.ecm-note {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  z-index: 10;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(254 253 251 / 0.9);
+  color: var(--ecm-muted);
+  font-size: 0.75rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* ── The selected place ───────────────────────────────────────────────────── */
+
+.ecm-panel {
+  position: absolute;
+  top: 66px;
+  right: 12px;
+  z-index: 25;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 112px);
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid hsl(var(--ecm-line));
+  border-radius: 22px;
+  background: var(--ecm-card);
+  box-shadow: var(--ecm-shadow-lg);
+  animation: ecm-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ecm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.ecm-panel__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  border: 1px solid hsl(var(--ecm-line));
+  box-shadow: none;
+}
+
+.ecm-panel__photo {
+  margin: -14px -14px 12px;
+  overflow: hidden;
+  border-radius: 22px 22px 0 0;
+  background: #efebe1;
+  aspect-ratio: 16 / 9;
+}
+
+.ecm-panel__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ecm-panel__kind {
+  margin: 0 0 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ecm-panel__name {
+  margin: 0;
+  padding-right: 36px;
+  font-family: var(--ecm-display);
+  font-size: 1.4375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.ecm-panel__address {
+  margin: 6px 0 0;
+  color: var(--ecm-muted);
+  font-size: 0.875rem;
+}
+
+.ecm-panel__text {
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.ecm-panel__credit {
+  margin: 10px 0 0;
+  color: var(--ecm-muted);
+  font-size: 0.6875rem;
+}
+
+.ecm-panel__actions {
+  display: flex;
+  gap: 6px;
+  margin: 14px -4px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid hsl(var(--ecm-line));
+}
+
+.ecm-action {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ecm-action:hover {
+  background: #f1eee6;
+}
+
+.ecm-action__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f1eee6;
+  color: var(--ecm-green);
+}
+
+.ecm-action__icon--primary {
+  background: var(--ecm-green);
+  color: var(--ecm-ivory);
+}
+
+.ecm-action.is-on .ecm-action__icon {
+  background: hsl(170 42% 16% / 0.14);
+}
+
+.ecm-action svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ecm-nearby {
+  margin-top: 12px;
+}
+
+.ecm-nearby__title {
+  margin: 0 0 4px;
+  color: var(--ecm-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ecm-nearby__list {
+  margin: 0 -6px;
+  padding: 0;
+  list-style: none;
+}
+
+.ecm-nearby__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+}
+
+.ecm-nearby__item:hover {
+  background: #f1eee6;
+}
+
+.ecm-nearby__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.ecm-nearby__name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ecm-nearby__kind {
+  margin-left: auto;
+  color: var(--ecm-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.ecm-nearby__item svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ecm-muted);
+}
+
+.ecm-panel__back {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.ecm-credit {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  z-index: 10;
+  margin: 0;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.78);
+  color: #2b3a35;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.ecm-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* On a phone the file becomes a sheet that leaves the map visible above it. */
+@media (max-width: 760px) {
+  .ecm-search {
+    width: calc(100% - 108px);
+  }
+
+  .ecm-tool {
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 12px;
+  }
+
+  .ecm-tool__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ecm-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 96px;
+  }
+
+  .ecm-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 54dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    animation-name: ecm-up;
+  }
+
+  .ecm-panel::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: -6px auto 8px;
+    border-radius: 2px;
+    background: hsl(var(--ecm-line));
+  }
+
+  .ecm-panel__photo {
+    margin-top: -22px;
+  }
+
+  .ecm-chips {
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ecm--selected .ecm-chips,
+  .ecm--selected .ecm-trip,
+  .ecm--selected .ecm-note {
+    display: none;
+  }
+
+  .ecm-trip {
+    bottom: 74px;
+  }
+
+  .ecm-area {
+    top: 64px;
+  }
+}
+
+@keyframes ecm-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecm-panel {
+    animation: none;
+  }
+
+  .ecm__bar > span,
+  .ecm-round,
+  .ecm-tool {
+    transition: none;
+  }
+}
+
+/* The compass points to the north of the map, which turns with the view. */
+.ecm-compass svg {
+  transition: transform 200ms ease;
+}
+
+.ecm-notice__icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: #b8553f;
+}
+
+.ecm-notice__action {
+  flex: none;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #183b35;
+  color: #f7f4ee;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ecm-action:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.ecm-action:disabled:hover {
+  background: none;
+}
