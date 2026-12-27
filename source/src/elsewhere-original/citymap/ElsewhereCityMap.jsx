@@ -262,7 +262,7 @@ export default function ElsewhereCityMap({
   /** The streets of the map could not be loaded once the map was up. */
   const [tilesFailed, setTilesFailed] = useState(false);
   const [photo, setPhoto] = useState(false);
-  const [shown, setShown] = useState(() => new Set(CATEGORIES.map((category) => category.id)));
+  const [shown, setShown] = useState(() => new Set());
   const [area, setArea] = useState("");
   const [buildings, setBuildings] = useState(null);
   const [notice, setNotice] = useState("");
@@ -421,7 +421,7 @@ export default function ElsewhereCityMap({
   useEffect(() => {
     if (!ready) return;
     // Over the filter each layer is born with (its category), the categories shown.
-    for (const layer of PLACE_LAYERS) if (mapRef.current.getLayer(layer)) mapRef.current.setFilter(layer, ["all", ...baseFilter(layer), layerFilter([...shown])]);
+    for (const layer of PLACE_LAYERS) if (mapRef.current.getLayer(layer)) mapRef.current.setFilter(layer, ["all", ...baseFilter(layer), layerFilter(shown.size ? [...shown] : CATEGORIES.map((category) => category.id))]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, shownKey]);
 
