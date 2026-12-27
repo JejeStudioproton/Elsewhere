@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, MapPin, Clock, ArrowUpRight, Plus } from "lucide-react";
+import { Bookmark, MapPin, Clock, ArrowUpRight, Plus, Star, MessageSquareText } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
 import { priceDots, travelLabel } from "@/lib/constants";
 
 import { resolveImageForPlace, resolvePlaceGallery, resolveDestinationImage } from "@/lib/placeImages";
@@ -16,6 +17,36 @@ export default function PlaceCard({ place, saved, onSave }) {
   const [imageLoading, setImageLoading] = useState(true);
   const [fallbackAttempted, setFallbackAttempted] = useState(false);
   const [addToTripOpen, setAddToTripOpen] = useState(false);
+  const [reviewSummary, setReviewSummary] = useState({ average: 0, count: 0, latest: null, loaded: false });
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase || !place?.id) {
+      setReviewSummary({ average: 0, count: 0, latest: null, loaded: true });
+      return () => { active = false; };
+    }
+    supabase.from("place_reviews")
+      .select("rating,body,reviewer_name,created_at")
+      .eq("place_id", String(place.id))
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data) {
+          setReviewSummary((current) => ({ ...current, loaded: true }));
+          return;
+        }
+        const valid = data.filter((review) => Number.isFinite(Number(review.rating)) && Number(review.rating) >= 1 && Number(review.rating) <= 5);
+        setReviewSummary({
+          average: valid.length ? valid.reduce((sum, review) => sum + Number(review.rating), 0) / valid.length : 0,
+          count: valid.length,
+          latest: valid.find((review) => String(review.body || "").trim()) || null,
+          loaded: true,
+        });
+      })
+      .catch(() => { if (active) setReviewSummary((current) => ({ ...current, loaded: true })); });
+    return () => { active = false; };
+  }, [place?.id]);
 
   useEffect(() => {
     let active = true;
@@ -148,6 +179,15 @@ export default function PlaceCard({ place, saved, onSave }) {
               <span className="line-clamp-2">{travelLabel(locationLabel, language)}</span>
             </p>
           )}
+        </Link>
+        <Link to={to} state={linkState} className="mt-3 block rounded-xl border border-border/70 bg-muted/25 px-3 py-2.5 transition hover:bg-muted/50" aria-label={language === "Spanish" ? `Ver reseñas de ${place.name}` : `View reviews for ${place.name}`}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm">
+              {reviewSummary.count > 0 ? <><Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-500" /><span className="font-semibold tabular-nums">{reviewSummary.average.toFixed(1)}</span><span className="truncate text-muted-foreground">({reviewSummary.count} {language === "Spanish" ? (reviewSummary.count === 1 ? "reseña" : "reseñas") : (reviewSummary.count === 1 ? "review" : "reviews")})</span></> : <><MessageSquareText className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="text-muted-foreground text-xs">{language === "Spanish" ? "Sin reseñas todavía" : "No reviews yet"}</span></>}
+            </div>
+            <span className="shrink-0 text-xs font-medium text-primary">{language === "Spanish" ? "Ver" : "View"}</span>
+          </div>
+          {reviewSummary.latest && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">“{reviewSummary.latest.body.trim()}” <span className="font-medium">— {reviewSummary.latest.reviewer_name || (language === "Spanish" ? "Viajero" : "Traveller")}</span></p>}
         </Link>
         <button type="button" onClick={() => setAddToTripOpen(true)} aria-label={language === "Spanish" ? `Crear viaje o añadir ${place.name} a un viaje` : `Create a trip or add ${place.name} to a trip`} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <Plus className="h-4 w-4" aria-hidden="true" /> {t("nav.planTrip")}
