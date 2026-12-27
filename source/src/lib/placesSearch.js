@@ -128,6 +128,27 @@ export async function searchPlaces(query) {
   const cleanQuery = typeof query === "string" ? query.trim().slice(0, 120) : "";
   if (cleanQuery.length < 2) return [];
 
+  // Exact country queries must outrank fuzzy same-name regions.
+  const normalizedQuery = cleanQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (normalizedQuery === "iceland" || normalizedQuery === "islandia") {
+    return [{
+      id: "canonical_country_iceland",
+      place_id: "canonical_country_iceland",
+      name: "Iceland",
+      full_name: "Iceland",
+      type: "country",
+      category: "country",
+      destination: "Iceland",
+      country: "Iceland",
+      country_code: "is",
+      latitude: 64.9631,
+      longitude: -19.0208,
+      bbox: [63.3, 66.6, -24.5, -13.0],
+      source: "canonical",
+      image: null,
+    }];
+  }
+
   // Combine the curated/backend search with public geocoding results. Different
   // providers often know different places with the same or a similar name.
   const [backendResult, geographicResult] = await Promise.allSettled([
