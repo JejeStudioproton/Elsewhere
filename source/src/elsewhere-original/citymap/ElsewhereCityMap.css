@@ -920,3 +920,33 @@
 .map-page-3d>.ecm{border-radius:inherit}.map-workspace__fullscreen{background:#f7f4ee;box-shadow:0 24px 90px rgb(0 0 0 / .24)}
 .map-workspace__fullscreen .map-page-3d{border-radius:20px}
 @media(max-width:760px){.map-page-3d{border-radius:20px}.map-workspace__caption{font-size:.74rem}.map-workspace__fullscreen{inset:0!important;padding:8px!important;border-radius:0!important}.map-workspace__fullscreen .map-page-3d{border-radius:16px}}
+
+
+/* Compact community reviews inside the map's selected-place drawer. */
+.ecm-map-reviews {
+  min-width: 0;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.ecm-map-reviews > section {
+  gap: 14px;
+  padding-top: 18px;
+}
+.ecm-map-reviews h2 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+.ecm-map-reviews .rounded-2xl {
+  min-width: 0;
+}
+.ecm-map-reviews textarea,
+.ecm-map-reviews input {
+  max-width: 100%;
+}
+.ecm-map-reviews button {
+  max-width: 100%;
+}
+.ecm-map-reviews .grid-cols-\[5\.5rem_minmax\(0\,1fr\)_1\.5rem\] {
+  grid-template-columns: 4.5rem minmax(0, 1fr) 1rem;
+  gap: 0.5rem;
+}
