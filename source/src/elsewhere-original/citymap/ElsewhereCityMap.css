@@ -991,3 +991,46 @@
     bottom: 8px;
   }
 }
+
+
+/* Stack map tools vertically along the right edge, below the category filters. */
+.ecm .ecm-tools {
+  top: 148px;
+  right: 16px;
+  bottom: 18px;
+  left: auto;
+  width: max-content;
+  max-width: 190px;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 9px;
+  z-index: 22;
+  pointer-events: none;
+}
+.ecm .ecm-tools > button {
+  flex: 0 0 auto;
+  pointer-events: auto;
+}
+.ecm .ecm-tools .ecm-tool {
+  min-width: 43px;
+  justify-content: flex-start;
+  border-radius: 14px;
+}
+@media (max-width: 760px) {
+  .ecm .ecm-tools {
+    top: 120px;
+    right: 8px;
+    bottom: 12px;
+    max-width: 44px;
+    gap: 7px;
+  }
+  .ecm .ecm-tools .ecm-tool {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 13px;
+  }
+}
