@@ -12,7 +12,7 @@ export const LABELS = {
     stop: "Parada {n}", route: "Ruta del viaje", stops: "{count} paradas", oneStop: "1 parada", showTrip: "Ver el viaje completo", byRoad: "Por las calles", direct: "Conexión directa entre paradas (sin ruta calculada)",
     calculating: "Calculando la ruta…", categories: "Mostrar", fromSearch: "Lugar del mapa", credit: "Foto: {credit}", area: "Zona",
     locateDenied: "Permiso de ubicación denegado. Puedes permitirlo en los ajustes del navegador.", locateUnavailable: "No se ha podido obtener tu ubicación.",
-    "category.attraction": "Atracciones", "category.viewpoint": "Miradores", "category.restaurant": "Restaurantes", "category.cafe": "Cafeterías", "category.hotel": "Hoteles", "category.shop": "Tiendas", "category.saved": "Guardados", "category.trip": "El viaje",
+    "category.attraction": "Atracciones", "category.viewpoint": "Miradores", "category.restaurant": "Restaurantes", "category.bar": "Bares y pubs", "category.museum": "Museos y cultura", "category.cafe": "Cafeterías", "category.hotel": "Hoteles", "category.shop": "Tiendas", "category.saved": "Guardados", "category.trip": "El viaje",
   },
   en: {
     searchPlaceholder: "Search a place", clear: "Clear the search", close: "Close the 3D map", back: "Back to the previous view", reset: "City view",
@@ -23,7 +23,7 @@ export const LABELS = {
     stop: "Stop {n}", route: "Trip route", stops: "{count} stops", oneStop: "1 stop", showTrip: "See the whole trip", byRoad: "Along the streets", direct: "Direct connection between stops (no route calculated)",
     calculating: "Calculating the route…", categories: "Show", fromSearch: "Place on the map", credit: "Photo: {credit}", area: "Area",
     locateDenied: "Location permission was denied. You can allow it in your browser settings.", locateUnavailable: "Your location could not be found.",
-    "category.attraction": "Attractions", "category.viewpoint": "Viewpoints", "category.restaurant": "Restaurants", "category.cafe": "Cafés", "category.hotel": "Hotels", "category.shop": "Shops", "category.saved": "Saved", "category.trip": "The trip",
+    "category.attraction": "Attractions", "category.viewpoint": "Viewpoints", "category.restaurant": "Restaurants", "category.bar": "Bars & pubs", "category.museum": "Museums & culture", "category.cafe": "Cafés", "category.hotel": "Hotels", "category.shop": "Shops", "category.saved": "Saved", "category.trip": "The trip",
   },
 };
 
