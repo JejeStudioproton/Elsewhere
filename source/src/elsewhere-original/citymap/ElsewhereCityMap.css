@@ -1034,3 +1034,38 @@
     border-radius: 13px;
   }
 }
+
+
+/* Brand left and search field right, as a unified map header. */
+.ecm .ecm-brand {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 24;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: #183b35;
+  font-size: 1.18rem;
+  font-weight: 780;
+  letter-spacing: -.045em;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 1px 0 rgb(255 255 255 / .4);
+}
+.ecm .ecm-brand span {
+  color: #63766b;
+  font-size: .86em;
+  font-weight: 560;
+  letter-spacing: -.025em;
+}
+.ecm .ecm-search {
+  left: auto;
+  right: 16px;
+  width: min(390px, calc(100% - 220px));
+}
+@media (max-width: 760px) {
+  .ecm .ecm-brand { top: 22px; left: 12px; gap: 4px; font-size: .94rem; }
+  .ecm .ecm-brand span { font-size: .82em; }
+  .ecm .ecm-search { top: 12px; right: 8px; left: auto; width: calc(100% - 166px); min-width: 140px; }
+}
