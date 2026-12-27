@@ -435,6 +435,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
       <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
       {markers.length === 0 && ready && <div className="ew-map-empty"><MapPin size={16} /> No hay lugares con coordenadas en esta vista.</div>}
+    </section>
     {showPlacesPanel && (
       <section className="ew-map-discovery" aria-label="Sitios cercanos">
         <div className="ew-map-discovery-heading">
@@ -478,7 +479,6 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         )}
       </section>
     )}
-    </section>
 
     </div>
   );
