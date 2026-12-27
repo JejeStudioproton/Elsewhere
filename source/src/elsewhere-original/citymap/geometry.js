@@ -12,6 +12,8 @@ export const CATEGORIES = [
   { id: "attraction", color: "#183B35", icon: "landmark", zoom: 9.5 },
   { id: "viewpoint", color: "#4F8A5B", icon: "trees", zoom: 12.5 },
   { id: "restaurant", color: "#B8553F", icon: "utensils", zoom: 13.6 },
+  { id: "bar", color: "#8C4B72", icon: "wine", zoom: 13.6 },
+  { id: "museum", color: "#5379A8", icon: "landmark", zoom: 11.5 },
   { id: "cafe", color: "#A9713F", icon: "coffee", zoom: 13.6 },
   { id: "hotel", color: "#5F6F7A", icon: "bed", zoom: 13.6 },
   { id: "shop", color: "#7A5A8F", icon: "shopping-bag", zoom: 14.6 },
