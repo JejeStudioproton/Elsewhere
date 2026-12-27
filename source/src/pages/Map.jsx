@@ -19,16 +19,16 @@ export default function MapPage() {
   }, [isFullscreen]);
 
   return (
-    <main className="space-y-4 pb-4">
+    <main className="map-workspace space-y-5 pb-5">
       {!isFullscreen && (
-        <header className="space-y-1">
-          <h1 data-tour="map-title" className="font-display text-3xl font-medium md:text-4xl">{t("map.title")}</h1>
-          <p className="text-muted-foreground">{t("map.subtitle")}</p>
+        <header className="map-workspace__heading space-y-2">
+          <div className="map-workspace__eyebrow">{isSpanish ? "EXPLORA EL MUNDO" : "EXPLORE THE WORLD"}</div><h1 data-tour="map-title" className="font-display text-3xl font-medium tracking-tight md:text-4xl">{t("map.title")}</h1>
+          <p className="map-workspace__subtitle text-muted-foreground">{t("map.subtitle")}</p>
         </header>
       )}
       <div className={isFullscreen
         ? "fixed inset-2 z-[100] flex flex-col gap-3 rounded-3xl border border-border bg-background p-3 shadow-2xl md:inset-4 md:p-4"
-        : "space-y-3"}>
+        : "map-workspace__map-shell space-y-3"}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {isFullscreen ? (
             <div className="min-w-0">
@@ -36,7 +36,7 @@ export default function MapPage() {
               <p className="text-xs text-muted-foreground">{isSpanish ? "Pulsa Esc para salir de pantalla completa" : "Press Esc to exit full screen"}</p>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{isSpanish ? "Mapa 3D original con búsqueda, lugares, fotos y rutas." : "Original 3D map with search, places, photos and routes."}</p>
+            <div className="map-workspace__caption"><span className="map-workspace__live-dot" />{isSpanish ? "Mapa 3D · Lugares reales · Rutas" : "3D map · Real places · Routes"}</div>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <button data-tour="map-reload" type="button" onClick={() => setReloadKey((key) => key + 1)}
@@ -57,7 +57,7 @@ export default function MapPage() {
           </div>
         </div>
         <section aria-label={isSpanish ? "Mapa interactivo" : "Interactive map"}
-          className={"map-page-3d relative rounded-3xl border border-border bg-card shadow-sm overflow-hidden " + (isFullscreen ? "h-full min-h-0 flex-1" : "h-[78vh] min-h-[640px]")}>
+          className={"map-page-3d relative overflow-hidden " + (isFullscreen ? "h-full min-h-0 flex-1" : "h-[80vh] min-h-[640px]")}>
           <ElsewhereCityMap key={reloadKey} className={isFullscreen ? "ecm--fullscreen" : ""} />
         </section>
       </div>
