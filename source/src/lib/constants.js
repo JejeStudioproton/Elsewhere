@@ -1417,8 +1417,60 @@ export function travelLabel(value, language = "English") {
   if (text.includes(",")) {
     return text.split(",").map((part) => {
       const trimmed = part.trim();
-      return SPANISH_TRAVEL_LABELS[trimmed] || trimmed;
+      return SPANISH_TRAVEL_LABELS[trimmed] || translatePlaceSuffix(trimmed);
     }).join(", ");
   }
-  return value;
+  return translatePlaceSuffix(text);
+}
+
+function translatePlaceSuffix(text) {
+  const exact = SPANISH_TRAVEL_LABELS[text];
+  if (exact) return exact;
+
+  // Live discovery can return thousands of names beyond the curated dictionary.
+  // Translate common geographic/landmark descriptors while preserving the
+  // proper name, and prefer exact translations above this compositional fallback.
+  const rules = [
+    [/\\s+National Park$/i, (name) => `Parque Nacional de ${name}`],
+    [/\\s+Nature Reserve$/i, (name) => `Reserva natural de ${name}`],
+    [/\\s+Historic Centre$/i, (name) => `Centro histórico de ${name}`],
+    [/\\s+Historic Center$/i, (name) => `Centro histórico de ${name}`],
+    [/\\s+Old Town$/i, (name) => `Casco antiguo de ${name}`],
+    [/\\s+Waterfall$/i, (name) => `Cascada de ${name}`],
+    [/\\s+Falls$/i, (name) => `Cataratas de ${name}`],
+    [/\\s+Beach$/i, (name) => `Playa de ${name}`],
+    [/\\s+Island$/i, (name) => `Isla de ${name}`],
+    [/\\s+Islands$/i, (name) => `Islas de ${name}`],
+    [/\\s+Mountain$/i, (name) => `Monte ${name}`],
+    [/\\s+Lake$/i, (name) => `Lago ${name}`],
+    [/\\s+River$/i, (name) => `Río ${name}`],
+    [/\\s+Glacier$/i, (name) => `Glaciar ${name}`],
+    [/\\s+Lagoon$/i, (name) => `Laguna de ${name}`],
+    [/\\s+Bay$/i, (name) => `Bahía de ${name}`],
+    [/\\s+Valley$/i, (name) => `Valle de ${name}`],
+    [/\\s+Canyon$/i, (name) => `Cañón de ${name}`],
+    [/\\s+Castle$/i, (name) => `Castillo de ${name}`],
+    [/\\s+Palace$/i, (name) => `Palacio de ${name}`],
+    [/\\s+Cathedral$/i, (name) => `Catedral de ${name}`],
+    [/\\s+Church$/i, (name) => `Iglesia de ${name}`],
+    [/\\s+Temple$/i, (name) => `Templo de ${name}`],
+    [/\\s+Mosque$/i, (name) => `Mezquita de ${name}`],
+    [/\\s+Museum$/i, (name) => `Museo de ${name}`],
+    [/\\s+Gardens$/i, (name) => `Jardines de ${name}`],
+    [/\\s+Garden$/i, (name) => `Jardín de ${name}`],
+    [/\\s+Bridge$/i, (name) => `Puente de ${name}`],
+    [/\\s+Market$/i, (name) => `Mercado de ${name}`],
+    [/\\s+Waterfront$/i, (name) => `Paseo marítimo de ${name}`],
+    [/\\s+Viewpoint$/i, (name) => `Mirador de ${name}`],
+    [/\\s+Airport$/i, (name) => `Aeropuerto de ${name}`],
+    [/\\s+Train Station$/i, (name) => `Estación de tren de ${name}`],
+  ];
+  for (const [pattern, format] of rules) {
+    const match = text.match(pattern);
+    if (match && text.slice(0, match.index).trim()) {
+      return format(text.slice(0, match.index).trim());
+    }
+  }
+  return text;
+}
 }
