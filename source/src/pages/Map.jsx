@@ -57,7 +57,7 @@ export default function MapPage() {
           </div>
         </div>
         <section aria-label={isSpanish ? "Mapa interactivo" : "Interactive map"}
-          className={"map-page-3d relative rounded-3xl border border-border bg-card shadow-sm overflow-hidden " + (isFullscreen ? "min-h-0 flex-1" : "min-h-[640px]")}>
+          className={"map-page-3d relative rounded-3xl border border-border bg-card shadow-sm overflow-hidden " + (isFullscreen ? "h-full min-h-0 flex-1" : "h-[78vh] min-h-[640px]")}>
           <ElsewhereCityMap key={reloadKey} className={isFullscreen ? "ecm--fullscreen" : ""} />
         </section>
       </div>
