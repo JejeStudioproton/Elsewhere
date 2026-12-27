@@ -168,3 +168,46 @@
 }
 .map-page-3d .ew-map-content { display: flex; flex-direction: column; gap: 1.15rem; width: 100%; min-width: 0; }
 .map-page-3d .ew-map-shell { flex: 0 0 auto; }
+
+
+/* Hard layout guard: keep discovery as a normal block after the map on every viewport. */
+.map-page-3d .ew-map-content {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 1.15rem !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.map-page-3d .ew-map-content > .ew-map-shell {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: min(68dvh, 780px) !important;
+  min-height: 520px !important;
+  max-height: none !important;
+}
+.map-page-3d .ew-map-content > .ew-map-discovery {
+  position: relative !important;
+  inset: auto !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  transform: none !important;
+  z-index: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+@media (max-width: 900px) {
+  .map-page-3d .ew-map-content > .ew-map-shell { height: 65dvh !important; min-height: 470px !important; }
+}
+@media (max-width: 560px) {
+  .map-page-3d .ew-map-content > .ew-map-shell { height: 62dvh !important; min-height: 430px !important; }
+}
