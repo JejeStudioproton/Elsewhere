@@ -27,6 +27,7 @@ import { CATEGORIES, CITY_VIEW, PLACE_VIEW, around, boundsOf, categoryOf, itiner
 import { makeT } from "./labels.js";
 import { pinImages, stopImages } from "./images.js";
 import { ICONS } from "../components/markers.js";
+import PlaceReviews from "@/components/PlaceReviews.jsx";
 import "./ElsewhereCityMap.css";
 
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -387,7 +388,7 @@ export default function ElsewhereCityMap({
           else if(["museum","gallery","aquarium","zoo","arts_centre","library","cinema","theatre"].includes(raw))category="museum";
           else if(raw==="viewpoint")category="viewpoint";else if(["hotel","hostel","guest_house"].includes(raw))category="hotel";else if(tags.shop)category="shop";
           const name=tags.name||tags["name:es"]||tags["name:en"];if(!name)return null;
-          return{id:`osm-${item.type}-${item.id}`,name,lat,lng,category,address:[tags["addr:street"],tags["addr:housenumber"],tags["addr:city"]].filter(Boolean).join(" "),description:tags.description||tags.cuisine||"",image:tags.image||null,website:tags.website||tags["contact:website"]||null,phone:tags.phone||null,openingHours:tags.opening_hours||null,source:"OpenStreetMap"};
+          return{id:`osm-${item.type}-${item.id}`,name,lat,lng,category,address:[tags["addr:street"]?[tags["addr:street"],tags["addr:housenumber"]].filter(Boolean).join(" "):null,tags["addr:suburb"],tags["addr:city"],tags["addr:postcode"]].filter(Boolean).join(", "),description:tags.description||tags["description:es"]||tags["description:en"]||"",cuisine:tags.cuisine||"",website:tags.website||tags["contact:website"]||null,phone:tags.phone||tags["contact:phone"]||null,openingHours:tags.opening_hours||null,priceLevel:tags["price:range"]||tags["price_range"]||"",wheelchair:tags.wheelchair||"",internet:tags.internet_access||"",outdoorSeating:tags.outdoor_seating||"",takeaway:tags.takeaway||"",delivery:tags.delivery||"",fee:tags.fee||"",capacity:tags.capacity||"",operator:tags.operator||"",wikidata:tags.wikidata||"",wikipedia:tags.wikipedia||"",image:tags.image||null,source:"OpenStreetMap"};
         }).filter(Boolean);
         setDiscoveredPlaces(current=>{const merged=new Map(current.map(p=>[p.id,p]));for(const p of results)merged.set(p.id,{...merged.get(p.id),...p});return [...merged.values()].filter(p=>{const currentBounds=mapRef.current?.getBounds();return currentBounds&&currentBounds.contains([p.lng,p.lat]);}).slice(-400);});
       }catch(error){if(error?.name!=="AbortError"&&!cancelled)setNotice(current=>current||(language==="en"?"Nearby places could not be loaded. Move the map or try again.":"No se han podido cargar los lugares cercanos. Mueve el mapa o inténtalo de nuevo."));}
@@ -889,7 +890,25 @@ export default function ElsewhereCityMap({
           </p>
           <h2 className="ecm-panel__name">{selected.name}</h2>
           {selected.address && <p className="ecm-panel__address">{selected.address}</p>}
-          {selected.description && <p className="ecm-panel__text">{selected.description}</p>}{selected.openingHours&&<p className="ecm-panel__text"><strong>{language==="en"?"Opening hours: ":"Horario: "}</strong>{selected.openingHours}</p>}{selected.phone&&<p className="ecm-panel__text">{selected.phone}</p>}{selected.website&&<p className="ecm-panel__text"><a href={selected.website} target="_blank" rel="noreferrer">{language==="en"?"Website":"Sitio web"}</a></p>}
+          {selected.description && <p className="ecm-panel__text">{selected.description}</p>}
+          {(selected.cuisine || selected.operator || selected.capacity || selected.priceLevel || selected.wheelchair || selected.internet || selected.outdoorSeating || selected.takeaway || selected.delivery || selected.fee) && (
+            <div className="ecm-place-facts">
+              {selected.cuisine && <p className="ecm-panel__text"><strong>{language==="en"?"Cuisine: ":"Tipo de cocina: "}</strong>{selected.cuisine.split(";").map(v=>v.replace(/_/g," ")).join(", ")}</p>}
+              {selected.operator && <p className="ecm-panel__text"><strong>{language==="en"?"Operator: ":"Gestionado por: "}</strong>{selected.operator}</p>}
+              {selected.capacity && <p className="ecm-panel__text"><strong>{language==="en"?"Capacity: ":"Aforo: "}</strong>{selected.capacity}</p>}
+              {selected.priceLevel && <p className="ecm-panel__text"><strong>{language==="en"?"Price range: ":"Rango de precios: "}</strong>{selected.priceLevel}</p>}
+              {selected.wheelchair && <p className="ecm-panel__text"><strong>{language==="en"?"Wheelchair access: ":"Accesibilidad: "}</strong>{selected.wheelchair==="yes"?(language==="en"?"Accessible":"Accesible"):selected.wheelchair==="no"?(language==="en"?"Not accessible":"No accesible"):selected.wheelchair}</p>}
+              {selected.internet && <p className="ecm-panel__text"><strong>Wi-Fi: </strong>{selected.internet}</p>}
+              {selected.outdoorSeating && <p className="ecm-panel__text"><strong>{language==="en"?"Outdoor seating: ":"Terraza: "}</strong>{selected.outdoorSeating}</p>}
+              {selected.takeaway && <p className="ecm-panel__text"><strong>{language==="en"?"Takeaway: ":"Para llevar: "}</strong>{selected.takeaway}</p>}
+              {selected.delivery && <p className="ecm-panel__text"><strong>{language==="en"?"Delivery: ":"Reparto: "}</strong>{selected.delivery}</p>}
+              {selected.fee && <p className="ecm-panel__text"><strong>{language==="en"?"Entry fee: ":"Entrada: "}</strong>{selected.fee}</p>}
+            </div>
+          )}
+          {selected.openingHours&&<p className="ecm-panel__text"><strong>{language==="en"?"Opening hours: ":"Horario: "}</strong>{selected.openingHours}</p>}
+          {selected.phone&&<p className="ecm-panel__text"><strong>{language==="en"?"Phone: ":"Teléfono: "}</strong><a href={"tel:"+selected.phone}>{selected.phone}</a></p>}
+          {selected.website&&<p className="ecm-panel__text"><a href={selected.website} target="_blank" rel="noreferrer">{language==="en"?"Official website":"Sitio web oficial"}</a></p>}
+          {selected.wikipedia&&<p className="ecm-panel__text"><a href={"https://"+(selected.wikipedia.includes(":")?selected.wikipedia.replace(":","/wiki/"):"en.wikipedia.org/wiki/"+encodeURIComponent(selected.wikipedia.replace(/ /g,"_")))} target="_blank" rel="noreferrer">{language==="en"?"Read more on Wikipedia":"Más información en Wikipedia"}</a></p>}
           {credit && <p className="ecm-panel__credit">{t("credit", { credit: [credit.author, credit.license, credit.source].filter(Boolean).join(" · ") })}</p>}
 
           <div className="ecm-panel__actions">
@@ -925,6 +944,10 @@ export default function ElsewhereCityMap({
                 {t("details")}
               </button>
             )}
+          </div>
+
+          <div className="ecm-map-reviews">
+            <PlaceReviews place={{ id: selected.id, name: selected.name }} />
           </div>
 
           {nearby.length > 0 && (
