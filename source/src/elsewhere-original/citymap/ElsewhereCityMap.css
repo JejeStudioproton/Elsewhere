@@ -950,3 +950,44 @@
   grid-template-columns: 4.5rem minmax(0, 1fr) 1rem;
   gap: 0.5rem;
 }
+
+
+/* Keep map category filters at the top, directly under search and map controls. */
+.ecm .ecm-chips {
+  top: 78px;
+  right: 16px;
+  bottom: auto;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 3px 3px 8px;
+  scrollbar-width: thin;
+  z-index: 18;
+}
+.ecm .ecm-area {
+  top: 132px;
+}
+@media (max-width: 760px) {
+  .ecm .ecm-chips {
+    top: 68px;
+    right: 8px;
+    bottom: auto;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    gap: 6px;
+    padding: 2px 2px 7px;
+  }
+  .ecm .ecm-area {
+    top: 116px;
+    left: 12px;
+  }
+  .ecm .ecm-discover {
+    bottom: 8px;
+    max-height: min(32%, 260px);
+  }
+  .ecm .ecm-trip {
+    bottom: 8px;
+  }
+}
