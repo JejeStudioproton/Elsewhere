@@ -1093,3 +1093,39 @@
   color: #fff !important;
 }
 .ecm .ecm-chip.is-on .ecm-chip__count { color: rgb(255 255 255 / .8) !important; }
+
+
+/* Large-screen layout: use the available canvas instead of leaving a narrow map UI. */
+@media (min-width: 1280px) {
+  .map-workspace__map-shell { width: 100%; }
+  .map-page-3d { min-height: 760px; height: min(84vh, 1120px); }
+  .map-page-3d > .ecm { min-height: 100%; }
+  .ecm .ecm-brand { top: 24px; left: 26px; font-size: 1.42rem; }
+  .ecm .ecm-search { top: 18px; right: 24px; width: min(460px, 36vw); }
+  .ecm .ecm-search__input { min-height: 54px; border-radius: 17px; font-size: 1rem; }
+  .ecm .ecm-chips { top: 88px; left: 24px; right: 24px; max-width: calc(100% - 48px); gap: 10px; }
+  .ecm .ecm-chip { height: 46px; padding: 0 16px 0 9px; font-size: .9rem; border-radius: 16px; }
+  .ecm .ecm-chip__icon { width: 30px; height: 30px; }
+  .ecm .ecm-tools { top: 154px; right: 24px; bottom: 24px; gap: 10px; }
+  .ecm .ecm-tools .ecm-tool, .ecm .ecm-tools .ecm-round { min-width: 48px; min-height: 48px; border-radius: 15px; }
+  .ecm .ecm-area { top: 148px; left: 26px; }
+  .ecm .ecm-discover { left: 24px; bottom: 24px; width: min(480px, 34%); max-height: min(44%, 500px); border-radius: 26px; }
+  .ecm .ecm-discover__head { padding: 20px 22px 16px; }
+  .ecm .ecm-discover__head h2 { font-size: 1.5rem; }
+  .ecm .ecm-discover__item img, .ecm .ecm-discover__placeholder { flex-basis: 100px; width: 100px; height: 78px; }
+  .ecm .ecm-discover__item-copy strong { font-size: .96rem; }
+  .ecm .ecm-panel { top: 22px; right: 24px; width: min(460px, 36%); max-height: calc(100% - 44px); padding: 22px; border-radius: 28px; }
+  .ecm .ecm-panel__photo { margin: -22px -22px 18px; }
+  .ecm .ecm-panel__name { font-size: 1.9rem; }
+}
+@media (min-width: 1800px) {
+  .map-workspace__heading, .map-workspace__map-shell { max-width: 2200px; margin-left: auto; margin-right: auto; }
+  .map-page-3d { height: min(86vh, 1320px); }
+  .ecm .ecm-search { width: min(520px, 34vw); }
+  .ecm .ecm-discover { width: min(520px, 32%); }
+  .ecm .ecm-panel { width: min(500px, 31%); }
+}
+@media (min-width: 761px) and (max-width: 1279px) {
+  .map-page-3d { height: max(76vh, 680px); }
+  .ecm .ecm-search { width: min(360px, calc(100% - 240px)); }
+}
