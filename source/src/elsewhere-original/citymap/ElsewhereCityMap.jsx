@@ -740,6 +740,8 @@ export default function ElsewhereCityMap({
         </div>
       )}
 
+      <div className="ecm-brand" aria-label="Elsewhere Maps">Elsewhere <span>Maps</span></div>
+
       {/* Search */}
       {search && (
         <form
