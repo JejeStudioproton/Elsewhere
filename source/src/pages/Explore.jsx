@@ -16,6 +16,7 @@ import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import AddToTripDialog from "@/components/AddToTripDialog";
 import EmptyState from "@/components/EmptyState";
 import { useI18n } from "@/lib/I18nContext";
+import { travelLabel } from "@/lib/constants";
 
 const PAGE_SIZE = 12;
 const CURATED_DESTINATIONS = [
@@ -542,7 +543,7 @@ export default function Explore() {
           null
         ) : fatalError && dbPlaces.filter((p) => matchesDestination(p, destination)).length > 0 ? (
           <section>
-            <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {destination}.</p></div>
+            <div className="rounded-2xl bg-secondary/30 border border-border p-4 mb-4"><p className="text-sm">Mostrando lugares del catálogo disponible para {travelLabel(destination, language)}.</p></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {dbPlaces.filter((p) => matchesDestination(p, destination)).map((p) => (
                 <PlaceCard key={p.id} place={p} saved={savedPlaceIds.has(p.id)} onSave={setSavePlace} />
@@ -632,7 +633,8 @@ export default function Explore() {
 }
 
 function DestinationExperience({ destination, destInfo, scope, count, subDestCount, loadingError, onRetry, onBack, tabs, tab, setTab }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const displayDestination = travelLabel(destination, language);
   // Resolve a real destination image via Wikipedia
   const [heroImg, setHeroImg] = useState(() => DESTINATION_IMAGES[destination] || null);
   useEffect(() => {
@@ -661,12 +663,12 @@ function DestinationExperience({ destination, destInfo, scope, count, subDestCou
           <ArrowLeft className="w-4 h-4" /> {t("explore.allDestinations")}
         </button>
         <div className="absolute bottom-5 left-5 right-5 text-white">
-          <h1 className="font-display text-3xl md:text-4xl font-medium">{destination}</h1>
+          <h1 className="font-display text-3xl md:text-4xl font-medium">{displayDestination}</h1>
           {destInfo && (
             <p className="text-sm opacity-90 mt-1.5">
               {typeLabel && <span>{typeLabel}</span>}
-              {destInfo.country && destInfo.country !== destination ? ` · ${destInfo.country}` : ""}
-              {destInfo.region && destInfo.region !== destInfo.name && destInfo.region !== destInfo.country ? ` · ${destInfo.region}` : ""}
+              {destInfo.country && destInfo.country !== destination ? ` · ${travelLabel(destInfo.country, language)}` : ""}
+              {destInfo.region && destInfo.region !== destInfo.name && destInfo.region !== destInfo.country ? ` · ${travelLabel(destInfo.region, language)}` : ""}
             </p>
           )}
           {destInfo && (
@@ -730,7 +732,8 @@ function DestinationFilters({ maxDistanceKm, setMaxDistanceKm, maxPriceLevel, se
   );
 }
 function DestinationGuide({ destination, tabs, tab, setTab }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const displayDestination = travelLabel(destination, language);
   const normalized = normalizeDestination(destination);
   const descriptions = Object.fromEntries(Object.entries(DESTINATION_DESCRIPTIONS).map(([name, description]) => [normalizeDestination(name), description]));
   const description = descriptions[normalized] || "";
@@ -738,7 +741,7 @@ function DestinationGuide({ destination, tabs, tab, setTab }) {
     <section className="space-y-3">
       <div className="rounded-3xl border border-border bg-card p-4 md:p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{t("explore.destinationGuide")}</p>
-        <h2 className="font-display text-xl font-medium mt-1">Sobre {destination}</h2>
+        <h2 className="font-display text-xl font-medium mt-1">Sobre {displayDestination}</h2>
         {description && <p className="text-sm leading-6 text-muted-foreground mt-2">{description}</p>}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
