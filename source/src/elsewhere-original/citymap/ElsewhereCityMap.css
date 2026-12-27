@@ -1069,3 +1069,27 @@
   .ecm .ecm-brand span { font-size: .82em; }
   .ecm .ecm-search { top: 12px; right: 8px; left: auto; width: calc(100% - 166px); min-width: 140px; }
 }
+
+
+/* Category chips: white when inactive, Elsewhere forest green when selected. */
+.ecm .ecm-chip {
+  background: #fff !important;
+  border-color: rgb(24 59 53 / .16) !important;
+  color: #183b35 !important;
+  box-shadow: 0 3px 12px rgb(24 39 33 / .12);
+}
+.ecm .ecm-chip:hover {
+  background: #f7f4ee !important;
+  border-color: rgb(24 59 53 / .32) !important;
+}
+.ecm .ecm-chip.is-on {
+  background: #183b35 !important;
+  border-color: #183b35 !important;
+  color: #fff !important;
+}
+.ecm .ecm-chip.is-on .ecm-chip__icon,
+.ecm .ecm-chip.is-on .chip__icon {
+  background: rgb(255 255 255 / .18) !important;
+  color: #fff !important;
+}
+.ecm .ecm-chip.is-on .ecm-chip__count { color: rgb(255 255 255 / .8) !important; }
