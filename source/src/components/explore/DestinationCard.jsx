@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Star, MessageSquareText } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
 import SaveToCollectionDialog from "@/components/SaveToCollectionDialog";
 import { destinationImage, DESTINATION_TAGLINES } from "@/lib/travelImages";
 import { resolveDestinationImage } from "@/lib/placeImages";
@@ -35,6 +36,29 @@ export default function DestinationCard({ name, places, seed }) {
   const [photo, setPhoto] = useState(null);
   const [failedPrimary, setFailedPrimary] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [reviewSummary, setReviewSummary] = useState({ average: 0, count: 0, latest: null });
+  const reviewPlaceId = `destination-${String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) return () => { active = false; };
+    supabase.from("place_reviews")
+      .select("rating,body,reviewer_name,created_at")
+      .eq("place_id", reviewPlaceId)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const valid = data.filter((review) => Number.isFinite(Number(review.rating)) && Number(review.rating) >= 1 && Number(review.rating) <= 5);
+        setReviewSummary({
+          average: valid.length ? valid.reduce((sum, review) => sum + Number(review.rating), 0) / valid.length : 0,
+          count: valid.length,
+          latest: valid.find((review) => String(review.body || "").trim()) || null,
+        });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [reviewPlaceId]);
   useEffect(() => {
     setFailedPrimary(false);
     // Keep the original curated destination photos. Only ask the image service
@@ -78,8 +102,21 @@ export default function DestinationCard({ name, places, seed }) {
         <div className="absolute inset-0" />
       </Link>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-4 pb-4 pt-12 text-white sm:px-5">
+        {reviewSummary.count > 0 && (
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/95" aria-label={language === "Spanish" ? `${reviewSummary.average.toFixed(1)} de 5, ${reviewSummary.count} reseñas` : `${reviewSummary.average.toFixed(1)} out of 5, ${reviewSummary.count} reviews`}>
+            <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+            <span>{reviewSummary.average.toFixed(1)}</span>
+            <span className="text-white/75">· {reviewSummary.count} {language === "Spanish" ? (reviewSummary.count === 1 ? "reseña" : "reseñas") : (reviewSummary.count === 1 ? "review" : "reviews")}</span>
+          </div>
+        )}
         <h3 className="font-display text-lg font-medium sm:text-xl">{travelLabel(name, language)}</h3>
         {DESTINATION_TAGLINES[name] && <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:text-sm">{language === "Spanish" ? (SPANISH_TAGLINES[name] || DESTINATION_TAGLINES[name]) : DESTINATION_TAGLINES[name]}</p>}
+        {reviewSummary.latest && (
+          <p className="mt-1.5 flex items-start gap-1.5 text-[10px] leading-snug text-white/85 sm:text-xs">
+            <MessageSquareText className="mt-0.5 h-3 w-3 shrink-0" />
+            <span className="line-clamp-1">“{reviewSummary.latest.body.trim()}”</span>
+          </p>
+        )}
       </div>
       <button type="button" onClick={() => setSaveOpen(true)} aria-label={language === "Spanish" ? `Guardar ${travelLabel(name, language)}` : `Save ${name}`} title={language === "Spanish" ? "Guardar destino" : "Save destination"} className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-[#183B35] shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Bookmark className="h-4 w-4" /></button>
       <SaveToCollectionDialog place={destinationPlace} open={saveOpen} onOpenChange={setSaveOpen} />
