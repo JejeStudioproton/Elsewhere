@@ -1473,4 +1473,3 @@ function translatePlaceSuffix(text) {
   }
   return text;
 }
-}
