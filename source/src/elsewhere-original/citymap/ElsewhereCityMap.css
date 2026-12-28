@@ -1236,3 +1236,72 @@
   .ecm .ecm-discover__item img,
   .ecm .ecm-discover__placeholder { flex-basis: 48px; width: 48px; height: 44px; }
 }
+
+
+/* Desktop refinement: make search and nearby-place discovery prominent on wide canvases. */
+@media (min-width: 1101px) {
+  .ecm .ecm-search {
+    width: clamp(520px, 42vw, 680px);
+    right: 28px;
+  }
+  .ecm .ecm-search__input {
+    min-height: 64px;
+    padding-left: 22px;
+    padding-right: 60px;
+    border-radius: 20px;
+    font-size: 1.1rem;
+  }
+  .ecm .ecm-search__icon {
+    width: 23px;
+    height: 23px;
+  }
+  .ecm .ecm-search__list {
+    margin-top: 10px;
+    max-height: min(52vh, 560px);
+    border-radius: 20px;
+    font-size: 1rem;
+  }
+  .ecm .ecm-chips { top: 100px; }
+  .ecm .ecm-area { top: 160px; }
+  .ecm .ecm-discover {
+    width: clamp(520px, 37vw, 640px);
+    max-height: min(52%, 620px);
+    bottom: 28px;
+    left: 28px;
+    border-radius: 28px;
+  }
+  .ecm .ecm-discover__head { padding: 24px 26px 18px; }
+  .ecm .ecm-discover__head h2 { font-size: 1.7rem; }
+  .ecm .ecm-discover__head p:last-child { font-size: .95rem; }
+  .ecm .ecm-discover__item { gap: 16px; padding: 14px 8px; }
+  .ecm .ecm-discover__item img,
+  .ecm .ecm-discover__placeholder {
+    flex-basis: 116px;
+    width: 116px;
+    height: 88px;
+    border-radius: 15px;
+  }
+  .ecm .ecm-discover__item-copy strong { font-size: 1.05rem; }
+  .ecm .ecm-discover__item-copy span { font-size: .9rem; }
+  .ecm .ecm-discover__item-copy small { font-size: .82rem; }
+}
+@media (min-width: 1800px) {
+  .ecm .ecm-search { width: min(760px, 43vw); right: 36px; }
+  .ecm .ecm-search__input { min-height: 70px; font-size: 1.18rem; }
+  .ecm .ecm-chips { top: 110px; }
+  .ecm .ecm-area { top: 172px; }
+  .ecm .ecm-discover {
+    width: min(700px, 35vw);
+    max-height: min(54%, 700px);
+    left: 36px;
+    bottom: 36px;
+  }
+  .ecm .ecm-discover__head { padding: 28px 30px 22px; }
+  .ecm .ecm-discover__head h2 { font-size: 1.9rem; }
+  .ecm .ecm-discover__item img,
+  .ecm .ecm-discover__placeholder {
+    flex-basis: 132px;
+    width: 132px;
+    height: 98px;
+  }
+}
