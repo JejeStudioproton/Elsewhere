@@ -105,6 +105,7 @@ const AuthenticatedApp = () => {
           <Route path="/preferences" element={<Preferences />} />
           <Route path="/connect" element={<Connect />} />
         </Route>
+        <Route path="/maps" element={<MapPage />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
