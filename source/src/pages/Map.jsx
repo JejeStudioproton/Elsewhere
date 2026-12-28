@@ -8,6 +8,7 @@ export default function MapPage() {
   const isSpanish = language === "es";
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const isStandalone = window.location.pathname.replace(/\\/+$/, "").endsWith("/maps");
 
   useEffect(() => {
     if (!isFullscreen) return undefined;
@@ -44,7 +45,7 @@ export default function MapPage() {
               aria-label={isSpanish ? "Recargar mapa" : "Reload map"}>
               <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{isSpanish ? "Recargar" : "Reload"}</span>
             </button>
-            <button type="button" onClick={() => window.open(window.location.href, "_blank", "noopener,noreferrer")}
+            <button type="button" onClick={() => { const url = new URL("maps", window.location.href); url.search = ""; window.open(url.toString(), "_blank", "noopener,noreferrer"); }}
               className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ExternalLink className="h-4 w-4" /><span className="hidden sm:inline">{isSpanish ? "Abrir aparte" : "Open separately"}</span>
             </button>
