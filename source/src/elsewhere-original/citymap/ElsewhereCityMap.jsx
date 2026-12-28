@@ -322,6 +322,21 @@ export default function ElsewhereCityMap({
       canvasContextAttributes: { antialias: window.innerWidth >= 760 },
     });
     mapRef.current = map;
+    // Recalculate the WebGL canvas whenever its host changes size (standalone tab/fullscreen included).
+    let resizeFrame = 0;
+    const resizeMap = () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        if (mapRef.current === map) {
+          map.resize();
+          if (map.isStyleLoaded() && map.getPitch() < 25) map.easeTo({ pitch: initialView.pitch ?? CITY_VIEW.pitch, bearing: initialView.bearing ?? CITY_VIEW.bearing, duration: 0 });
+        }
+      });
+    };
+    const resizeObserver = typeof ResizeObserver !== "undefined" && container.current ? new ResizeObserver(resizeMap) : null;
+    if (container.current) resizeObserver?.observe(container.current);
+    window.addEventListener("resize", resizeMap);
+    resizeMap();
     let cancelled = false;
     let readyYet = false;
     // `fail` may have shown the veil before the map finishes loading.
@@ -359,6 +374,9 @@ export default function ElsewhereCityMap({
     return () => {
       cancelled = true;
       clearTimeout(giveUp);
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", resizeMap);
+      cancelAnimationFrame(resizeFrame);
       map.remove();
       mapRef.current = null;
     };
