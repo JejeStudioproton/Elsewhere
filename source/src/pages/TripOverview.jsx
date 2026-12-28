@@ -489,6 +489,32 @@ export default function TripOverview() {
             </div>
           </div>
           {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
+
+          <section className="mb-5 rounded-3xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{language === "Spanish" ? "Logística del viaje" : "Trip logistics"}</p>
+                <h3 className="mt-1 font-display text-xl font-medium">{language === "Spanish" ? "Alojamientos y desplazamientos" : "Stays and transport"}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{language === "Spanish" ? "Consulta aquí las reservas guardadas junto al plan diario." : "See saved bookings alongside your daily plan."}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => changeTab("accommodation")} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm transition hover:border-primary/40 hover:bg-primary/5"><BedDouble className="h-4 w-4 text-primary" />{language === "Spanish" ? "Añadir alojamiento" : "Add stay"}</button>
+                <button type="button" onClick={() => changeTab("transport")} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm transition hover:border-primary/40 hover:bg-primary/5"><TrainFront className="h-4 w-4 text-primary" />{language === "Spanish" ? "Organizar desplazamientos" : "Plan transport"}</button>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <div className="rounded-2xl border border-border/80 bg-background/70 p-3.5">
+                <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><BedDouble className="h-4 w-4 text-primary" />{language === "Spanish" ? "Alojamientos" : "Accommodation"} <span className="text-xs font-normal text-muted-foreground">({accommodations.length})</span></div>
+                {staysLoading ? <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Cargando alojamientos…" : "Loading stays…"}</p> : accommodations.length ? <div className="space-y-2">{accommodations.map((stay) => <div key={stay.id} className="rounded-xl bg-secondary/30 p-3"><p className="font-medium">{stay.name}</p>{stay.address && <p className="mt-0.5 text-sm text-muted-foreground">{stay.address}</p>}<p className="mt-1 text-xs text-muted-foreground">{[stay.check_in ? (language === "Spanish" ? "Entrada: " : "Check-in: ") + stay.check_in : "", stay.check_out ? (language === "Spanish" ? "Salida: " : "Check-out: ") + stay.check_out : ""].filter(Boolean).join(" · ") || (language === "Spanish" ? "Fechas sin indicar" : "Dates not set")}</p></div>)}</div> : <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Aún no has guardado ningún alojamiento para este viaje." : "No stays saved for this trip yet."}</p>}
+              </div>
+              <div className="rounded-2xl border border-border/80 bg-background/70 p-3.5">
+                <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Plane className="h-4 w-4 text-primary" />{language === "Spanish" ? "Desplazamientos guardados" : "Saved journeys"} <span className="text-xs font-normal text-muted-foreground">({flights.length})</span></div>
+                {flightsLoading ? <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Cargando desplazamientos…" : "Loading journeys…"}</p> : flights.length ? <div className="space-y-2">{flights.map((flight) => <div key={flight.id} className="rounded-xl bg-secondary/30 p-3"><p className="font-medium">{flight.departure_airport || "—"} <span className="text-primary">→</span> {flight.arrival_airport || "—"}</p><p className="mt-0.5 text-sm text-muted-foreground">{[flight.airline, flight.flight_number].filter(Boolean).join(" · ") || (language === "Spanish" ? "Trayecto guardado" : "Saved journey")}</p><p className="mt-1 text-xs text-muted-foreground">{flight.departure_time ? new Date(flight.departure_time).toLocaleString(language === "Spanish" ? "es-ES" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : (language === "Spanish" ? "Fecha y hora sin indicar" : "Date and time not set")}</p></div>)}</div> : <p className="text-sm text-muted-foreground">{language === "Spanish" ? "Todavía no hay vuelos o trayectos guardados. Puedes añadirlos desde vuelos o transportes." : "No flights or journeys saved yet. Add them from Flights or Transport."}</p>}
+                <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => changeTab("flights")} className="text-sm font-medium text-primary hover:underline">{language === "Spanish" ? "Gestionar vuelos" : "Manage flights"} →</button><button type="button" onClick={() => changeTab("transport")} className="text-sm font-medium text-primary hover:underline">{language === "Spanish" ? "Ver otros transportes" : "Other transport"} →</button></div>
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{language === "Spanish" ? "Aquí se muestran las reservas guardadas. Una búsqueda de transporte no cuenta como reserva hasta que se guarde en el viaje." : "Only saved bookings appear here. A transport search is not a booking until saved to the trip."}</p>
+          </section>
           <ItineraryQualityPanel days={sortedDays} activities={activities} />
           {sortedDays.length === 0 ? (
             <div className="rounded-3xl bg-card border border-border p-8 text-center text-muted-foreground">{t("trip.noDays")}</div>
