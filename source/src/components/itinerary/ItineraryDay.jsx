@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, MapPin, Pencil, Trash2, ArrowUp, ArrowDown, Plus, Check, Circle, ImageOff } from "lucide-react";
+import { Clock, MapPin, Pencil, Trash2, ArrowUp, ArrowDown, Plus, Check, Circle, ImageOff, BedDouble, TrainFront, ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/lib/I18nContext";
 import { resolvePlaceImage } from "@/lib/placeImages";
 
@@ -81,10 +81,10 @@ function displayActivityTitle(title, placeName, language) {
   return result;
 }
 
-export default function ItineraryDay({ day, activities, destination = "", onAdd, onEdit, onDelete, onMove, completedIds = [], onToggleComplete, currentActivityId = null }) {
+export default function ItineraryDay({ day, activities, logistics = [], onManageLogistics, destination = "", onAdd, onEdit, onDelete, onMove, completedIds = [], onToggleComplete, currentActivityId = null }) {
   const { t, language } = useI18n();
   const locale = ({ English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Japanese: "ja", Mandarin: "zh" })[language] || "en";
-  const sorted = [...activities].sort((a, b) => (a.order || 0) - (b.order || 0) || (a.start_time || "").localeCompare(b.start_time || ""));
+  const sorted = [...activities].map((item) => ({ ...item, _rowType: "activity" })).concat(logistics.map((item) => ({ ...item, _rowType: "logistics" }))).sort((a, b) => (a.start_time || a.time || "").localeCompare(b.start_time || b.time || "") || (a.order || 0) - (b.order || 0));
   return (
     <div className="rounded-3xl bg-card border border-border overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-secondary/20">
@@ -92,7 +92,7 @@ export default function ItineraryDay({ day, activities, destination = "", onAdd,
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { weekday: "long" }) : ""}</p>
           <h3 className="font-display text-xl font-medium">{String(day.title || "").toLowerCase().startsWith("day ") && language === "Spanish" ? (day.title || "").replace(/^day/i, "Día") : (day.title || `${t("trip.day")} ${day.day_number}`)}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">{day.date ? new Date(day.date + "T12:00:00").toLocaleDateString(locale, { month: "long", day: "numeric" }) : ""}</p>
-          {activities.length > 0 && <div className="mt-3 max-w-xs"><div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length}/{activities.length} {t("itinerary.progress")}</span><span>{Math.round(completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100)}%</span></div><div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100}%` }} /></div></div>}
+          {activities.length > 0 && <div className="mt-3 max-w-xs"><div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length}/{activities.length} {t("itinerary.progress")}</span><span>{Math.round(completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100)}%</span></div><div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${completedIds.filter((activityId) => activities.some((activity) => activity.id === activityId)).length / activities.length * 100}%` }} /></div></div>}{logistics.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{logistics.length} {language === "Spanish" ? "elementos de logística" : "logistics items"}</p>}
         </div>
         <button onClick={onAdd} className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:border-primary/40 transition">
           <Plus className="w-4 h-4" /> {t("itinerary.add")}
@@ -105,6 +105,26 @@ export default function ItineraryDay({ day, activities, destination = "", onAdd,
         ) : (
           <ol className="relative">
             {sorted.map((a, i) => {
+              if (a._rowType === "logistics") {
+                const Icon = a.kind === "stay" ? BedDouble : TrainFront;
+                return (
+                  <li key={a.id} className="relative pl-8 pb-5 last:pb-0">
+                    {i < sorted.length - 1 && <span className="absolute left-[7px] top-4 bottom-0 w-px bg-border" />}
+                    <span className="absolute left-0 top-0 flex h-4 w-4 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary"><Icon className="h-2.5 w-2.5" /></span>
+                    <div className="flex items-start justify-between gap-3 rounded-xl border border-primary/15 bg-primary/[0.035] p-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          {a.time && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{a.time}</span>}
+                          <span className="font-medium text-primary">{a.title}</span>
+                        </div>
+                        <p className="mt-1 font-medium">{a.name}</p>
+                        {a.detail && <p className="mt-0.5 text-sm text-muted-foreground">{a.detail}</p>}
+                      </div>
+                      {onManageLogistics && <button type="button" onClick={() => onManageLogistics(a.action)} className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/10">{language === "Spanish" ? "Gestionar" : "Manage"} <ArrowUpRight className="h-3 w-3" /></button>}
+                    </div>
+                  </li>
+                );
+              }
               const completed = completedIds.includes(a.id);
               const current = currentActivityId === a.id;
               return (
@@ -135,6 +155,7 @@ export default function ItineraryDay({ day, activities, destination = "", onAdd,
                 </div>
               </li>
               );
+            })}
             })}
           </ol>
         )}
