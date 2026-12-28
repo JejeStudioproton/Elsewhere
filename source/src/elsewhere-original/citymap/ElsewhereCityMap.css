@@ -1305,3 +1305,29 @@
     height: 98px;
   }
 }
+
+
+/* Standalone Elsewhere Maps: a stable viewport gives MapLibre enough space
+   to initialize WebGL and preserve the tilted 3D camera in a new tab. */
+.elsewhere-maps-standalone {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.elsewhere-maps-standalone > .map-page-3d {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+.elsewhere-maps-standalone .ecm {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
