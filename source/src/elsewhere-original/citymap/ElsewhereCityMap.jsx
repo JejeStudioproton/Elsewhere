@@ -328,8 +328,10 @@ export default function ElsewhereCityMap({
       cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => {
         if (mapRef.current === map) {
+          // Resizing must never change the user's chosen 2D/3D mode.
+          // Reapplying pitch here caused the camera to jump back into 3D after
+          // layout changes and could look like a second map sliding over the first.
           map.resize();
-          if (map.isStyleLoaded() && map.getPitch() < 25) map.easeTo({ pitch: initialView.pitch ?? CITY_VIEW.pitch, bearing: initialView.bearing ?? CITY_VIEW.bearing, duration: 0 });
         }
       });
     };
