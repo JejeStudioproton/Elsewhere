@@ -8,7 +8,7 @@ export default function MapPage() {
   const isSpanish = language === "es";
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const isStandalone = window.location.pathname.replace(/\\/+$/, "").endsWith("/maps");
+  const isStandalone = window.location.pathname.endsWith("/maps");
 
   useEffect(() => {
     if (!isFullscreen) return undefined;
