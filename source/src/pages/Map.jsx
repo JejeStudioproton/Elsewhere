@@ -19,6 +19,16 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isFullscreen]);
 
+  if (isStandalone) {
+    return (
+      <main className="elsewhere-maps-standalone fixed inset-0 z-[200] bg-background">
+        <section aria-label={isSpanish ? "Mapa interactivo Elsewhere Maps" : "Elsewhere Maps interactive map"} className="map-page-3d relative h-full min-h-0 w-full overflow-hidden">
+          <ElsewhereCityMap key={reloadKey} className="ecm--fullscreen" />
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="map-workspace space-y-5 pb-5">
       {!isFullscreen && (
