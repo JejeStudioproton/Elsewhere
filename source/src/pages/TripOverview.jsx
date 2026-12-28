@@ -510,7 +510,7 @@ export default function TripOverview() {
           </div>
           {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
 
-          <ItineraryQualityPanel days={sortedDays} activities={activities} />
+          <ItineraryQualityPanel days={sortedDays} activities={activities} trip={trip} flights={flights} accommodations={accommodations} reservations={reservations} onNavigate={changeTab} />
           {sortedDays.length === 0 ? (
             <div className="rounded-3xl bg-card border border-border p-8 text-center text-muted-foreground">{t("trip.noDays")}</div>
           ) : (
