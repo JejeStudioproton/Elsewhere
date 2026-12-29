@@ -8,7 +8,8 @@ export default function MapPage() {
   const isSpanish = language === "es";
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  // Both /map (inside Elsewhere) and /maps (opened in a new tab) must use the exact same full-screen map experience.\n  const isStandalone = /\\/maps?$/.test(window.location.pathname);
+  // Both routes share the exact same full-screen map experience.
+  const isStandalone = window.location.pathname.endsWith("/maps") || window.location.pathname.endsWith("/map");
 
   useEffect(() => {
     if (!isFullscreen) return undefined;
