@@ -9,7 +9,7 @@ export default function MapPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   // Both routes share the exact same full-screen map experience.
-  const isStandalone = window.location.pathname.endsWith("/maps") || window.location.pathname.endsWith("/map");
+  const isStandalone = window.location.pathname.endsWith("/maps");
 
   useEffect(() => {
     if (!isFullscreen) return undefined;
@@ -70,7 +70,7 @@ export default function MapPage() {
         </div>
         <section aria-label={isSpanish ? "Mapa interactivo" : "Interactive map"}
           className={"map-page-3d relative overflow-hidden " + (isFullscreen ? "h-full min-h-0 flex-1" : "h-[80vh] min-h-[640px]")}>
-          <ElsewhereCityMap key={reloadKey} className={isFullscreen ? "ecm--fullscreen" : ""} />
+          <ElsewhereCityMap key={reloadKey} className="ecm--fullscreen" />
         </section>
       </div>
     </main>
