@@ -405,81 +405,66 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const categoryLabels = { food: "Restauración", hotel: "Alojamiento", culture: "Cultura", shopping: "Compras", nature: "Naturaleza", other: "Punto de interés" };
 
   return (
-    <div className={"ew-map-content" + (showPlacesPanel ? "" : " ew-map-content-no-panel")}>
-    <section className="ew-map-shell" aria-label="Mapa 3D de Elsewhere">
-      <div ref={containerRef} className="ew-map-canvas" />
-      <form className="ew-map-search" onSubmit={search}>
-        <Search className="ew-map-search-icon" aria-hidden="true" />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar ciudad, lugar o dirección" aria-label="Buscar en el mapa" />
-        {query && <button type="button" className="ew-map-icon-button ew-map-clear" onClick={() => { setQuery(""); setSearchError(""); }} aria-label="Borrar búsqueda"><X size={16} /></button>}
-        <button type="submit" disabled={searching} aria-label="Buscar" title="Buscar"><Search size={17} /></button>
-      </form>
-      <div className="ew-map-categories" role="group" aria-label="Filtrar lugares del mapa">
-        {[
-          { id: "all", label: "Todo", icon: CircleEllipsis },
-          { id: "food", label: "Restaurantes", icon: Utensils },
-          { id: "hotel", label: "Hoteles", icon: BedDouble },
-          { id: "culture", label: "Museos", icon: Landmark },
-          { id: "shopping", label: "Tiendas", icon: ShoppingBag },
-          { id: "nature", label: "Parques", icon: Trees },
-        ].map((item) => { const Icon = item.icon; return <button key={item.id} type="button" aria-pressed={poiCategory === item.id} onClick={() => setPoiCategory(item.id)}><Icon size={14} /><span>{item.label}</span></button>; })}
-      </div>
-      <div className="ew-map-tools">
-        <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Rotate3D size={17} /><span>{tilted ? "3D" : "2D"}</span></button>
-        <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
-        <button type="button" onClick={() => mapRef.current?.zoomIn()} title="Acercar" aria-label="Acercar"><Plus size={17} /></button>
-        <button type="button" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /></button>
-      </div>
-      {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
-      {ready && <div className="ew-map-poi-status" role="status">{poiLoading ? "Buscando lugares cercanos…" : poiPlaces.length + " lugares encontrados"}</div>}
-      {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
-      <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
-      {markers.length === 0 && ready && <div className="ew-map-empty"><MapPin size={16} /> No hay lugares con coordenadas en esta vista.</div>}
-    </section>
-    {showPlacesPanel && (
-      <section className="ew-map-discovery" aria-label="Sitios cercanos">
-        <div className="ew-map-discovery-heading">
-          <div>
-            <p className="ew-map-eyebrow">DESCUBRE ALREDEDOR</p>
-            <h2>Explora sitios cercanos</h2>
-            <p>Restaurantes, alojamientos, cultura, tiendas y espacios verdes de la zona visible del mapa.</p>
-          </div>
-          <span className="ew-map-discovery-count">{poiPlaces.length} sitios</span>
+    <div className="ew-map-layout">
+      <aside className="ew-map-sidebar" aria-label="Buscar y descubrir lugares">
+        <header className="ew-map-sidebar-header">
+          <a className="ew-map-brand" href="/Elsewhere/">Elsewhere</a>
+          <form className="ew-map-search ew-map-search-sidebar" onSubmit={search}>
+            <Search className="ew-map-search-icon" aria-hidden="true" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar aquí" aria-label="Buscar ciudad, lugar o dirección" />
+            {query && <button type="button" className="ew-map-icon-button ew-map-clear" onClick={() => { setQuery(""); setSearchError(""); }} aria-label="Borrar búsqueda"><X size={16} /></button>}
+            <button type="submit" disabled={searching} aria-label="Buscar" title="Buscar"><Search size={17} /></button>
+          </form>
+        </header>
+        <div className="ew-map-categories ew-map-categories-sidebar" role="group" aria-label="Filtrar lugares del mapa">
+          {[
+            { id: "food", label: "Restaurantes", icon: Utensils },
+            { id: "cafe", label: "Cafeterías", icon: CircleEllipsis },
+            { id: "bar", label: "Bares", icon: CircleEllipsis },
+            { id: "hotel", label: "Alojamiento", icon: BedDouble },
+            { id: "culture", label: "Museos", icon: Landmark },
+            { id: "shopping", label: "Tiendas", icon: ShoppingBag },
+            { id: "nature", label: "Parques", icon: Trees },
+            { id: "all", label: "Todo", icon: CircleEllipsis },
+          ].map((item) => { const Icon = item.icon; const selected = item.id === poiCategory; return <button key={item.id} type="button" aria-pressed={selected} onClick={() => setPoiCategory(item.id)}><Icon size={15} /><span>{item.label}</span></button>; })}
         </div>
-        {poiLoading && poiPlaces.length === 0 ? (
-          <div className="ew-map-discovery-empty">Buscando lugares en esta zona…</div>
-        ) : poiPlaces.length === 0 ? (
-          <div className="ew-map-discovery-empty">No se han encontrado sitios en esta vista. Acerca el mapa o muévelo a otra zona.</div>
-        ) : (
-          <div className="ew-map-place-grid">
-            {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory)).slice(0, 24).map((place) => {
-              const image = place.tags?.image || poiImages[place.id] || "";
-              const website = place.tags?.website;
-              const address = [place.tags?.["addr:street"], place.tags?.["addr:housenumber"], place.tags?.["addr:city"]].filter(Boolean).join(" ");
-              const description = place.tags?.description || place.tags?.cuisine?.split(";").join(", ") || categoryLabels[place.category] || "Lugar cercano";
-              return (
-                <article className="ew-map-place-card" key={place.id}>
-                  <div className="ew-map-place-image">
-                    {image ? <img src={image} alt={place.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <div className={"ew-map-place-placeholder is-" + place.category}><MapPin size={23} /><span>{categoryLabels[place.category] || "Lugar"}</span></div>}
-                    <span className={"ew-map-place-type is-" + place.category}>{categoryLabels[place.category] || "Lugar"}</span>
-                  </div>
-                  <div className="ew-map-place-copy">
-                    <h3>{place.name}</h3>
-                    <p>{description}</p>
-                    {address && <p className="ew-map-place-address">{address}</p>}
-                    <div className="ew-map-place-actions">
-                      <button type="button" onClick={() => { mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 16, pitch: tilted ? 48 : 0, essential: true }); }}><MapPin size={14} /> Ver en mapa</button>
-                      {website && <a href={String(website).startsWith("http") ? website : "https://" + website} target="_blank" rel="noreferrer">Web oficial <ArrowUpRight size={13} /></a>}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+        <div className="ew-map-sidebar-list">
+          <div className="ew-map-sidebar-list-heading">
+            <div><p>DESCUBRE LA ZONA</p><h2>Lugares cercanos</h2></div>
+            <span>{poiPlaces.filter((place) => poiCategory === "all" || place.category === poiCategory || (poiCategory === "cafe" && place.tags?.amenity === "cafe") || (poiCategory === "bar" && /bar|pub/.test(place.tags?.amenity || ""))).length}</span>
           </div>
-        )}
+          {searchError && <p className="ew-map-sidebar-message" role="status">{searchError}</p>}
+          {poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">Buscando lugares cercanos…</p> : null}
+          {!poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">No se han encontrado lugares en esta zona. Mueve el mapa para buscar otra área.</p> : null}
+          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory || (poiCategory === "cafe" && place.tags?.amenity === "cafe") || (poiCategory === "bar" && /bar|pub/.test(place.tags?.amenity || ""))).slice(0, 100).map((place) => {
+            const image = place.tags?.image || poiImages[place.id] || "";
+            const address = [place.tags?.["addr:street"], place.tags?.["addr:housenumber"], place.tags?.["addr:city"]].filter(Boolean).join(" ");
+            const description = place.tags?.cuisine?.split(";").join(", ") || categoryLabels[place.category] || "Lugar cercano";
+            return (
+              <button type="button" className="ew-map-sidebar-place" key={place.id} onClick={() => mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 16, pitch: tilted ? 48 : 0, essential: true })}>
+                <span className={"ew-map-sidebar-place-icon is-" + place.category}><MapPin size={18} /></span>
+                {image ? <img className="ew-map-sidebar-place-image" src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null}
+                <span className="ew-map-sidebar-place-copy"><strong>{place.name}</strong><span>{description}</span>{address && <small>{address}</small>}</span>
+                <ArrowUpRight className="ew-map-sidebar-place-arrow" size={17} />
+              </button>
+            );
+          })}
+          <p className="ew-map-sidebar-attribution">© OpenStreetMap contributors · Fotos de Wikimedia Commons cuando están disponibles</p>
+        </div>
+      </aside>
+      <section className="ew-map-shell ew-map-shell-split" aria-label="Mapa interactivo de Elsewhere">
+        <div ref={containerRef} className="ew-map-canvas" />
+        <div className="ew-map-tools">
+          <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Rotate3D size={17} /><span>{tilted ? "3D" : "2D"}</span></button>
+          <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
+          <button type="button" onClick={() => mapRef.current?.zoomIn()} title="Acercar" aria-label="Acercar"><Plus size={17} /></button>
+          <button type="button" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /></button>
+        </div>
+        {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
+        {ready && <div className="ew-map-poi-status" role="status">{poiLoading ? "Buscando lugares cercanos…" : poiPlaces.length + " lugares encontrados"}</div>}
+        {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
+        <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
       </section>
-    )}
-
     </div>
   );
 }
