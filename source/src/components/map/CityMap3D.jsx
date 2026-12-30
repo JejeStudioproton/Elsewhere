@@ -378,17 +378,15 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    // Change the camera on the existing instance; never mount a second map
-    // when toggling 3D. A close zoom is needed for building extrusions.
+    // Toggle the camera on the existing MapLibre instance. Do not force a
+    // resize during the pitch animation: on some browsers that can leave the
+    // WebGL drawing buffer and the CSS canvas at different heights, making
+    // the lower half look like a second, misaligned map.
     if (tilted) {
-      map.easeTo({ pitch: 58, zoom: Math.max(map.getZoom(), 15), duration: 650, essential: true });
+      map.easeTo({ pitch: 52, zoom: Math.max(map.getZoom(), 15), duration: 650, essential: true });
     } else {
       map.easeTo({ pitch: 0, duration: 500, essential: true });
     }
-    const frame = window.requestAnimationFrame(() => {
-      if (mapRef.current === map) map.resize();
-    });
-    return () => window.cancelAnimationFrame(frame);
   }, [tilted, ready]);
 
   useEffect(() => {
