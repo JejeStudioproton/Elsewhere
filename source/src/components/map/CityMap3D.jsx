@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis, ArrowUpRight, Coffee, Wine, Satellite, Box } from "lucide-react";
+import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis, ArrowUpRight, Coffee, Wine, Satellite, Box, ExternalLink, Maximize2, Minimize2 } from "lucide-react";
 import "./CityMap3D.css";
 
 const LIBRE_VERSION = "5.24.1";
@@ -41,7 +41,7 @@ function safeText(value) {
   return String(value ?? "").replace(/[<>]/g, "");
 }
 
-export default function CityMap3D({ markers = [], center, route, currentPosition, navigating, onOpenPlace, showPlacesPanel = true }) {
+export default function CityMap3D({ markers = [], center, route, currentPosition, navigating, onOpenPlace, showPlacesPanel = true, layout = "split", showPageControls = false }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRefs = useRef([]);
@@ -55,6 +55,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const [searchError, setSearchError] = useState("");
   const [tilted, setTilted] = useState(false);
   const [satellite, setSatellite] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [locating, setLocating] = useState(false);
   const [poiCategory, setPoiCategory] = useState("restaurant");
   const [poiPlaces, setPoiPlaces] = useState([]);
@@ -420,9 +421,14 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   }, [satellite, ready]);
 
   const categoryLabels = { restaurant: "Restaurantes", cafe: "Cafeterías", bar: "Bares", hotel: "Alojamiento", culture: "Cultura", shopping: "Compras", nature: "Naturaleza", other: "Punto de interés" };
+  const openStandalone = () => {
+    const path = window.location.pathname.replace(/\\/+$/, "");
+    const standalonePath = path.endsWith("/map") ? path.slice(0, -4) + "/maps" : path.endsWith("/maps") ? path : path + "/maps";
+    window.open(standalonePath + window.location.search, "_blank", "noopener,noreferrer");
+  };
 
   return (
-    <div className="ew-map-layout">
+    <div className={"ew-map-layout" + (layout === "stacked" ? " ew-map-layout-stacked" : "") + (expanded ? " ew-map-layout-expanded" : "")}>
       <aside className="ew-map-sidebar" aria-label="Buscar y descubrir lugares">
         <header className="ew-map-sidebar-header">
           <a className="ew-map-brand" href="/Elsewhere/">Elsewhere</a>
@@ -472,6 +478,10 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       <section className="ew-map-shell ew-map-shell-split" aria-label="Mapa interactivo de Elsewhere">
         <div ref={containerRef} className="ew-map-canvas" />
         <div className="ew-map-tools">
+          {showPageControls && <>
+            <button type="button" onClick={openStandalone} title="Abrir Elsewhere Maps en una pestaña nueva" aria-label="Abrir en una pestaña nueva"><ExternalLink size={17} /><span>Abrir aparte</span></button>
+            <button type="button" onClick={() => setExpanded((value) => !value)} title={expanded ? "Reducir mapa" : "Ampliar mapa"} aria-label={expanded ? "Reducir mapa" : "Ampliar mapa"}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}<span>{expanded ? "Reducir" : "Ampliar"}</span></button>
+          </>}
           <button type="button" className="ew-map-satellite-toggle" onClick={() => setSatellite((value) => !value)} aria-pressed={satellite} title={satellite ? "Mapa de calles" : "Satélite"}><Satellite size={17} /><span>{satellite ? "Mapa" : "Satélite"}</span></button>
           <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Box size={17} /><span>3D</span></button>
           <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
