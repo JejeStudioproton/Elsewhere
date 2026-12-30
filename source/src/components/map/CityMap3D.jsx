@@ -504,7 +504,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
     window.open(standalonePath + window.location.search, "_blank", "noopener,noreferrer");
   };
 
-  const isStandaloneMapsPage = window.location.pathname.replace(/\\/$/, "").endsWith("/maps");
+  const isStandaloneMapsPage = window.location.pathname.endsWith("/maps") || window.location.pathname.endsWith("/maps/");
 
   return (
     <div className={"ew-map-layout" + (layout === "stacked" ? " ew-map-layout-stacked" : "") + (expanded ? " ew-map-layout-expanded" : "")}>
