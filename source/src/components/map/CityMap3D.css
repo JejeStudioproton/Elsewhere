@@ -1137,3 +1137,55 @@
   .ew-map-layout-stacked .ew-map-sidebar-place-copy strong { font-size: 12px; }
   .ew-map-layout-stacked .ew-map-tools { top: 128px !important; right: 5px !important; }
 }
+
+
+/* Let the nearby places dock scroll vertically through all place cards. */
+.ew-map-layout-stacked .ew-map-sidebar-list {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  white-space: normal !important;
+  scrollbar-width: thin;
+}
+.ew-map-layout-stacked .ew-map-sidebar-list-heading {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: 0 0 auto;
+}
+.ew-map-layout-stacked .ew-map-sidebar-list > .ew-map-sidebar-place {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0;
+  margin: 8px 0 0 !important;
+  white-space: normal !important;
+}
+.ew-map-layout-stacked .ew-map-sidebar-place-image {
+  flex: 0 0 150px;
+  width: 100% !important;
+  height: 150px !important;
+  min-height: 150px !important;
+  object-fit: cover;
+}
+@media (max-width: 900px) {
+  .ew-map-layout-stacked .ew-map-sidebar-place-image {
+    flex-basis: 135px;
+    height: 135px !important;
+    min-height: 135px !important;
+  }
+}
+@media (max-width: 640px) {
+  .ew-map-layout-stacked .ew-map-sidebar-place-image {
+    flex-basis: 120px;
+    height: 120px !important;
+    min-height: 120px !important;
+  }
+}
