@@ -467,7 +467,9 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
           {searchError && <p className="ew-map-sidebar-message" role="status">{searchError}</p>}
           {poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">Buscando lugares cercanos…</p> : null}
           {!poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">No se han encontrado lugares en esta zona. Mueve el mapa para buscar otra área.</p> : null}
-          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory).slice(0, 100)).map((place) => {
+          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory))
+            .filter((place) => Boolean(place.tags?.image || poiImages[place.id]))
+            .map((place) => {
             const image = place.tags?.image || poiImages[place.id] || "";
             const address = [place.tags?.["addr:street"], place.tags?.["addr:housenumber"], place.tags?.["addr:city"]].filter(Boolean).join(" ");
             const description = place.tags?.cuisine?.split(";").join(", ") || categoryLabels[place.category] || "Lugar cercano";
