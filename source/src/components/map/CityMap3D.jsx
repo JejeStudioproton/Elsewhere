@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis, ArrowUpRight } from "lucide-react";
+import { Layers3, LocateFixed, MapPin, Minus, Plus, Search, Rotate3D, X, Utensils, BedDouble, Landmark, ShoppingBag, Trees, CircleEllipsis, ArrowUpRight, Coffee, Wine, Satellite, Box } from "lucide-react";
 import "./CityMap3D.css";
 
 const LIBRE_VERSION = "5.24.1";
@@ -53,9 +53,10 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [tilted, setTilted] = useState(true);
+  const [tilted, setTilted] = useState(false);
+  const [satellite, setSatellite] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [poiCategory, setPoiCategory] = useState("all");
+  const [poiCategory, setPoiCategory] = useState("restaurant");
   const [poiPlaces, setPoiPlaces] = useState([]);
   const [poiLoading, setPoiLoading] = useState(false);
   const [poiImages, setPoiImages] = useState({});
@@ -100,6 +101,10 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         try {
           const layers = map.getStyle().layers || [];
           const labels = layers.find((layer) => layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+          if (!map.getSource("elsewhere-satellite")) {
+            map.addSource("elsewhere-satellite", { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, attribution: "Tiles © Esri" });
+            map.addLayer({ id: "elsewhere-satellite-layer", type: "raster", source: "elsewhere-satellite", layout: { visibility: "none" } }, labels?.id);
+          }
           if (map.getSource("openmaptiles")) {
             map.addLayer({
               id: "elsewhere-3d-buildings",
@@ -256,12 +261,16 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
           const lng = Number(item.lon ?? item.center?.lon);
           if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
           let category = "other";
-          if (/restaurant|cafe|bar|pub|fast_food/.test(tags.amenity || "")) category = "food";
-          else if (/hotel|hostel/.test(tags.tourism || "")) category = "hotel";
+          if (/restaurant|fast_food|food_court/.test(tags.amenity || "")) category = "restaurant";
+          else if (tags.amenity === "cafe") category = "cafe";
+          else if (/bar|pub|biergarten/.test(tags.amenity || "")) category = "bar";
+          else if (/hotel|hostel|guest_house|motel/.test(tags.tourism || "")) category = "hotel";
           else if (/museum|gallery|attraction/.test(tags.tourism || "") || tags.historic) category = "culture";
           else if (tags.shop) category = "shopping";
           else if (tags.leisure) category = "nature";
-          return { id: item.type + "-" + item.id, name: tags.name || tags.brand || ({ food: "Restaurante", hotel: "Hotel", culture: "Museo o cultura", shopping: "Tienda", nature: "Parque", other: "Punto de interés" }[category]), category, latitude: lat, longitude: lng, tags };
+          const name = tags.name || tags.brand;
+          if (!name) return null;
+          return { id: item.type + "-" + item.id, name, category, latitude: lat, longitude: lng, tags };
         }).filter(Boolean);
         setPoiPlaces(places);
       } catch { if (!cancelled) setSearchError("No se pudieron cargar los lugares cercanos. Mueve el mapa para volver a intentarlo."); }
@@ -301,12 +310,14 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       if (mapRef.current !== map) return;
       visible.forEach((place) => {
         const el = document.createElement("button"); el.type = "button"; el.className = "ew-map-pin ew-map-poi-pin";
-        const colors = { food: "#b86b43", hotel: "#567f9c", culture: "#8a6bb2", shopping: "#b58b36", nature: "#4e8667", other: "#61746e" };
-        el.style.setProperty("--pin-color", colors[place.category] || colors.other); el.setAttribute("aria-label", place.name); el.innerHTML = "<span></span>";
+        const colors = { restaurant: "#c45b80", cafe: "#b27a53", bar: "#8b77b2", hotel: "#567f9c", culture: "#8a6bb2", shopping: "#b58b36", nature: "#4e8667", other: "#61746e" };
+        el.style.setProperty("--pin-color", colors[place.category] || colors.other);
+        el.setAttribute("aria-label", place.name);
+        el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v7M4.5 2v4.5A2.5 2.5 0 0 0 7 9a2.5 2.5 0 0 0 2.5-2.5V2M7 9v13M17 2c-2.2 2-3 4.2-3 7v3h3V22M17 2v10" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         const popup = new libre.Popup({ offset: 22, closeButton: true, maxWidth: "260px" });
         const box = document.createElement("div"); box.className = "ew-map-popup";
         const title = document.createElement("strong"); title.textContent = safeText(place.name); box.appendChild(title);
-        const subtitle = document.createElement("p"); subtitle.textContent = ({ food: "Restaurante y gastronomía", hotel: "Hotel y alojamiento", culture: "Museo y cultura", shopping: "Comercio", nature: "Parque y naturaleza", other: "Punto de interés" })[place.category]; box.appendChild(subtitle);
+        const subtitle = document.createElement("p"); subtitle.textContent = ({ restaurant: "Restaurante", cafe: "Cafetería", bar: "Bar", hotel: "Hotel y alojamiento", culture: "Museo y cultura", shopping: "Comercio", nature: "Parque y naturaleza", other: "Punto de interés" })[place.category]; box.appendChild(subtitle);
         if (place.tags.website) { const a = document.createElement("a"); a.href = String(place.tags.website).startsWith("http") ? place.tags.website : "https://" + place.tags.website; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "Web oficial"; box.appendChild(a); }
         poiMarkerRefs.current.push(new libre.Marker({ element: el, anchor: "bottom" }).setLngLat([place.longitude, place.latitude]).setPopup(popup.setDOMContent(box)).addTo(map));
       });
@@ -374,14 +385,14 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       const results = await response.json();
       if (!results.length) throw new Error("No encontramos ese lugar.");
       const result = results[0];
-      mapRef.current?.flyTo({ center: [Number(result.lon), Number(result.lat)], zoom: 15, pitch: 48, essential: true });
+      mapRef.current?.flyTo({ center: [Number(result.lon), Number(result.lat)], zoom: 15, pitch: tilted ? 48 : 0, essential: true });
       setQuery(result.display_name?.split(",").slice(0, 2).join(",") || term);
     } catch (error) {
       setSearchError(error?.message || "La búsqueda no está disponible ahora.");
     } finally {
       setSearching(false);
     }
-  }, [query]);
+  }, [query, tilted]);
 
   const locate = useCallback(() => {
     if (!navigator.geolocation) {
@@ -391,7 +402,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        mapRef.current?.flyTo({ center: [position.coords.longitude, position.coords.latitude], zoom: 15, pitch: 48 });
+        mapRef.current?.flyTo({ center: [position.coords.longitude, position.coords.latitude], zoom: 15, pitch: tilted ? 48 : 0 });
         setLocating(false);
       },
       () => {
@@ -400,9 +411,15 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     );
-  }, []);
+  }, [tilted]);
 
-  const categoryLabels = { food: "Restauración", hotel: "Alojamiento", culture: "Cultura", shopping: "Compras", nature: "Naturaleza", other: "Punto de interés" };
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !map.getLayer("elsewhere-satellite-layer")) return;
+    map.setLayoutProperty("elsewhere-satellite-layer", "visibility", satellite ? "visible" : "none");
+  }, [satellite, ready]);
+
+  const categoryLabels = { restaurant: "Restaurantes", cafe: "Cafeterías", bar: "Bares", hotel: "Alojamiento", culture: "Cultura", shopping: "Compras", nature: "Naturaleza", other: "Punto de interés" };
 
   return (
     <div className="ew-map-layout">
@@ -418,9 +435,9 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         </header>
         <div className="ew-map-categories ew-map-categories-sidebar" role="group" aria-label="Filtrar lugares del mapa">
           {[
-            { id: "food", label: "Restaurantes", icon: Utensils },
-            { id: "cafe", label: "Cafeterías", icon: CircleEllipsis },
-            { id: "bar", label: "Bares", icon: CircleEllipsis },
+            { id: "restaurant", label: "Restaurantes", icon: Utensils },
+            { id: "cafe", label: "Cafeterías", icon: Coffee },
+            { id: "bar", label: "Bares", icon: Wine },
             { id: "hotel", label: "Alojamiento", icon: BedDouble },
             { id: "culture", label: "Museos", icon: Landmark },
             { id: "shopping", label: "Tiendas", icon: ShoppingBag },
@@ -431,12 +448,12 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <div className="ew-map-sidebar-list">
           <div className="ew-map-sidebar-list-heading">
             <div><p>DESCUBRE LA ZONA</p><h2>Lugares cercanos</h2></div>
-            <span>{poiPlaces.filter((place) => poiCategory === "all" || place.category === poiCategory || (poiCategory === "cafe" && place.tags?.amenity === "cafe") || (poiCategory === "bar" && /bar|pub/.test(place.tags?.amenity || ""))).length}</span>
+            <span>{poiPlaces.filter((place) => poiCategory === "all" || place.category === poiCategory).length}</span>
           </div>
           {searchError && <p className="ew-map-sidebar-message" role="status">{searchError}</p>}
           {poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">Buscando lugares cercanos…</p> : null}
           {!poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">No se han encontrado lugares en esta zona. Mueve el mapa para buscar otra área.</p> : null}
-          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory || (poiCategory === "cafe" && place.tags?.amenity === "cafe") || (poiCategory === "bar" && /bar|pub/.test(place.tags?.amenity || ""))).slice(0, 100)).map((place) => {
+          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory).slice(0, 100)).map((place) => {
             const image = place.tags?.image || poiImages[place.id] || "";
             const address = [place.tags?.["addr:street"], place.tags?.["addr:housenumber"], place.tags?.["addr:city"]].filter(Boolean).join(" ");
             const description = place.tags?.cuisine?.split(";").join(", ") || categoryLabels[place.category] || "Lugar cercano";
@@ -455,13 +472,14 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       <section className="ew-map-shell ew-map-shell-split" aria-label="Mapa interactivo de Elsewhere">
         <div ref={containerRef} className="ew-map-canvas" />
         <div className="ew-map-tools">
-          <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Rotate3D size={17} /><span>{tilted ? "3D" : "2D"}</span></button>
+          <button type="button" className="ew-map-satellite-toggle" onClick={() => setSatellite((value) => !value)} aria-pressed={satellite} title={satellite ? "Mapa de calles" : "Satélite"}><Satellite size={17} /><span>{satellite ? "Mapa" : "Satélite"}</span></button>
+          <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Box size={17} /><span>3D</span></button>
           <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
           <button type="button" onClick={() => mapRef.current?.zoomIn()} title="Acercar" aria-label="Acercar"><Plus size={17} /></button>
           <button type="button" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /></button>
         </div>
         {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
-        {ready && <div className="ew-map-poi-status" role="status">{poiLoading ? "Buscando lugares cercanos…" : poiPlaces.length + " lugares encontrados"}</div>}
+        
         {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
         <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
       </section>
