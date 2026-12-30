@@ -1360,3 +1360,52 @@
   .ew-map-layout-stacked .ew-map-sidebar-place-copy { padding: 7px !important; }
   .ew-map-layout-stacked .ew-map-sidebar-place-copy strong { font-size: 11px; }
 }
+
+
+/* Compact photo tiles: landscape image, short caption and neutral fallback. */
+.ew-map-layout-stacked .ew-map-sidebar-place {
+  aspect-ratio: 1.18 / 1 !important;
+}
+.ew-map-layout-stacked .ew-map-sidebar-place-image {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1.3 / 1 !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+  object-fit: cover !important;
+  background: #d7d9d6 !important;
+}
+.ew-map-layout-stacked .ew-map-sidebar-place-no-image {
+  display: block;
+  background: #d7d9d6 !important;
+}
+.ew-map-layout-stacked .ew-map-sidebar-place-copy {
+  min-height: 0 !important;
+  padding: 6px 8px !important;
+}
+.ew-map-layout-stacked .ew-map-sidebar-place-copy strong {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+.ew-map-layout-stacked .ew-map-categories-sidebar {
+  gap: 4px !important;
+  padding: 0 8px 8px !important;
+  scroll-padding-inline: 8px;
+}
+.ew-map-layout-stacked .ew-map-categories-sidebar button {
+  min-height: 31px !important;
+  padding: 0 8px !important;
+  gap: 4px !important;
+  font-size: 10px !important;
+  flex: 0 0 auto;
+}
+.ew-map-layout-stacked .ew-map-categories-sidebar button svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 640px) {
+  .ew-map-layout-stacked .ew-map-sidebar-place { aspect-ratio: 1.08 / 1 !important; }
+  .ew-map-layout-stacked .ew-map-sidebar-place-image { aspect-ratio: 1.22 / 1 !important; }
+  .ew-map-layout-stacked .ew-map-categories-sidebar { gap: 3px !important; padding: 0 6px 7px !important; }
+  .ew-map-layout-stacked .ew-map-categories-sidebar button { padding: 0 7px !important; min-height: 29px !important; }
+}
