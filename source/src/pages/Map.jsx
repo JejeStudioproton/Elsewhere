@@ -1,7 +1,7 @@
 import CityMap3D from "@/components/map/CityMap3D";
 
 export default function MapPage() {
-  const isStandalone = window.location.pathname.replace(/\/+$/, "").endsWith("/maps");
+  const isStandalone = window.location.pathname.replace(/\\/+$/, "").endsWith("/maps");
 
   if (isStandalone) {
     return (
@@ -14,9 +14,9 @@ export default function MapPage() {
   }
 
   return (
-    <main className="map-workspace w-full min-w-0">
-      <section aria-label="Elsewhere Maps" className="map-page-3d relative h-[calc(100dvh-190px)] min-h-[560px] w-full overflow-hidden">
-        <CityMap3D showPlacesPanel />
+    <main className="map-workspace map-workspace-embedded w-full min-w-0">
+      <section aria-label="Elsewhere Maps" className="map-page-3d map-page-3d-embedded relative w-full overflow-visible">
+        <CityMap3D showPlacesPanel layout="stacked" showPageControls />
       </section>
     </main>
   );
