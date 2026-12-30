@@ -7,7 +7,7 @@ export default function MapPage() {
     return (
       <main className="elsewhere-maps-standalone fixed inset-0 z-[200] bg-background">
         <section aria-label="Elsewhere Maps" className="map-page-3d relative h-full min-h-0 w-full overflow-hidden">
-          <CityMap3D showPlacesPanel />
+          <CityMap3D showPlacesPanel layout="stacked" showPageControls />
         </section>
       </main>
     );
