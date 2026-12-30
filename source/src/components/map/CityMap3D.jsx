@@ -284,15 +284,18 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   useEffect(() => {
     let cancelled = false;
-    const candidates = poiPlaces.slice(0, 40).filter((place) => !place.tags?.image && !(place.id in poiImages));
+    const candidates = poiPlaces.slice(0, 60).filter((place) => !place.tags?.image && !(place.id in poiImages));
     if (!candidates.length) return undefined;
     Promise.all(candidates.map(async (place) => {
       try {
-        const url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(place.name) + "&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=480&format=json&origin=*";
+        const url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent("\"" + place.name + "\"") + "&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=480&format=json&origin=*";
         const response = await fetch(url);
         if (!response.ok) return null;
         const data = await response.json();
-        const page = Object.values(data.query?.pages || {})[0];
+        const pages = Object.values(data.query?.pages || {});
+        const normalize = (value) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim();
+        const wanted = normalize(place.name);
+        const page = pages.find((candidate) => { const title = normalize(candidate.title); return title === wanted || title.includes(wanted) || wanted.includes(title); });
         return page?.thumbnail?.source ? [place.id, page.thumbnail.source] : [place.id, ""];
       } catch { return [place.id, ""]; }
     })).then((results) => {
@@ -462,21 +465,19 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <div className="ew-map-sidebar-list">
           <div className="ew-map-sidebar-list-heading">
             <div><p>DESCUBRE LA ZONA</p><h2>Lugares cercanos</h2></div>
-            <span>{poiPlaces.filter((place) => (poiCategory === "all" || place.category === poiCategory) && Boolean(place.tags?.image || poiImages[place.id])).length}</span>
+            <span>{poiPlaces.filter((place) => poiCategory === "all" || place.category === poiCategory).length}</span>
           </div>
           {searchError && <p className="ew-map-sidebar-message" role="status">{searchError}</p>}
           {poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">Buscando lugares cercanos…</p> : null}
           {!poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">No se han encontrado lugares en esta zona. Mueve el mapa para buscar otra área.</p> : null}
-          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory))
-            .filter((place) => Boolean(place.tags?.image || poiImages[place.id]))
-            .map((place) => {
+          {(poiCategory === "all" ? poiPlaces : poiPlaces.filter((place) => place.category === poiCategory)).map((place) => {
             const image = place.tags?.image || poiImages[place.id] || "";
             const address = [place.tags?.["addr:street"], place.tags?.["addr:housenumber"], place.tags?.["addr:city"]].filter(Boolean).join(" ");
             const description = place.tags?.cuisine?.split(";").join(", ") || categoryLabels[place.category] || "Lugar cercano";
             return (
               <button type="button" className="ew-map-sidebar-place" key={place.id} onClick={() => mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 16, pitch: tilted ? 48 : 0, essential: true })}>
                 <span className={"ew-map-sidebar-place-icon is-" + place.category}><MapPin size={18} /></span>
-                {image ? <img className="ew-map-sidebar-place-image" src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.closest(".ew-map-sidebar-place")?.remove(); }} /> : null}
+                {image ? <img className="ew-map-sidebar-place-image" src={image} alt={"Foto de " + place.name} loading="lazy" onError={(event) => { event.currentTarget.replaceWith(Object.assign(document.createElement("div"), { className: "ew-map-sidebar-place-image ew-map-sidebar-place-no-image", ariaLabel: "Foto no disponible" })); }} /> : <div className="ew-map-sidebar-place-image ew-map-sidebar-place-no-image" aria-label="Foto no disponible" />}
                 <span className="ew-map-sidebar-place-copy"><strong>{place.name}</strong><span>{description}</span>{address && <small>{address}</small>}</span>
                 <ArrowUpRight className="ew-map-sidebar-place-arrow" size={17} />
               </button>
