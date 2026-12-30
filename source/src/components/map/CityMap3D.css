@@ -1409,31 +1409,3 @@
   .ew-map-layout-stacked .ew-map-categories-sidebar { gap: 3px !important; padding: 0 6px 7px !important; }
   .ew-map-layout-stacked .ew-map-categories-sidebar button { padding: 0 7px !important; min-height: 29px !important; }
 }
-
-
-/* Standalone /maps: keep the one MapLibre canvas clipped to the actual map host.
-   Prevent pitched canvas/control layers from visually spilling over as a second map. */
-.ew-map-canvas {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-  isolation: isolate;
-}
-.ew-map-canvas > .maplibregl-map {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  overflow: hidden !important;
-}
-.ew-map-canvas .maplibregl-canvas-container,
-.ew-map-canvas .maplibregl-control-container {
-  position: absolute;
-  inset: 0;
-}
