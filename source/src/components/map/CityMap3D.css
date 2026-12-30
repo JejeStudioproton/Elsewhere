@@ -614,3 +614,92 @@
   .ew-map-layout-stacked .ew-map-tools .ew-map-satellite-toggle span { display: none; }
   .ew-map-layout-stacked.ew-map-layout-expanded > .ew-map-sidebar { left: 0; right: 0; bottom: 0; }
 }
+
+/* Refined map toolbar: clearer controls, active states and responsive wrapping. */
+.ew-map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: min(680px, calc(100% - 28px));
+  padding: 6px;
+  border: 1px solid rgb(24 59 53 / .14);
+  border-radius: 17px;
+  background: rgb(255 253 250 / .96);
+  box-shadow: 0 8px 26px rgb(24 59 53 / .18);
+  backdrop-filter: blur(14px);
+}
+.ew-map-tools button {
+  flex: 0 0 auto;
+  min-width: 39px;
+  min-height: 39px;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #35534b;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.ew-map-tools button:hover {
+  background: #edf1ec;
+  border-color: rgb(24 59 53 / .12);
+}
+.ew-map-tools button[aria-pressed="true"] {
+  background: #183b35;
+  border-color: #183b35;
+  color: #f7f4ee;
+}
+.ew-map-tools button:focus-visible {
+  outline: 3px solid #d8c7a6;
+  outline-offset: 2px;
+}
+.ew-map-tools button:active { transform: scale(.97); }
+.ew-map-tools button:disabled { cursor: wait; opacity: .58; }
+@media (min-width: 641px) {
+  .ew-map-tools { right: 16px; top: 16px; }
+}
+@media (max-width: 900px) {
+  .ew-map-tools {
+    left: 12px;
+    right: 12px;
+    top: 68px;
+    max-width: none;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  .ew-map-tools button { min-height: 37px; padding-inline: 10px; }
+}
+@media (max-width: 640px) {
+  .ew-map-tools {
+    left: 10px;
+    right: 10px;
+    top: 70px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+    border-radius: 15px;
+  }
+  .ew-map-tools button {
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    height: auto;
+    gap: 5px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+  .ew-map-tools button svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  .ew-map-tools button span { overflow: hidden; text-overflow: ellipsis; }
+  .ew-map-message { top: 190px; }
+}
+@media (max-width: 360px) {
+  .ew-map-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ew-map-tools button { justify-content: flex-start; padding-inline: 9px; }
+}
+
