@@ -558,7 +558,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <div ref={containerRef} className="ew-map-canvas" />
         <div className="ew-map-tools">
           {showPageControls && <>
-            <button type="button" onClick={showMapDiagnostics} title="Mostrar información técnica del mapa" aria-label="Diagnóstico del mapa"><Layers3 size={17} /><span>Diagnóstico</span></button>
+            <button type="button" className="ew-map-diagnostic-button" onClick={showMapDiagnostics} title="Mostrar información técnica del mapa" aria-label="Diagnóstico del mapa"><Layers3 size={17} /><span>Diagnóstico</span></button>
             <button type="button" onClick={openStandalone} title="Abrir Elsewhere Maps en una pestaña nueva" aria-label="Abrir en una pestaña nueva"><ExternalLink size={17} /><span>Abrir aparte</span></button>
             <button type="button" onClick={() => setExpanded((value) => !value)} title={expanded ? "Reducir mapa" : "Ampliar mapa"} aria-label={expanded ? "Reducir mapa" : "Ampliar mapa"}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}<span>{expanded ? "Reducir" : "Ampliar"}</span></button>
           </>}
