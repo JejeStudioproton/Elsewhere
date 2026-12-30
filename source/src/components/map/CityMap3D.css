@@ -1436,3 +1436,15 @@
   color: inherit !important;
   font-size: 12px !important;
 }
+
+
+/* On the standalone /maps page, lift diagnostics above the map controls and
+   places drawer so it remains reachable on iPad. Keep /map layout unchanged. */
+.elsewhere-maps-standalone .ew-map-tools .ew-map-diagnostic-button {
+  position: fixed !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  right: max(14px, env(safe-area-inset-right)) !important;
+  z-index: 10000 !important;
+  min-height: 44px !important;
+  pointer-events: auto !important;
+}
