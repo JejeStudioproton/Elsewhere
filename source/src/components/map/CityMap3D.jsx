@@ -374,13 +374,38 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map && ready) map.easeTo({ pitch: tilted ? 48 : 0, duration: 500 });
+    if (!map || !ready) return;
+    // Zoom to building-detail scale so 3D mode is visibly different.
+    const targetZoom = tilted ? Math.max(map.getZoom(), 15) : map.getZoom();
+    map.easeTo({
+      pitch: tilted ? 58 : 0,
+      zoom: targetZoom,
+      duration: 650,
+      essential: true,
+    });
   }, [tilted, ready]);
 
   useEffect(() => {
-    if (!ready || !mapRef.current) return;
-    const frame = window.requestAnimationFrame(() => mapRef.current?.resize());
-    return () => window.cancelAnimationFrame(frame);
+    const container = containerRef.current;
+    const map = mapRef.current;
+    if (!container || !map || !ready) return;
+    let frame = 0;
+    const resize = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        if (mapRef.current === map) map.resize();
+      });
+    };
+    // The standalone /maps container can resize after first paint and viewport changes.
+    resize();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    observer?.observe(container);
+    window.addEventListener("resize", resize);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+    };
   }, [expanded, layout, ready]);
 
   const search = useCallback(async (event) => {
