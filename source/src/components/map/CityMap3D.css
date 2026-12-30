@@ -1409,3 +1409,30 @@
   .ew-map-layout-stacked .ew-map-categories-sidebar { gap: 3px !important; padding: 0 6px 7px !important; }
   .ew-map-layout-stacked .ew-map-categories-sidebar button { padding: 0 7px !important; min-height: 29px !important; }
 }
+
+
+/* Keep the troubleshooting action visibly labelled on iPad, where other map
+   controls intentionally collapse to icon-only buttons. */
+.ew-map-layout-stacked .ew-map-tools .ew-map-diagnostic-button {
+  display: inline-flex !important;
+  width: auto !important;
+  min-width: 112px !important;
+  height: 40px !important;
+  padding: 0 11px !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  background: #183b35 !important;
+  color: #f7f4ee !important;
+  border: 1px solid #183b35 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 3px 12px rgb(0 0 0 / .2) !important;
+}
+.ew-map-layout-stacked .ew-map-tools .ew-map-diagnostic-button span {
+  display: inline !important;
+  visibility: visible !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+  color: inherit !important;
+  font-size: 12px !important;
+}
