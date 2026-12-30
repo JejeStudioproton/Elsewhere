@@ -374,6 +374,12 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
     if (map && ready) map.easeTo({ pitch: tilted ? 48 : 0, duration: 500 });
   }, [tilted, ready]);
 
+  useEffect(() => {
+    if (!ready || !mapRef.current) return;
+    const frame = window.requestAnimationFrame(() => mapRef.current?.resize());
+    return () => window.cancelAnimationFrame(frame);
+  }, [expanded, layout, ready]);
+
   const search = useCallback(async (event) => {
     event.preventDefault();
     const term = query.trim();
