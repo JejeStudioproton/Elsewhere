@@ -61,6 +61,45 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const [poiPlaces, setPoiPlaces] = useState([]);
   const [poiLoading, setPoiLoading] = useState(false);
   const [poiImages, setPoiImages] = useState({});
+  const [diagnosticReport, setDiagnosticReport] = useState("");
+
+  const showMapDiagnostics = useCallback(() => {
+    const host = containerRef.current;
+    const map = mapRef.current;
+    const canvases = host ? Array.from(host.querySelectorAll("canvas")) : [];
+    const mapRoots = host ? Array.from(host.querySelectorAll(".maplibregl-map")) : [];
+    const canvasDetails = canvases.map((canvas, index) => {
+      const rect = canvas.getBoundingClientRect();
+      const css = window.getComputedStyle(canvas);
+      return "Canvas " + (index + 1) + ": " + Math.round(rect.width) + "x" + Math.round(rect.height)
+        + ", CSS=" + css.width + "x" + css.height + ", display=" + css.display
+        + ", position=" + css.position + ", parent=" + (canvas.parentElement?.className || "(sin clase)");
+    });
+    let styleSources = [];
+    let styleLayers = [];
+    try {
+      const style = map?.getStyle();
+      styleSources = Object.keys(style?.sources || {});
+      styleLayers = (style?.layers || []).map((layer) => layer.id);
+    } catch {}
+    const hostRect = host?.getBoundingClientRect();
+    const report = [
+      "ELSEWHERE MAP DIAGNOSTICS",
+      "Page: " + window.location.pathname,
+      "Viewport: " + window.innerWidth + "x" + window.innerHeight + ", DPR=" + window.devicePixelRatio,
+      "Layout: " + layout + ", tilted state=" + tilted + ", ready=" + ready,
+      "Map instance: " + Boolean(map) + ", pitch=" + (map ? map.getPitch() : "n/a") + ", zoom=" + (map ? map.getZoom().toFixed(2) : "n/a"),
+      "Host size: " + (hostRect ? Math.round(hostRect.width) + "x" + Math.round(hostRect.height) : "no disponible"),
+      "MapLibre roots in host: " + mapRoots.length,
+      "Canvas elements in host: " + canvases.length,
+      "3D buildings layer: " + styleLayers.includes("elsewhere-3d-buildings"),
+      "Load error: " + (loadError || "(ninguno)"),
+      "Style sources: " + (styleSources.join(", ") || "(ninguna)"),
+      "Canvas details:",
+      ...(canvasDetails.length ? canvasDetails : ["(no se encontraron canvas)"]),
+    ].join("\n");
+    setDiagnosticReport(report);
+  }, [layout, tilted, ready, loadError]);
 
   const initialCenter = Array.isArray(center) && center.length === 2
     ? [Number(center[1]), Number(center[0])]
@@ -519,6 +558,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <div ref={containerRef} className="ew-map-canvas" />
         <div className="ew-map-tools">
           {showPageControls && <>
+            <button type="button" onClick={showMapDiagnostics} title="Mostrar información técnica del mapa" aria-label="Diagnóstico del mapa"><Layers3 size={17} /><span>Diagnóstico</span></button>
             <button type="button" onClick={openStandalone} title="Abrir Elsewhere Maps en una pestaña nueva" aria-label="Abrir en una pestaña nueva"><ExternalLink size={17} /><span>Abrir aparte</span></button>
             <button type="button" onClick={() => setExpanded((value) => !value)} title={expanded ? "Reducir mapa" : "Ampliar mapa"} aria-label={expanded ? "Reducir mapa" : "Ampliar mapa"}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}<span>{expanded ? "Reducir" : "Ampliar"}</span></button>
           </>}
@@ -529,6 +569,15 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
           <button type="button" className="ew-map-tool-zoom" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /><span>Alejar</span></button>
         </div>
         {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
+        {diagnosticReport && <div role="dialog" aria-modal="true" aria-label="Diagnóstico del mapa" style={{ position: "absolute", zIndex: 30, inset: "12px", display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "14px", background: "#f7f4ee", color: "#202522", boxShadow: "0 8px 36px #0004" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <strong>Diagnóstico del mapa</strong>
+            <button type="button" onClick={() => setDiagnosticReport("")} style={{ padding: "8px 12px", borderRadius: "8px", background: "#183b35", color: "white" }}>Cerrar</button>
+          </div>
+          <p style={{ margin: 0, fontSize: "13px" }}>Copia el texto de abajo y pégalo en el chat. No contiene tu ubicación exacta.</p>
+          <textarea readOnly value={diagnosticReport} onFocus={(event) => event.currentTarget.select()} aria-label="Texto del diagnóstico para copiar" style={{ width: "100%", flex: 1, minHeight: "220px", resize: "none", padding: "10px", border: "1px solid #c9c5bb", borderRadius: "8px", background: "white", color: "#202522", fontSize: "12px", lineHeight: 1.4, userSelect: "text", WebkitUserSelect: "text" }} />
+          <button type="button" onClick={() => { const field = document.querySelector('[aria-label="Texto del diagnóstico para copiar"]'); field?.focus(); field?.select(); try { document.execCommand("copy"); } catch {} }} style={{ padding: "10px 12px", borderRadius: "8px", background: "#183b35", color: "white" }}>Seleccionar y copiar diagnóstico</button>
+        </div>}
         
         {!ready && !loadError && <div className="ew-map-loading"><span className="ew-map-spinner" /><p>Preparando el mapa 3D…</p></div>}
         <div className="ew-map-caption"><Layers3 size={13} /> Edificios 3D · OpenStreetMap / OpenFreeMap</div>
