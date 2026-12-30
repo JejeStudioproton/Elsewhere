@@ -911,10 +911,13 @@ body {
 #root, #root * {
   min-width: 0;
 }
-#root img, #root video, #root canvas, #root iframe, #root svg {
+#root img, #root video, #root iframe, #root svg {
   max-width: 100%;
 }
-#root img, #root video, #root canvas {
+/* MapLibre owns the WebGL canvas dimensions. Global image-like sizing rules
+   must not constrain its canvas, or the pitched 3D view can render as a
+   second, misaligned map below the 2D view. */
+#root img, #root video, #root canvas:not(.maplibregl-canvas) {
   height: auto;
 }
 /* Long labels, URLs and data should wrap instead of widening the whole page. */
