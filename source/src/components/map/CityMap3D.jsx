@@ -428,7 +428,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   const categoryLabels = { restaurant: "Restaurantes", cafe: "Cafeterías", bar: "Bares", hotel: "Alojamiento", culture: "Cultura", shopping: "Compras", nature: "Naturaleza", other: "Punto de interés" };
   const openStandalone = () => {
-    const path = window.location.pathname.replace(/\\/+$/, "");
+    const path = window.location.pathname.endsWith("/") ? window.location.pathname.slice(0, -1) : window.location.pathname;
     const standalonePath = path.endsWith("/map") ? path.slice(0, -4) + "/maps" : path.endsWith("/maps") ? path : path + "/maps";
     window.open(standalonePath + window.location.search, "_blank", "noopener,noreferrer");
   };
