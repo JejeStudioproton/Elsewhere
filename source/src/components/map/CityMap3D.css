@@ -211,3 +211,214 @@
 @media (max-width: 560px) {
   .map-page-3d .ew-map-content > .ew-map-shell { height: 62dvh !important; min-height: 430px !important; }
 }
+
+
+/* Split-view map: the discovery list is a persistent left sidebar, never an overlay. */
+.ew-map-layout {
+  display: grid;
+  grid-template-columns: minmax(330px, 38%) minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #f7f4ee;
+  color: #202522;
+  border: 1px solid rgb(24 59 53 / .12);
+  border-radius: 22px;
+}
+.ew-map-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #fffdfa;
+  border-right: 1px solid #e8e5de;
+}
+.ew-map-sidebar-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px 14px;
+}
+.ew-map-brand {
+  color: #202522;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(20px, 2vw, 29px);
+  font-weight: 700;
+  letter-spacing: -.055em;
+  text-decoration: none;
+}
+.ew-map-search-sidebar {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 999px;
+  box-shadow: 0 2px 12px rgb(24 59 53 / .08);
+}
+.ew-map-search-sidebar input { font-size: 14px; }
+.ew-map-categories-sidebar {
+  position: relative;
+  inset: auto;
+  display: flex;
+  gap: 7px;
+  padding: 0 14px 12px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+.ew-map-categories-sidebar button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.ew-map-sidebar-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid #eeeae2;
+}
+.ew-map-sidebar-list-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 17px 12px;
+  background: rgb(255 253 250 / .96);
+  border-bottom: 1px solid #f0ede6;
+  backdrop-filter: blur(10px);
+}
+.ew-map-sidebar-list-heading p {
+  margin: 0 0 4px;
+  color: #818a83;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .14em;
+}
+.ew-map-sidebar-list-heading h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(19px, 1.8vw, 25px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.ew-map-sidebar-list-heading > span {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #eaf0e9;
+  color: #244c3e;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ew-map-sidebar-place {
+  display: grid;
+  grid-template-columns: 38px 54px minmax(0, 1fr) 17px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 15px;
+  border: 0;
+  border-bottom: 1px solid #f0ede7;
+  background: #fffdfa;
+  color: #202522;
+  text-align: left;
+  cursor: pointer;
+}
+.ew-map-sidebar-place:hover, .ew-map-sidebar-place:focus-visible { background: #f7f5ef; outline: none; }
+.ew-map-sidebar-place-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #f3e4e9;
+  color: #b94f78;
+}
+.ew-map-sidebar-place-icon.is-hotel { background: #e3edf2; color: #4c7894; }
+.ew-map-sidebar-place-icon.is-culture { background: #ece5f3; color: #8265a4; }
+.ew-map-sidebar-place-icon.is-shopping { background: #f1ead7; color: #97782f; }
+.ew-map-sidebar-place-icon.is-nature { background: #e2eee5; color: #477d58; }
+.ew-map-sidebar-place-image {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 11px;
+  object-fit: cover;
+  background: #eeeae2;
+}
+.ew-map-sidebar-place-copy { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+.ew-map-sidebar-place-copy strong {
+  overflow: hidden;
+  color: #252925;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-map-sidebar-place-copy > span, .ew-map-sidebar-place-copy small {
+  overflow: hidden;
+  color: #77817c;
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-map-sidebar-place-arrow { color: #77817c; }
+.ew-map-sidebar-empty, .ew-map-sidebar-message { margin: 14px; padding: 12px; border-radius: 12px; background: #f6f3ed; color: #66746f; font-size: 12px; line-height: 1.5; }
+.ew-map-sidebar-attribution { margin: auto 0 0; padding: 12px 15px; border-top: 1px solid #eeeae2; color: #78817b; font-size: 10px; line-height: 1.5; }
+.ew-map-shell-split {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.ew-map-shell-split .ew-map-tools { top: auto; right: 14px; bottom: 56px; flex-direction: column; }
+.ew-map-shell-split .ew-map-tools button { min-width: 40px; height: 40px; }
+.ew-map-shell-split .ew-map-caption { left: auto; right: 12px; bottom: 10px; }
+.ew-map-shell-split .ew-map-poi-status { right: 12px; bottom: 36px; }
+.ew-map-shell-split .ew-map-message { top: 14px; left: 14px; }
+@media (max-width: 900px) {
+  .ew-map-layout { grid-template-columns: minmax(290px, 42%) minmax(0, 1fr); }
+  .ew-map-sidebar-header { grid-template-columns: 1fr; gap: 10px; padding: 14px 12px 10px; }
+  .ew-map-brand { font-size: 24px; }
+  .ew-map-sidebar-place { grid-template-columns: 34px minmax(0, 1fr) 16px; gap: 9px; padding: 11px 10px; }
+  .ew-map-sidebar-place-icon { width: 34px; height: 34px; }
+  .ew-map-sidebar-place-image { display: none; }
+  .ew-map-categories-sidebar { padding-inline: 10px; }
+}
+@media (max-width: 640px) {
+  .ew-map-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(250px, 43%) minmax(0, 1fr); border-radius: 14px; }
+  .ew-map-shell-split { grid-row: 1; grid-column: 1; min-height: 0; }
+  .ew-map-sidebar { grid-row: 2; grid-column: 1; border-right: 0; border-top: 1px solid #e8e5de; }
+  .ew-map-sidebar-header { grid-template-columns: auto minmax(0, 1fr); padding: 9px 10px; gap: 10px; }
+  .ew-map-brand { font-size: 21px; }
+  .ew-map-search-sidebar { min-height: 42px; }
+  .ew-map-search-sidebar input { height: 32px; font-size: 12px; }
+  .ew-map-categories-sidebar { padding-bottom: 8px; }
+  .ew-map-categories-sidebar button { min-height: 32px; font-size: 11px; }
+  .ew-map-sidebar-list-heading { padding: 10px 12px; }
+  .ew-map-sidebar-list-heading h2 { font-size: 19px; }
+  .ew-map-sidebar-place { padding: 9px 11px; }
+  .ew-map-sidebar-place-copy strong { font-size: 12px; }
+  .ew-map-shell-split .ew-map-tools { top: auto; bottom: 42px; right: 8px; gap: 3px; padding: 3px; }
+  .ew-map-shell-split .ew-map-tools button { width: 32px; min-width: 32px; height: 32px; padding: 0; }
+  .ew-map-shell-split .ew-map-tools button span { display: none; }
+  .ew-map-shell-split .ew-map-caption { font-size: 9px; }
+}
