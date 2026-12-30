@@ -450,6 +450,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         </header>
         <div className="ew-map-categories ew-map-categories-sidebar" role="group" aria-label="Filtrar lugares del mapa">
           {[
+            { id: "all", label: "Todo", icon: CircleEllipsis },
             { id: "restaurant", label: "Restaurantes", icon: Utensils },
             { id: "cafe", label: "Cafeterías", icon: Coffee },
             { id: "bar", label: "Bares", icon: Wine },
@@ -457,7 +458,6 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
             { id: "culture", label: "Museos", icon: Landmark },
             { id: "shopping", label: "Tiendas", icon: ShoppingBag },
             { id: "nature", label: "Parques", icon: Trees },
-            { id: "all", label: "Todo", icon: CircleEllipsis },
           ].map((item) => { const Icon = item.icon; const selected = item.id === poiCategory; return <button key={item.id} type="button" aria-pressed={selected} onClick={() => setPoiCategory(item.id)}><Icon size={15} /><span>{item.label}</span></button>; })}
         </div>
       </div>
