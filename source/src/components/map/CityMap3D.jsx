@@ -81,7 +81,10 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         mapRef.current.remove();
         mapRef.current = null;
       }
-      containerRef.current.querySelectorAll(".maplibregl-map").forEach((node) => node.remove());
+      // Clear every MapLibre node/control left in this host before creating
+      // the sole active instance. Removing only the map root can leave detached
+      // controls/canvases that appear as a second map after camera changes.
+      containerRef.current.replaceChildren();
 
       map = new maplibregl.Map({
         container: containerRef.current,
@@ -177,7 +180,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
       map?.remove();
       mapRef.current = null;
       // Remove only this component's leftover map canvas after teardown.
-      containerRef.current?.querySelectorAll(".maplibregl-map").forEach((node) => node.remove());
+      containerRef.current?.replaceChildren();
     };
     // The map instance is created once; its camera is updated in the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -375,14 +378,17 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    // Zoom to building-detail scale so 3D mode is visibly different.
-    const targetZoom = tilted ? Math.max(map.getZoom(), 15) : map.getZoom();
-    map.easeTo({
-      pitch: tilted ? 58 : 0,
-      zoom: targetZoom,
-      duration: 650,
-      essential: true,
+    // Change the camera on the existing instance; never mount a second map
+    // when toggling 3D. A close zoom is needed for building extrusions.
+    if (tilted) {
+      map.easeTo({ pitch: 58, zoom: Math.max(map.getZoom(), 15), duration: 650, essential: true });
+    } else {
+      map.easeTo({ pitch: 0, duration: 500, essential: true });
+    }
+    const frame = window.requestAnimationFrame(() => {
+      if (mapRef.current === map) map.resize();
     });
+    return () => window.cancelAnimationFrame(frame);
   }, [tilted, ready]);
 
   useEffect(() => {
