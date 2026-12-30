@@ -783,3 +783,108 @@
   .ew-map-layout-stacked .ew-map-tools button { justify-content: flex-start; padding-inline: 9px; }
 }
 
+
+
+/* Final responsive toolbar sizing: compact on phones, consistent labels on desktop. */
+.ew-map-layout-stacked .ew-map-tools button {
+  min-width: 0;
+  width: auto;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 11px;
+}
+.ew-map-layout-stacked .ew-map-tools button span {
+  display: inline;
+}
+@media (min-width: 901px) {
+  .ew-map-layout-stacked .ew-map-tools {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    max-width: min(660px, calc(100% - 28px));
+    padding: 5px;
+  }
+  .ew-map-layout-stacked .ew-map-tools button {
+    min-height: 34px;
+    height: 34px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 900px) {
+  .ew-map-layout-stacked .ew-map-tools {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 13px;
+  }
+  .ew-map-layout-stacked .ew-map-tools button {
+    min-height: 31px;
+    height: 31px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 10px;
+    border-radius: 8px;
+  }
+  .ew-map-layout-stacked .ew-map-tools button svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .ew-map-layout-stacked .ew-map-tools {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .ew-map-layout-stacked .ew-map-tools button {
+    width: auto;
+    min-width: 30px;
+    min-height: 30px;
+    height: 30px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .ew-map-layout-stacked .ew-map-tools button span {
+    display: none;
+  }
+  .ew-map-layout-stacked .ew-map-tools .ew-map-satellite-toggle span,
+  .ew-map-layout-stacked .ew-map-tools button[aria-pressed] span {
+    display: inline;
+  }
+  .ew-map-layout-stacked .ew-map-tools button svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .ew-map-layout-stacked .ew-map-tools {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    gap: 2px;
+    padding: 3px;
+  }
+  .ew-map-layout-stacked .ew-map-tools button {
+    min-width: 28px;
+    min-height: 28px;
+    height: 28px;
+    padding: 0 4px;
+    font-size: 9px;
+  }
+}
