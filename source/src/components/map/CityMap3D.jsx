@@ -435,7 +435,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   return (
     <div className={"ew-map-layout" + (layout === "stacked" ? " ew-map-layout-stacked" : "") + (expanded ? " ew-map-layout-expanded" : "")}>
-      <aside className="ew-map-sidebar" aria-label="Buscar y descubrir lugares">
+      <div className="ew-map-top-discovery" aria-label="Buscar y descubrir lugares">
         <header className="ew-map-sidebar-header">
           <a className="ew-map-brand" href="/Elsewhere/">Elsewhere</a>
           <form className="ew-map-search ew-map-search-sidebar" onSubmit={search}>
@@ -457,6 +457,8 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
             { id: "all", label: "Todo", icon: CircleEllipsis },
           ].map((item) => { const Icon = item.icon; const selected = item.id === poiCategory; return <button key={item.id} type="button" aria-pressed={selected} onClick={() => setPoiCategory(item.id)}><Icon size={15} /><span>{item.label}</span></button>; })}
         </div>
+      </div>
+      <aside className="ew-map-sidebar" aria-label="Lugares cercanos">
         <div className="ew-map-sidebar-list">
           <div className="ew-map-sidebar-list-heading">
             <div><p>DESCUBRE LA ZONA</p><h2>Lugares cercanos</h2></div>
