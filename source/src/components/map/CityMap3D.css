@@ -1448,3 +1448,23 @@
   min-height: 44px !important;
   pointer-events: auto !important;
 }
+
+/* Keep MapLibre's map root, canvas container and WebGL canvas on the same
+   measured viewport. This prevents a stale intrinsic canvas size on iPad
+   Safari from exposing a second-looking flat frame beneath the pitched view. */
+.ew-map-canvas .maplibregl-map,
+.ew-map-canvas .maplibregl-canvas-container {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  min-height: 0;
+}
+.ew-map-canvas canvas.maplibregl-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
