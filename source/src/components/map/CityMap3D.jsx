@@ -504,8 +504,17 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
     window.open(standalonePath + window.location.search, "_blank", "noopener,noreferrer");
   };
 
+  const isStandaloneMapsPage = window.location.pathname.replace(/\\/$/, "").endsWith("/maps");
+
   return (
     <div className={"ew-map-layout" + (layout === "stacked" ? " ew-map-layout-stacked" : "") + (expanded ? " ew-map-layout-expanded" : "")}>
+      {showPageControls && isStandaloneMapsPage && <button
+        type="button"
+        onClick={showMapDiagnostics}
+        aria-label="Diagnóstico del mapa"
+        title="Mostrar información técnica del mapa"
+        style={{ position: "fixed", top: "max(16px, env(safe-area-inset-top))", right: "16px", zIndex: 2147483647, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", minHeight: "46px", padding: "0 14px", border: "2px solid #f7f4ee", borderRadius: "12px", background: "#183b35", color: "#f7f4ee", boxShadow: "0 4px 18px rgba(0,0,0,.4)", fontSize: "14px", fontWeight: 700, visibility: "visible", opacity: 1 }}
+      ><Layers3 size={18} /><span>Diagnóstico</span></button>}
       <div className="ew-map-top-discovery" aria-label="Buscar y descubrir lugares">
         <header className="ew-map-sidebar-header">
           <a className="ew-map-brand" href="/Elsewhere/">Elsewhere</a>
