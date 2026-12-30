@@ -490,9 +490,9 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
           </>}
           <button type="button" className="ew-map-satellite-toggle" onClick={() => setSatellite((value) => !value)} aria-pressed={satellite} title={satellite ? "Mapa de calles" : "Satélite"}><Satellite size={17} /><span>{satellite ? "Mapa" : "Satélite"}</span></button>
           <button type="button" onClick={() => setTilted((value) => !value)} aria-pressed={tilted} title={tilted ? "Vista plana" : "Vista 3D"}><Box size={17} /><span>3D</span></button>
-          <button type="button" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /></button>
-          <button type="button" onClick={() => mapRef.current?.zoomIn()} title="Acercar" aria-label="Acercar"><Plus size={17} /></button>
-          <button type="button" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /></button>
+          <button type="button" className="ew-map-tool-location" onClick={locate} disabled={locating} title="Mi ubicación" aria-label="Mi ubicación"><LocateFixed size={17} /><span>Ubicación</span></button>
+          <button type="button" className="ew-map-tool-zoom" onClick={() => mapRef.current?.zoomIn()} title="Acercar" aria-label="Acercar"><Plus size={17} /><span>Acercar</span></button>
+          <button type="button" className="ew-map-tool-zoom" onClick={() => mapRef.current?.zoomOut()} title="Alejar" aria-label="Alejar"><Minus size={17} /><span>Alejar</span></button>
         </div>
         {(searchError || loadError) && <div className="ew-map-message" role="status">{searchError || loadError}</div>}
         
