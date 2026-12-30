@@ -1,7 +1,7 @@
 import CityMap3D from "@/components/map/CityMap3D";
 
 export default function MapPage() {
-  const isStandalone = window.location.pathname.replace(/\\/+$/, "").endsWith("/maps");
+  const isStandalone = window.location.pathname.replace(/\/+$/, "").endsWith("/maps");
 
   if (isStandalone) {
     return (
