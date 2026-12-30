@@ -284,7 +284,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   useEffect(() => {
     let cancelled = false;
-    const candidates = poiPlaces.slice(0, 12).filter((place) => !place.tags?.image && !(place.id in poiImages));
+    const candidates = poiPlaces.slice(0, 40).filter((place) => !place.tags?.image && !(place.id in poiImages));
     if (!candidates.length) return undefined;
     Promise.all(candidates.map(async (place) => {
       try {
@@ -462,7 +462,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <div className="ew-map-sidebar-list">
           <div className="ew-map-sidebar-list-heading">
             <div><p>DESCUBRE LA ZONA</p><h2>Lugares cercanos</h2></div>
-            <span>{poiPlaces.filter((place) => poiCategory === "all" || place.category === poiCategory).length}</span>
+            <span>{poiPlaces.filter((place) => (poiCategory === "all" || place.category === poiCategory) && Boolean(place.tags?.image || poiImages[place.id])).length}</span>
           </div>
           {searchError && <p className="ew-map-sidebar-message" role="status">{searchError}</p>}
           {poiLoading && poiPlaces.length === 0 ? <p className="ew-map-sidebar-empty">Buscando lugares cercanos…</p> : null}
@@ -474,7 +474,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
             return (
               <button type="button" className="ew-map-sidebar-place" key={place.id} onClick={() => mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 16, pitch: tilted ? 48 : 0, essential: true })}>
                 <span className={"ew-map-sidebar-place-icon is-" + place.category}><MapPin size={18} /></span>
-                {image ? <img className="ew-map-sidebar-place-image" src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null}
+                {image ? <img className="ew-map-sidebar-place-image" src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.closest(".ew-map-sidebar-place")?.remove(); }} /> : null}
                 <span className="ew-map-sidebar-place-copy"><strong>{place.name}</strong><span>{description}</span>{address && <small>{address}</small>}</span>
                 <ArrowUpRight className="ew-map-sidebar-place-arrow" size={17} />
               </button>
