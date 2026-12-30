@@ -418,10 +418,16 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    // Toggle the camera on the existing MapLibre instance. Do not force a
-    // resize during the pitch animation: on some browsers that can leave the
-    // WebGL drawing buffer and the CSS canvas at different heights, making
-    // the lower half look like a second, misaligned map.
+    // Keep the existing map instance and normalize its WebGL viewport after
+    // the camera transition. Safari/iPad can retain a stale drawing-buffer
+    // size when pitch changes, which makes the pitched frame look like a
+    // second map rendered over the flat frame.
+    const normalizeViewport = () => {
+      if (mapRef.current !== map) return;
+      map.resize();
+      map.triggerRepaint();
+    };
+    map.once("moveend", normalizeViewport);
     if (tilted) {
       map.easeTo({ pitch: 52, zoom: Math.max(map.getZoom(), 15), duration: 650, essential: true });
     } else {
