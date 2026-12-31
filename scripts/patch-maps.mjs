@@ -151,19 +151,20 @@ await patch("src/styles.css", [[`.mk--photo {
   display: none;
 }`, "style photo pins and expose icon if image fails"]]);
 
+
 // The supplied Maps app originally kept its 2D MapView mounted while opening
 // ElsewhereCityMap as an overlay. On some viewports the overlay was laid out
 // as a second map in the lower-left quadrant. Switch maps instead of stacking
 // two live map instances, and make the 3D view occupy the full viewport.
 await patchRegex(
   "src/App.jsx",
-  /      <div className="map">([\\s\\S]*?)      <\\/div>\\s*\\n\\s*      \\{city3d && \\(/,
-  '      {!city3d && <div className="map">$1      </div>}\\n\\n      {city3d && (',
+  /      <div className="map">([\s\S]*?)      <\/div>\s*\n\s*      \{city3d && \(/,
+  '      {!city3d && <div className="map">$1      </div>}\n\n      {city3d && (',
   "render either the 2D map or the 3D city map, never both"
 );
 await patchRegex(
   "src/styles.css",
   /$/,
-  '\\n/* 3D mode replaces the base map and fills the screen on desktop and iPad. */\\n.city-overlay { position: fixed !important; inset: 0 !important; z-index: 9999 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #f7f4ee !important; isolation: isolate; }\\n.city-overlay > .ecm { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; }\\n.city-overlay .ecm__map { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; }\\n',
+  '\n/* 3D mode replaces the base map and fills the screen on desktop and iPad. */\n.city-overlay { position: fixed !important; inset: 0 !important; z-index: 9999 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #f7f4ee !important; isolation: isolate; }\n.city-overlay > .ecm { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; }\n.city-overlay .ecm__map { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; }\n',
   "make the 3D city map a full-screen replacement"
 );
