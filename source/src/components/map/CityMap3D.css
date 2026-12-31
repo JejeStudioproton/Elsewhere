@@ -1468,3 +1468,6 @@
   width: 100% !important;
   height: 100% !important;
 }
+
+/* Keep category glyphs upright inside the rotated map pins. */
+.ew-map-pin svg { display: block; width: 15px; height: 15px; transform: rotate(45deg); pointer-events: none; }
