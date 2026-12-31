@@ -3,44 +3,54 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 
-// Remove legacy service workers left by older deployments. A stale worker can
-// serve an HTML/JS bundle from one release alongside missing CSS assets.
+// Purge stale Elsewhere offline caches left by older map builds.
+// This runs once per release marker, even when the old service worker has
+// already been unregistered but its cached HTML/CSS/JS is still present.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const appBase = new URL(import.meta.env.BASE_URL, window.location.origin).pathname
-  navigator.serviceWorker.getRegistrations().then(async (registrations) => {
-    const legacy = registrations.filter((registration) => {
-      try {
-        return new URL(registration.scope).pathname.startsWith(appBase)
-      } catch {
-        return false
+  const marker = 'elsewhere-map-cache-refresh-20261231-v2'
+  const refreshOnce = async () => {
+    let changed = false
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      const scoped = registrations.filter((registration) => {
+        try {
+          return new URL(registration.scope).pathname.startsWith(appBase)
+        } catch {
+          return false
+        }
+      })
+      if (scoped.length) {
+        await Promise.all(scoped.map((registration) => registration.unregister()))
+        changed = true
       }
-    })
-    if (!legacy.length) return
-
-    await Promise.all(legacy.map((registration) => registration.unregister()))
-
-    if ('caches' in window) {
-      const keys = await window.caches.keys()
-      await Promise.all(
-        keys
-          .filter((key) => key.toLowerCase().includes('elsewhere'))
-          .map((key) => window.caches.delete(key))
-      )
+    } catch (error) {
+      console.warn('Elsewhere could not inspect service workers:', error)
     }
 
-    // Reload once so the page and its hashed CSS/JS assets are fetched fresh.
-    const marker = 'elsewhere-legacy-worker-cleaned-v1'
+    if ('caches' in window) {
+      try {
+        const keys = await window.caches.keys()
+        const stale = keys.filter((key) => /elsewhere|workbox-precache/i.test(key))
+        if (stale.length) {
+          await Promise.all(stale.map((key) => window.caches.delete(key)))
+          changed = true
+        }
+      } catch (error) {
+        console.warn('Elsewhere could not clear stale caches:', error)
+      }
+    }
+
     try {
-      if (!window.sessionStorage.getItem(marker)) {
+      if (changed && !window.sessionStorage.getItem(marker)) {
         window.sessionStorage.setItem(marker, '1')
         window.location.reload()
       }
     } catch {
-      // If storage is unavailable, the worker is still unregistered and caches cleared.
+      // Cache cleanup is complete even if session storage is unavailable.
     }
-  }).catch((error) => {
-    console.warn('Elsewhere could not clean up legacy offline cache:', error)
-  })
+  }
+  refreshOnce()
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
