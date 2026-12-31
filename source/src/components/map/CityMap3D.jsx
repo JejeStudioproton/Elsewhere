@@ -77,6 +77,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
   const [poiCategory, setPoiCategory] = useState("restaurant");
   const [poiPlaces, setPoiPlaces] = useState([]);
   const [poiLoading, setPoiLoading] = useState(false);
+  const hasLoadedPoisRef = useRef(false);
   const [poiImages, setPoiImages] = useState({});
   const [diagnosticReport, setDiagnosticReport] = useState("");
 
@@ -332,8 +333,10 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
           if (!name) return null;
           return { id: item.type + "-" + item.id, name, category, latitude: lat, longitude: lng, tags };
         }).filter(Boolean);
+        hasLoadedPoisRef.current = true;
         setPoiPlaces(places);
-      } catch { if (!cancelled) setSearchError("No se pudieron cargar los lugares cercanos. Mueve el mapa para volver a intentarlo."); }
+        setSearchError((current) => current === "No se pudieron cargar los lugares cercanos. Mueve el mapa para volver a intentarlo." ? "" : current);
+      } catch { if (!cancelled && !hasLoadedPoisRef.current) setSearchError("No se pudieron cargar los lugares cercanos. Mueve el mapa para volver a intentarlo."); }
       finally { if (!cancelled) setPoiLoading(false); }
     };
     const schedule = () => { window.clearTimeout(timer); timer = window.setTimeout(loadPlaces, 500); };
