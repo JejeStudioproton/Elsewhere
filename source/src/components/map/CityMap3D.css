@@ -362,12 +362,16 @@
 }
 .ew-map-sidebar-place-copy { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
 .ew-map-sidebar-place-copy strong {
-  overflow: hidden;
+  display: block;
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
   color: #252925;
   font-size: 13px;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  text-overflow: clip;
+  white-space: normal;
 }
 .ew-map-sidebar-place-copy > span, .ew-map-sidebar-place-copy small {
   overflow: hidden;
