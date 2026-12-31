@@ -515,16 +515,6 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
 
   return (
     <>
-      {showPageControls && isStandaloneMapsPage && createPortal(
-        <button
-          type="button"
-          onClick={showMapDiagnostics}
-          aria-label="Diagnóstico del mapa"
-          title="Mostrar información técnica del mapa"
-          style={{ position: "fixed", top: "max(16px, env(safe-area-inset-top))", right: "16px", zIndex: 2147483647, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", minHeight: "46px", padding: "0 14px", border: "2px solid #f7f4ee", borderRadius: "12px", background: "#183b35", color: "#f7f4ee", boxShadow: "0 4px 18px rgba(0,0,0,.4)", fontSize: "14px", fontWeight: 700, visibility: "visible", opacity: 1, pointerEvents: "auto" }}
-        ><Layers3 size={18} /><span>Diagnóstico</span></button>,
-        document.body
-      )}
       <div className={"ew-map-layout" + (layout === "stacked" ? " ew-map-layout-stacked" : "") + (expanded ? " ew-map-layout-expanded" : "")}>
       <div className="ew-map-top-discovery" aria-label="Buscar y descubrir lugares">
         <header className="ew-map-sidebar-header">
@@ -578,7 +568,6 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         <div ref={containerRef} className="ew-map-canvas" />
         <div className="ew-map-tools">
           {showPageControls && <>
-            <button type="button" className="ew-map-diagnostic-button" onClick={showMapDiagnostics} title="Mostrar información técnica del mapa" aria-label="Diagnóstico del mapa"><Layers3 size={17} /><span>Diagnóstico</span></button>
             <button type="button" onClick={openStandalone} title="Abrir Elsewhere Maps en una pestaña nueva" aria-label="Abrir en una pestaña nueva"><ExternalLink size={17} /><span>Abrir aparte</span></button>
             <button type="button" onClick={() => setExpanded((value) => !value)} title={expanded ? "Reducir mapa" : "Ampliar mapa"} aria-label={expanded ? "Reducir mapa" : "Ampliar mapa"}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}<span>{expanded ? "Reducir" : "Ampliar"}</span></button>
           </>}
