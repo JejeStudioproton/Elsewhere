@@ -326,10 +326,14 @@
 .ew-map-sidebar-place {
   display: grid;
   grid-template-columns: 38px 54px minmax(0, 1fr) 17px;
-  align-items: center;
+  align-items: start;
   gap: 10px;
   width: 100%;
+  height: auto !important;
+  min-height: max-content;
+  max-height: none;
   min-width: 0;
+  overflow: visible;
   padding: 12px 15px;
   border: 0;
   border-bottom: 1px solid #f0ede7;
@@ -360,7 +364,7 @@
   object-fit: cover;
   background: #eeeae2;
 }
-.ew-map-sidebar-place-copy { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+.ew-map-sidebar-place-copy { display: flex; flex-direction: column; align-self: start; min-width: 0; min-height: max-content; overflow: visible; gap: 3px; }
 .ew-map-sidebar-place-copy strong {
   display: block;
   min-width: 0;
