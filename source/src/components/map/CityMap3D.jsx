@@ -42,6 +42,22 @@ function safeText(value) {
   return String(value ?? "").replace(/[<>]/g, "");
 }
 
+function markerIcon(category) {
+  const value = String(category ?? "").toLowerCase();
+  const kind = /restaurant|food|fast_food/.test(value) ? "restaurant" : /cafe|coffee/.test(value) ? "cafe" : /bar|pub|wine/.test(value) ? "bar" : /hotel|hostel|lodging|bed/.test(value) ? "hotel" : /culture|museum|historic|landmark|gallery|attraction/.test(value) ? "culture" : /shop|shopping|store|market/.test(value) ? "shopping" : /nature|park|garden|leisure/.test(value) ? "nature" : "other";
+  const icons = {
+    restaurant: '<path d="M7 2v7M4.5 2v4.5A2.5 2.5 0 0 0 7 9a2.5 2.5 0 0 0 2.5-2.5V2M7 9v13M17 2c-2.2 2-3 4.2-3 7v3h3V22M17 2v10"/>',
+    cafe: '<path d="M5 8h12v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8ZM17 10h2a2 2 0 0 1 0 4h-2M8 3c-1 1 1 2 0 3M12 3c-1 1 1 2 0 3"/>',
+    bar: '<path d="M4 3h16l-6 8v7h-4v-7L4 3ZM8 21h8M7 7h10"/>',
+    hotel: '<path d="M3 19V6M3 15h18v6M7 15v-4h5a3 3 0 0 1 3 3v1M15 11h3a3 3 0 0 1 3 3v1"/>',
+    culture: '<path d="M3 9h18L12 3 3 9ZM5 11v7M9 11v7M15 11v7M19 11v7M3 21h18M2 18h20"/>',
+    shopping: '<path d="M4 8h16l-1 13H5L4 8ZM8 8V6a4 4 0 0 1 8 0v2"/>',
+    nature: '<path d="m12 2 7 9h-4l5 6H4l5-6H5l7-9ZM12 17v5"/>',
+    other: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM12 10h.01"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icons[kind] + '</svg>';
+}
+
 export default function CityMap3D({ markers = [], center, route, currentPosition, navigating, onOpenPlace, showPlacesPanel = true, layout = "split", showPageControls = false }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -247,7 +263,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         element.className = "ew-map-pin";
         element.style.setProperty("--pin-color", item.color || "#183b35");
         element.setAttribute("aria-label", item.name || "Lugar del mapa");
-        element.innerHTML = '<span></span>';
+        element.innerHTML = markerIcon(item.category || item.type || item.kind);
         const popup = new maplibregl.Popup({ offset: 22, closeButton: true, maxWidth: "280px" });
         const content = document.createElement("div");
         content.className = "ew-map-popup";
@@ -360,7 +376,7 @@ export default function CityMap3D({ markers = [], center, route, currentPosition
         const colors = { restaurant: "#c45b80", cafe: "#b27a53", bar: "#8b77b2", hotel: "#567f9c", culture: "#8a6bb2", shopping: "#b58b36", nature: "#4e8667", other: "#61746e" };
         el.style.setProperty("--pin-color", colors[place.category] || colors.other);
         el.setAttribute("aria-label", place.name);
-        el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v7M4.5 2v4.5A2.5 2.5 0 0 0 7 9a2.5 2.5 0 0 0 2.5-2.5V2M7 9v13M17 2c-2.2 2-3 4.2-3 7v3h3V22M17 2v10" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        el.innerHTML = markerIcon(place.category);
         const popup = new libre.Popup({ offset: 22, closeButton: true, maxWidth: "260px" });
         const box = document.createElement("div"); box.className = "ew-map-popup";
         const title = document.createElement("strong"); title.textContent = safeText(place.name); box.appendChild(title);
