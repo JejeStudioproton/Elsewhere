@@ -156,6 +156,21 @@ await patch("src/styles.css", [[`.mk--photo {
 // ElsewhereCityMap as an overlay. On some viewports the overlay was laid out
 // as a second map in the lower-left quadrant. Switch maps instead of stacking
 // two live map instances, and make the 3D view occupy the full viewport.
+// Remove the visible diagnostic control from the supplied Maps app without
+// touching internal logging or diagnostic code used by automated tests.
+{
+  const file = resolve(root, "src/App.jsx");
+  let source = await readFile(file, "utf8");
+  const diagnosticButton = /\s*<(button|Button)\b(?:(?!<\/\1>)[\s\S])*(?:diagn[oó]stico|diagnostics?)(?:(?!<\/\1>)[\s\S])*<\/\1>/i;
+  if (diagnosticButton.test(source)) {
+    source = source.replace(diagnosticButton, "");
+    await writeFile(file, source);
+    console.log("Patched src/App.jsx (remove visible diagnostic button)");
+  } else {
+    console.log("No standalone diagnostic button label found in src/App.jsx; no diagnostic UI removed.");
+  }
+}
+
 await patchRegex(
   "src/App.jsx",
   /      <div className="map">([\s\S]*?)      <\/div>\s*\n\s*      \{city3d && \(/,
